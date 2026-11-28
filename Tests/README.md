@@ -221,6 +221,12 @@ offered it as an update.
   drives xunit's public runner pieces rather than `ConsoleRunner.EntryPoint`,
   which subscribes to `Console.CancelKeyPress` and throws
   `PlatformNotSupportedException` on iOS before running anything.
+- **Desktop-only tests.** `DesktopOnlySharedTests` in
+  `Flower.Tests.iOS.Suite.csproj` leaves out slow tests of shared logic that
+  touch nothing the phone does differently: the sync scenarios, the playlist
+  convergence run, log push and the snapshot race. The simulator shares the
+  Mac's file system and CPU, and the HTTP stack is the same managed one, so on
+  the phone they only cost CI time. Android runs no shared tests at all.
 - **Scene lifecycle.** Both iOS runners adopt it (`Tests/iOSRunner`) because
   iOS 27 kills an app that does not, with an `EXC_BREAKPOINT` in
   `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption` before any

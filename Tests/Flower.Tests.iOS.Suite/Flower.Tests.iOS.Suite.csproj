@@ -6,8 +6,21 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <Import Project="..\ClientTests.props" />
+  <!-- Desktop-only: slow tests of shared logic that touch nothing the phone
+       does differently (the simulator shares the Mac's file system and CPU,
+       and the HTTP stack is the same managed one). On the phone they only
+       cost minutes of CI. -->
+  <PropertyGroup>
+    <DesktopOnlySharedTests>
+      ..\Flower.Tests\Sync\Scenarios\PlaylistConvergenceTests.cs;
+      ..\Flower.Tests\Sync\Scenarios\SyncScenarioTests.cs;
+      ..\Flower.Tests\Sync\Scenarios\LibraryMirrorScenarioTests.cs;
+      ..\Flower.Tests\Sync\LibrarySyncLogPushTests.cs;
+      ..\Flower.Tests\MusicLibrary\LibrarySnapshotRaceTests.cs
+    </DesktopOnlySharedTests>
+  </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Flower.Tests\**\*.cs" Exclude="..\Flower.Tests\bin\**;..\Flower.Tests\obj\**" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Flower.Tests\**\*.cs" Exclude="..\Flower.Tests\bin\**;..\Flower.Tests\obj\**;$(DesktopOnlySharedTests)" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Flower.Tests.UI\**\*.cs" Exclude="..\Flower.Tests.UI\bin\**;..\Flower.Tests.UI\obj\**" Link="UI\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Flower.Tests.Decoding\**\*.cs" Exclude="..\Flower.Tests.Decoding\bin\**;..\Flower.Tests.Decoding\obj\**;..\Flower.Tests.Decoding\SemanticAudio\ClapEmbeddingReferenceTests.cs" Link="Decoding\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
