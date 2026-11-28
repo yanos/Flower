@@ -22,6 +22,7 @@ namespace Flower.Tests.iOS;
 public class AppDelegate : UIApplicationDelegate
 {
     public const string TranscriptName = "flower-tests.log";
+    public const string ReportName = "flower-tests.xml";
 
     // The last line of every run, and the only one scripts/ios-tests.sh acts on:
     // "FLOWER-TESTS exit 0" is a pass, any other code is a failure, and no such
@@ -71,6 +72,13 @@ public class AppDelegate : UIApplicationDelegate
         // finished run, and the unfinished tests of a stuck one.
         string[] verbose = ["-verbose"];
 
+        // xunit's report beside the transcript: its collection times are how
+        // scripts/ios-tests.sh shows where the serial part of a run went.
+        string[] report =
+        [
+            "-xml", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ReportName),
+        ];
+
         // BrowserFontFilesTests read Flower.Web's fonts out of the source tree,
         // which this app does not carry.
         string[] excluded =
@@ -80,8 +88,8 @@ public class AppDelegate : UIApplicationDelegate
 
         var extra = Environment.GetEnvironmentVariable("FLOWER_TEST_ARGS");
         return string.IsNullOrWhiteSpace(extra)
-            ? [.. verbose, .. excluded, .. ShardArguments()]
-            : [.. verbose, .. excluded, .. ShardArguments(), .. extra.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+            ? [.. verbose, .. report, .. excluded, .. ShardArguments()]
+            : [.. verbose, .. report, .. excluded, .. ShardArguments(), .. extra.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
     }
 
     // FLOWER_TEST_SHARD="2/3" runs the test classes whose names hash to the

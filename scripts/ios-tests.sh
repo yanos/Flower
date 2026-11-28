@@ -53,6 +53,18 @@ summarize() {
     echo "$times" | awk '{ name = $2; sub(/\(.*/, "", name); sub(/\.[^.]*$/, "", name); sum[name] += $1; n[name]++ }
       END { for (c in sum) printf "%.2f %4d tests  %s\n", sum[c], n[c], c }' | sort -rn | awk "NR <= 15" | sed 's/^/    /'
   fi
+
+  # Collections run in parallel and the tests in one run in turn, so the
+  # longest collection is the least a run can take - PlatformDataDirectory's,
+  # usually. From xunit's report, which the app writes beside the transcript.
+  local report
+  report="$(dirname "$1")/flower-tests.xml"
+  if [ -f "$report" ]; then
+    echo "==> Longest collections:"
+    grep -o '<collection [^>]*>' "$report" |
+      sed -E 's/.* name="(Test collection for )?([^"( ]*)[^"]*".* time="([0-9.]+)".* total="([0-9]+)".*/\3 \4 \2/' |
+      sort -rn | awk 'NR <= 6 { printf "    %.2f %4d tests  %s\n", $1, $2, $3 }'
+  fi
 }
 
 # Required, as everywhere the decode checks run: without it a façade that will
