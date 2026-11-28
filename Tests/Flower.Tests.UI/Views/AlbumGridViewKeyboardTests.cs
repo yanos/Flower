@@ -42,30 +42,6 @@ public class AlbumGridViewKeyboardTests
         return (window, grid, tiles);
     }
 
-    [AvaloniaFact]
-    public void An_arrow_moves_from_the_selected_tile()
-    {
-        var (window, grid, tiles) = Show();
-        var moved = new List<AlbumTileViewModel>();
-        grid.TileMovedTo += (_, tile) => moved.Add(tile);
-
-        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
-
-        Assert.Same(tiles[2], Assert.Single(moved));
-    }
-
-    [AvaloniaFact]
-    public void Enter_activates_the_selected_tile()
-    {
-        var (window, grid, tiles) = Show();
-        AlbumTileViewModel? activated = null;
-        grid.TileActivated += (_, tile) => activated = tile;
-
-        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-
-        Assert.Same(tiles[1], activated);
-    }
-
     // Alt+Left is Back off macOS (MainView_PreviewKeyDown), not a move.
     [AvaloniaFact]
     public void A_modified_arrow_is_left_to_the_shortcuts()

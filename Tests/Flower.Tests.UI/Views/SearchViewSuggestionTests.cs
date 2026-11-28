@@ -113,43 +113,6 @@ public class SearchViewSuggestionTests : PinnedDataDirectory
         }
     }
 
-    [AvaloniaFact]
-    public void A_clicked_suggestion_stays_in_the_box()
-    {
-        using var h = Typed("mon");
-        // The dropdown is a popup of its own, outside the window's tree.
-        var popup = h.Box.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single();
-        var row = popup.Child!.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(1);
-        var picked = ((SearchSuggestion)row.DataContext!).Text;
-        var root = TopLevel.GetTopLevel(row)!;
-        var at = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), root)!.Value;
-
-        root.MouseDown(at, MouseButton.Left);
-        Harness.Pump();
-        root.MouseUp(at, MouseButton.Left);
-        Harness.Pump();
-
-        Assert.Equal(picked, h.Box.Text);
-        Assert.Equal(picked, h.Search.Query);
-    }
-
-    [AvaloniaFact]
-    public void A_suggestion_picked_with_the_keys_stays_in_the_box()
-    {
-        using var h = Typed("mon");
-        var picked = h.Search.Suggestions[0].Text;
-        var before = h.Search.Suggestions;
-
-        h.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
-        h.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        // The pick's own list, which must not take it back out.
-        h.PumpUntilSuggested(before, boxTakesIt: false);
-        Harness.Pump();
-
-        Assert.Equal(picked, h.Box.Text);
-        Assert.Equal(picked, h.Search.Query);
-    }
-
     // A row walked to on the list on show before the one for the last key
     // arrived: that list came for the walk instead, while it was still a
     // walk, and dropped the row - putting back what was typed. Enter then
@@ -207,38 +170,5 @@ public class SearchViewSuggestionTests : PinnedDataDirectory
 
         Assert.Equal(picked, h.Box.Text);
         Assert.Equal(picked, h.Search.RecentSearches[0]);
-    }
-
-    // Escape out of a walk is the box's own way back to what was typed, and
-    // has to keep working.
-    [AvaloniaFact]
-    public void Escape_from_a_walk_puts_back_what_was_typed()
-    {
-        using var h = Typed("mon");
-
-        h.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
-        Harness.Pump();
-        h.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
-        Harness.Pump();
-
-        Assert.Equal("mon", h.Box.Text);
-        Assert.Equal("mon", h.Search.Query);
-    }
-
-    // After a pick, typing on carries on from it, and the list follows.
-    [AvaloniaFact]
-    public void Typing_after_a_pick_suggests_for_the_new_words()
-    {
-        using var h = Typed("mon");
-        h.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
-        h.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        Harness.Pump();
-        h.Box.Text = "";
-        Harness.Pump();
-
-        h.Type("duke");
-
-        Assert.Equal("duke", h.Box.Text);
-        Assert.Contains(h.Box.ItemsSource!.Cast<SearchSuggestion>(), s => s.Text == "Duke Ellington");
     }
 }

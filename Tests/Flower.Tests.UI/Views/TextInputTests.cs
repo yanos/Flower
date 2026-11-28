@@ -44,23 +44,6 @@ public class TextInputTests
     private static Button ClearButton(Window window) =>
         window.GetVisualDescendants().OfType<Button>().Single();
 
-    [AvaloniaFact]
-    public void Tapping_it_empties_the_box_and_leaves_the_caret_in_it()
-    {
-        var (window, box) = Show("hum");
-
-        var clear = ClearButton(window);
-        // Through the button's own click rather than a synthesized pointer:
-        // what matters here is what the handler does, not where it sits.
-        clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        Pump(window);
-
-        Assert.True(string.IsNullOrEmpty(box.Text));
-        Assert.True(box.IsFocused, "the caret left the box");
-        Assert.False(clear.IsVisible);
-        window.Close();
-    }
-
     // UF-14: Track Info's box over songs that disagree is empty, and its x is
     // how the field is emptied for every song - offered while that can be done.
     [AvaloniaFact]

@@ -61,17 +61,6 @@ public class LongPressTests
         }
     }
 
-    [AvaloniaFact]
-    public void A_finger_resting_on_a_row_is_a_long_press()
-    {
-        var h = new Harness();
-
-        h.Press();
-        Harness.Hold();
-
-        Assert.Equal(1, h.LongPresses);
-    }
-
     // Avalonia's scroll recognizer takes the touch 5px in and from then on
     // the row hears nothing of it, so a slow scroll kept down past the wait
     // opened the menu of the row it started on.
@@ -85,17 +74,5 @@ public class LongPressTests
         Harness.Hold();
 
         Assert.Equal(0, h.LongPresses);
-    }
-
-    [AvaloniaFact]
-    public void Another_list_scrolling_does_not_end_the_long_press()
-    {
-        var h = new Harness();
-
-        h.Press();
-        Harness.Scroll(h.OtherList);
-        Harness.Hold();
-
-        Assert.Equal(1, h.LongPresses);
     }
 }

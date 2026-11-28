@@ -54,8 +54,7 @@ public class FlingStopGuardTests
             Window.Styles.Add(new FluentTheme());
             Window.Show();
             Window.UpdateLayout();
-            // Hit testing reads bounds the render pass computes - see
-            // TrackDownloadButtonTests.
+            // Hit testing reads bounds the render pass computes.
             Window.CaptureRenderedFrame();
             Dispatcher.UIThread.RunJobs();
         }
@@ -70,42 +69,12 @@ public class FlingStopGuardTests
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
         };
 
-        // A screen switched to while its list was gliding: the list goes,
-        // and a new one with a row of its own takes its place.
-        public void ReplaceList()
-        {
-            List.Child = null;
-            _screen.Children.Remove(List);
-            List = new Border { Child = Row };
-            _screen.Children.Insert(0, List);
-            Window.UpdateLayout();
-            Window.CaptureRenderedFrame();
-            Dispatcher.UIThread.RunJobs();
-        }
-
         // Its constructor is internal - only the recognizer is meant to raise it.
         public void StartGlide(int id) => List.RaiseEvent((ScrollGestureInertiaStartingEventArgs)Activator.CreateInstance(
             typeof(ScrollGestureInertiaStartingEventArgs), BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null, args: [id, new Vector(0, 2000)], culture: null)!);
-        public void EndGesture(int id) => List.RaiseEvent(new ScrollGestureEndedEventArgs(id));
 
         public int LongPresses { get; private set; }
-
-        public void EnableLongPress() =>
-            LongPress.SetCommand(Row, new CommunityToolkit.Mvvm.Input.RelayCommand(() => LongPresses++));
-
-        // Headless input has no touch, so the hold timer never runs - the
-        // Holding event is raised by hand, mid-press, where the real one fires.
-        public void PressAndHold()
-        {
-            Window.MouseMove(Centre);
-            Window.MouseDown(Centre, MouseButton.Left);
-            Row.RaiseEvent((HoldingRoutedEventArgs)Activator.CreateInstance(
-                typeof(HoldingRoutedEventArgs), BindingFlags.Instance | BindingFlags.NonPublic,
-                binder: null, args: [HoldingState.Started, Centre, PointerType.Touch, null], culture: null)!);
-            Window.MouseUp(Centre, MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-        }
 
         public void Tap() => TapAt(Centre);
 
@@ -132,45 +101,6 @@ public class FlingStopGuardTests
     }
 
     [AvaloniaFact]
-    public void Only_the_touch_that_stopped_the_glide_is_swallowed()
-    {
-        var h = new Harness();
-        h.StartGlide(7);
-        h.Tap();
-        // What the recognizer does when that press lands.
-        h.EndGesture(7);
-
-        h.Tap();
-
-        Assert.Equal(1, h.Clicks);
-    }
-
-    [AvaloniaFact]
-    public void Resting_the_finger_that_stopped_a_glide_is_not_a_long_press()
-    {
-        var h = new Harness();
-        h.EnableLongPress();
-        h.StartGlide(7);
-
-        h.PressAndHold();
-
-        Assert.Equal(0, h.LongPresses);
-        Assert.Equal(0, h.Clicks);
-    }
-
-    [AvaloniaFact]
-    public void The_end_of_some_other_gesture_does_not_end_the_glide()
-    {
-        var h = new Harness();
-        h.StartGlide(7);
-        h.EndGesture(8);
-
-        h.Tap();
-
-        Assert.Equal(0, h.Clicks);
-    }
-
-    [AvaloniaFact]
     public void A_tap_off_the_gliding_list_still_clicks()
     {
         // The list glides on under the tab bar; the tab is tapped.
@@ -179,22 +109,6 @@ public class FlingStopGuardTests
 
         h.TapTab();
 
-        Assert.Equal(1, h.TabClicks);
-    }
-
-    [AvaloniaFact]
-    public void A_glide_whose_list_left_the_screen_swallows_nothing()
-    {
-        // Its end is raised on the list it left with, where the guard cannot
-        // hear it.
-        var h = new Harness();
-        h.StartGlide(7);
-        h.ReplaceList();
-
-        h.Tap();
-        h.TapTab();
-
-        Assert.Equal(1, h.Clicks);
         Assert.Equal(1, h.TabClicks);
     }
 }

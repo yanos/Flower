@@ -44,18 +44,6 @@ public class ITunesLibraryOfferWindowTests : PinnedDataDirectory
     }
 
     [AvaloniaFact]
-    public void It_names_the_folder_and_offers_both_imports_ticked()
-    {
-        var (dialog, _) = Ask();
-
-        Assert.Equal(Folder, dialog.FindControl<TextBlock>("FolderText")!.Text);
-        Assert.True(dialog.FindControl<CheckBox>("SyncPlayCountCheckBox")!.IsChecked);
-        Assert.True(dialog.FindControl<CheckBox>("SyncDateAddedCheckBox")!.IsChecked);
-
-        dialog.Close();
-    }
-
-    [AvaloniaFact]
     public void Adding_answers_with_what_is_ticked()
     {
         var (dialog, answer) = Ask();

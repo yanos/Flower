@@ -2635,7 +2635,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         // Main's Home row on purpose - with no sidebar item, Main.Rows holds
         // the whole library in the Songs scope, so the first tap on Songs
         // from Home finds its list already built rather than arriving empty
-        // and filling in mid-slide (ScreenStackPanelEntranceTests).
+        // and filling in mid-slide.
         Main.Home.IsActive = IsShowingHome;
         // Before NavigationChanged, so the screen is already cut by its own
         // filter when ScreenStackPanel puts its scroll position back.

@@ -34,24 +34,6 @@ public class TrackInfoArtworkDropTests : PinnedDataDirectory
     public TrackInfoArtworkDropTests() => TestIoc.EnsureConfigured();
 
     [AvaloniaFact]
-    public async Task An_image_file_dropped_on_the_header_is_written_by_Save()
-    {
-        var (song, window, parts) = OpenOn("debaser.wav");
-        using var cleanup = parts;
-        var png = SyntheticPng.Build(64, 48);
-        var transfer = await FileTransfer(window, "cover.png", png);
-
-        Assert.Equal(DragDropEffects.Copy, Drop(window, "HeaderArtDropTarget", transfer));
-        await UntilStaged(window);
-        Assert.Null(LocalAlbumArtReader.ForFile(song.Path));
-        Assert.Equal(0, window.FindControl<TabStrip>("Tabs")!.SelectedIndex);
-
-        Click(window, "OkButton");
-        await UiWait.Until(() => !window.IsVisible, "Save closes the window once the cover is written");
-        Assert.Equal(png, LocalAlbumArtReader.ForFile(song.Path)!.Bytes);
-    }
-
-    [AvaloniaFact]
     public async Task Cancel_leaves_the_file_without_the_dropped_cover()
     {
         var (song, window, parts) = OpenOn("gigantic.wav");

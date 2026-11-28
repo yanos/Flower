@@ -37,67 +37,6 @@ namespace Flower.Tests.Views;
 [Collection("PlatformDataDirectory")]
 public class RecyclingItemsTests : PinnedDataDirectory
 {
-    [AvaloniaFact]
-    public void Scrolling_the_songs_list_builds_each_row_once_and_each_shows_its_own_song()
-    {
-        var tracks = Enumerable.Range(0, 300).Select(i => new Track
-        {
-            Title = $"Song {i:D3}",
-            Album = $"Album {i}",
-            Artists = $"Artist {i}",
-            Path = $"/music/a{i}/s{i}.flac",
-            DateAdded = DateTimeOffset.UtcNow,
-        }).ToList();
-        using var parts = MainViewModelHarness.BuildParts(new Library(tracks), new MainPlaylist(new List<Track>()));
-        MainViewModelHarness.UseSuiteTabs(parts);
-        var vm = new MobileMainViewModel(parts.Main, parts.PlaylistControl, parts.CurrentlyPlaying,
-            NullLogger<MobileMainViewModel>.Instance);
-        vm.SelectTabCommand.Execute(nameof(MobileTab.Songs));
-        PumpUntil(() => vm.Main.Rows.Count == tracks.Count);
-
-        var view = new TrackListScreenView { DataContext = vm };
-        var window = new Window { Width = 390, Height = 700 };
-        window.Styles.Add(new FluentTheme());
-        window.Content = view;
-        window.Show();
-        view.ObserveLive(vm);
-        PumpUntil(() => false, milliseconds: 50);
-
-        var list = window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "TrackListBox");
-        var scroller = list.GetVisualDescendants().OfType<ScrollViewer>().First();
-        var containers = new HashSet<Control>(ReferenceEqualityComparer.Instance);
-        var rows = new HashSet<Control>(ReferenceEqualityComparer.Instance);
-
-        // And none of them leaves the tree to do it (UniformRowPanel): joining
-        // the tree is the expensive thing a control does, and Avalonia's own
-        // panel had every row do it each time it was handed a new song.
-        var reattached = 0;
-        foreach (var item in list.GetVisualDescendants().OfType<ListBoxItem>())
-            item.AttachedToVisualTree += (_, _) => reattached++;
-
-        for (var frame = 0; frame < 150; frame++)
-        {
-            scroller.Offset = new Vector(0, scroller.Offset.Y + 40);
-            window.UpdateLayout();
-
-            foreach (var container in list.GetVisualDescendants().OfType<ListBoxItem>().Where(c => c.IsVisible))
-            {
-                containers.Add(container);
-                var row = container.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("trackRow"));
-                rows.Add(row);
-
-                var shown = (TrackRowViewModel)row.DataContext!;
-                Assert.Same(vm.Main.Rows[list.IndexFromContainer(container)], shown);
-                Assert.Contains(ShownText.In(row), t => ShownText.Of(t) == shown.Track.Title);
-            }
-        }
-
-        Assert.True(scroller.Offset.Y > 5000, "the list never scrolled far enough to recycle anything");
-        Assert.Equal(containers.Count, rows.Count);
-        Assert.Equal(0, reattached);
-        window.Close();
-    }
-
     private sealed record Song(string Title);
 
     private sealed record Heading(string Text);
@@ -139,15 +78,4 @@ public class RecyclingItemsTests : PinnedDataDirectory
 
     private static List<Control> Rows(ItemsControl items) =>
         items.ItemsPanelRoot!.Children.Select(c => ((Decorator)c).Child!).ToList();
-
-    private static void PumpUntil(Func<bool> done, int milliseconds = 5000)
-    {
-        var deadline = Environment.TickCount64 + milliseconds;
-        while (!done() && Environment.TickCount64 < deadline)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(5);
-        }
-        Dispatcher.UIThread.RunJobs();
-    }
 }

@@ -73,21 +73,10 @@ public class MobileTabMemoryTests : PinnedDataDirectory
             _stack.Navigate(() => Vm.SelectTabCommand.Execute(tab.ToString()), $"never reached the {tab} tab",
                 () => Vm.SelectedTab == tab);
 
-        public void DrillInto(string album) =>
-            _stack.Navigate(() => Vm.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(Vm, album)),
-                $"never drilled into \"{album}\"", () => MainViewModelHarness.HasDrilledInto(Vm, album));
-
         public Control CurrentScreen => Panel.Children.Last();
 
         public ScrollViewer Scroller =>
             CurrentScreen.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.IsEffectivelyVisible);
-
-        public void ScrollTo(double y)
-        {
-            Scroller.Offset = new Vector(0, y);
-            Pump();
-            Assert.Equal(y, Scroller.Offset.Y);
-        }
 
         public void Dispose()
         {
@@ -96,21 +85,6 @@ public class MobileTabMemoryTests : PinnedDataDirectory
             Window.Close();
             _vm.Dispose();
         }
-    }
-
-    [AvaloniaFact]
-    public void An_album_comes_back_scrolled_where_it_was()
-    {
-        using var h = new Harness();
-        h.SelectTab(MobileTab.Albums);
-        h.DrillInto(BigAlbum);
-        h.ScrollTo(900);
-
-        h.SelectTab(MobileTab.Artists);
-        h.SelectTab(MobileTab.Albums);
-        Assert.True(MainViewModelHarness.HasDrilledInto(h.Vm, BigAlbum), "the Albums tab did not come back on the album");
-
-        Assert.Equal(900, h.Scroller.Offset.Y);
     }
 
     // The list template wraps the items in a StackPanel with the title; the

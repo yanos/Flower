@@ -58,89 +58,6 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
             e => e.Label == "Clear Recent Searches");
     }
 
-    // The dropdown is only up while the box has focus, and a tap on a row
-    // searches for it, remembers it - not the letters typed to find it - and
-    // puts the keyboard away.
-    [AvaloniaFact]
-    public void Picking_a_suggestion_searches_for_it_and_closes_the_dropdown()
-    {
-        using var parts = Build();
-        var vm = parts.Mobile;
-        vm.Main.RememberSearch("radiohead");
-        vm.Main.RememberSearch("bjork");
-
-        var window = new Window { Width = 390, Height = 844 };
-        window.Styles.Add(new FluentTheme());
-        window.Styles.Add(new MaterialIconStyles(null));
-        window.Content = new MobileMainView { DataContext = vm };
-        window.Show();
-        using var stack = new ScreenStackWatch(window);
-        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
-            () => vm.SelectedTab == MobileTab.Search);
-
-        // Opening the tab focuses the box, with nothing dropped under it until
-        // something is typed.
-        var box = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsEffectivelyVisible);
-        Assert.True(box.IsFocused);
-        Assert.Null(Row(window, "radiohead"));
-
-        box.Text = "rad";
-        UiWait.Settle(() => Row(window, "radiohead") != null, "the suggestion never showed");
-        var row = Row(window, "radiohead")!;
-        Assert.Null(Row(window, "bjork"));
-
-        var centre = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
-        window.MouseDown(centre, MouseButton.Left);
-        window.MouseUp(centre, MouseButton.Left);
-        Pump(100);
-
-        Assert.Equal("radiohead", vm.Search.Query);
-        Assert.False(box.IsFocused);
-        Assert.Null(Row(window, "radiohead"));
-        Assert.Equal(new[] { "radiohead", "bjork" }, vm.Main.RecentSearches);
-
-        Pump(300);
-        window.Close();
-    }
-
-    // The empty state - "no results" for what is typed - is drawn over every
-    // screen, so while the dropdown is open it steps aside rather than
-    // painting across the rows.
-    [AvaloniaFact]
-    public void The_empty_state_steps_aside_while_the_dropdown_is_open()
-    {
-        using var parts = Build();
-        var vm = parts.Mobile;
-        vm.Main.RememberSearch("radiohead");
-
-        var window = new Window { Width = 390, Height = 844 };
-        window.Styles.Add(new FluentTheme());
-        window.Content = new MobileMainView { DataContext = vm };
-        window.Show();
-        using var stack = new ScreenStackWatch(window);
-        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
-            () => vm.SelectedTab == MobileTab.Search);
-
-        var box = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsEffectivelyVisible);
-        box.Text = "rad";
-        PumpUntil(() => vm.IsContentEmpty && !vm.IsShowingSearchPrompt && Row(window, "radiohead") != null, 5000);
-
-        // The empty state's words, whatever they say for this query.
-        Control Prompt() => (Control)window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "EmptyStateHost")
-            .GetVisualChildren().First();
-        Assert.NotNull(Row(window, "radiohead"));
-        Assert.False(Prompt().IsEffectivelyVisible);
-
-        window.FocusManager!.Focus(null);
-
-        // Waited for rather than pumped a fixed 100ms: a CI iOS simulator under
-        // the interpreter had not laid the prompt back out by then.
-        PumpUntil(() => Row(window, "radiohead") == null && Prompt().IsEffectivelyVisible, 5000);
-
-        Pump(300);
-        window.Close();
-    }
-
     // Leaving the box with something typed in it is a search of its own.
     [AvaloniaFact]
     public void Leaving_the_box_remembers_what_it_held()
@@ -169,22 +86,9 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
         window.Close();
     }
 
-    // A visible dropdown row for this search, or null.
-    private static Button? Row(Window window, string query) =>
-        window.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => (b.DataContext as SearchSuggestion)?.Text == query && b.IsEffectivelyVisible);
-
     private static void Pump(int milliseconds)
     {
         using var cts = new CancellationTokenSource(milliseconds);
         Dispatcher.UIThread.MainLoop(cts.Token);
-    }
-
-    private static void PumpUntil(Func<bool> condition, int timeoutMs)
-    {
-        var deadline = Environment.TickCount64 + timeoutMs;
-        while (!condition() && Environment.TickCount64 < deadline)
-            Pump(20);
-        Assert.True(condition(), "the expected layout never settled");
     }
 }

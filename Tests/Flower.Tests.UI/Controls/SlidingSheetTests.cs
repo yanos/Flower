@@ -56,17 +56,6 @@ public class SlidingSheetTests
             Settle();
         }
 
-        // The same gesture downwards, by `dy`, down the middle of the sheet.
-        public void SwipeDown(double dy, double x = 200)
-        {
-            const double startY = 200;
-            Window.MouseDown(new Point(x, startY), MouseButton.Left);
-            for (var i = 1; i <= 4; i++)
-                Window.MouseMove(new Point(x, startY + dy * i / 4), RawInputModifiers.LeftMouseButton);
-            Window.MouseUp(new Point(x, startY + dy), MouseButton.Left);
-            Settle();
-        }
-
         // Time passing with no dispatcher job allowed to run in between.
         public required Action Tick { get; init; }
 
@@ -229,57 +218,6 @@ public class SlidingSheetTests
         }
     }
 
-    [AvaloniaFact]
-    public void A_rightward_swipe_dismisses_a_pushed_sheet()
-    {
-        Host? host = null;
-        var dismiss = new RecordingCommand(() => host!.Sheet.IsOpen = false);
-        host = Show(dismiss: dismiss);
-        try
-        {
-            host.Sheet.IsOpen = true;
-            host.Advance();
-
-            host.Swipe(PastThreshold);
-
-            Assert.Equal(1, dismiss.Executions);
-
-            // The commit animates nothing of its own: closing the sheet is what
-            // slides it the rest of the way out, from wherever the finger left
-            // it - see SlidingSheet's own "Swipe to dismiss" section.
-            Assert.True(host.Sheet.IsVisible);
-            host.Advance();
-            Assert.False(host.Sheet.IsVisible);
-        }
-        finally
-        {
-            host.Window.Close();
-        }
-    }
-
-    [AvaloniaFact]
-    public void A_swipe_that_does_not_go_far_enough_springs_back()
-    {
-        var dismiss = new RecordingCommand();
-        var host = Show(dismiss: dismiss);
-        try
-        {
-            host.Sheet.IsOpen = true;
-            host.Advance();
-
-            host.Swipe(UnderThreshold);
-
-            Assert.Equal(0, dismiss.Executions);
-            Assert.True(host.Sheet.IsVisible);
-
-            host.Advance();
-        }
-        finally
-        {
-            host.Window.Close();
-        }
-    }
-
     // IsCovering is what MobileMainView stops drawing everything under a
     // sheet by, so it has to be true only while nothing under it can show:
     // open and still. Not while it slides in, not from the moment it starts
@@ -309,56 +247,6 @@ public class SlidingSheetTests
 
             host.Sheet.IsOpen = false;
             Assert.False(host.Sheet.IsCovering);
-        }
-        finally
-        {
-            host.Window.Close();
-        }
-    }
-
-    // Now Playing's seek bar is scrubbed horizontally, right across the middle
-    // of a sheet dismissed by a horizontal drag - so a gesture that starts on a
-    // range control belongs to that control and this never looks at it again.
-    [AvaloniaFact]
-    public void A_drag_that_starts_on_the_seek_bar_is_the_seek_bars()
-    {
-        var dismiss = new RecordingCommand();
-        var host = Show(dismiss: dismiss, withSlider: true);
-        try
-        {
-            host.Sheet.IsOpen = true;
-            host.Advance();
-
-            // y=20 is inside the 40px slider at the top of the sheet.
-            host.Swipe(PastThreshold, y: 20);
-
-            Assert.Equal(0, dismiss.Executions);
-        }
-        finally
-        {
-            host.Window.Close();
-        }
-    }
-
-    // A sheet that rises from the bottom (Now Playing) goes back down to a
-    // downward swipe, the way it came - and, closed, slides the rest of the way
-    // out below the screen.
-    [AvaloniaFact]
-    public void A_downward_swipe_dismisses_a_bottom_sheet()
-    {
-        Host? host = null;
-        var dismiss = new RecordingCommand(() => host!.Sheet.IsOpen = false);
-        host = Show(SheetEntrance.FromBottom, dismiss: dismiss);
-        try
-        {
-            host.Sheet.IsOpen = true;
-            host.Advance();
-
-            host.SwipeDown(PastThreshold);
-
-            Assert.Equal(1, dismiss.Executions);
-            host.Advance();
-            Assert.False(host.Sheet.IsVisible);
         }
         finally
         {

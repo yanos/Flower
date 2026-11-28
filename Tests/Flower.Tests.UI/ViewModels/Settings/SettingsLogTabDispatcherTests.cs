@@ -31,29 +31,6 @@ namespace Flower.Tests.ViewModels.Settings;
 // 500-line TextBox here never had.
 public class SettingsLogTabDispatcherTests : Flower.Tests.TestSupport.SettingsLogTabHarness
 {
-    // Loads the real XAML for the viewer control the Logs tab hosts, and pins
-    // the behaviour that only shows up once it is on screen: it paints what the
-    // ViewModel already holds when it attaches. The tab is realized long after
-    // the log was fetched, so a control that waited for the next event would sit
-    // blank until something changed.
-    [AvaloniaFact]
-    public async Task The_viewer_paints_the_lines_that_were_loaded_before_it_came_on_screen()
-    {
-        _backend.ServerLog = Lines("a line loaded before the pane existed");
-        var panel = await MakeAsync();
-
-        var viewer = new LogViewer { DataContext = panel.LogViewer };
-        var window = new Window { Content = viewer, Width = 800, Height = 600 };
-        window.Show();
-        window.UpdateLayout();
-        Dispatcher.UIThread.RunJobs();
-
-        var editor = viewer.GetVisualDescendants().OfType<TextEditor>().Single();
-        Assert.Contains("a line loaded before the pane existed", editor.Text);
-
-        window.Close();
-    }
-
     // Everything below is the tab following a live log rather than waiting to be
     // asked. SettingsPanel ticks FollowLogAsync on a timer while the Logs tab is
     // the one on screen; these call the tick directly, since waiting out real

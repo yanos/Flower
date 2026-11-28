@@ -11,8 +11,8 @@ namespace Flower.Tests.TestSupport;
 // Unlike GaplessFormatCollection, naming a collection is not enough here: the
 // readers are not a few classes that can join it but anything that builds a
 // view with a box in it. So this collection runs on its own, after the
-// parallel ones. It showed up as TrackInfoWindowTests' typed title not
-// reaching OK on the iOS simulator, in a full run only - both classes pass
+// parallel ones. It showed up as a Track Info window's typed title not
+// reaching OK on the iOS simulator, in a full run only - each class passed
 // there on their own.
 [CollectionDefinition("NativeTextField", DisableParallelization = true)]
 public sealed class NativeTextFieldCollection

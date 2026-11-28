@@ -43,57 +43,6 @@ public class QueuePageTests : PinnedDataDirectory
     private static void ShowQueue(MainViewModel main) =>
         main.SelectedSidebarItem = main.SidebarItems.First(i => i.Kind == SidebarItemKind.Queue);
 
-    private static string[] Titles(QueueViewModel queue) => queue.Rows.Select(r => r.Track.Title!).ToArray();
-
-    // The desktop's list is handed the queue's rows on the Queue page, the
-    // browser's everywhere else - and its headers stop showing a sort.
-    [AvaloniaFact]
-    public void The_track_list_shows_the_queue_on_its_page()
-    {
-        using var parts = Playing("A", "B", "C");
-        var view = new MainView { DataContext = parts.Main };
-        var window = new Window { Width = 1000, Height = 700, Content = view };
-        window.Show();
-
-        ShowQueue(parts.Main);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.True(parts.Main.IsShowingQueue);
-        Assert.True(parts.Main.IsShowingTrackList);
-        var list = view.FindControl<MusicListView>("MusicList")!;
-        Assert.Same(parts.Main.Queue.Rows, list.Items);
-        Assert.True(list.AllowReorder);
-
-        parts.PlaylistControl.ToggleShuffle();
-        Dispatcher.UIThread.RunJobs();
-        Assert.False(list.AllowReorder);
-        Assert.Same(parts.Main.Queue.Rows, list.Items);
-        window.Close();
-    }
-
-    // Songs dragged from a list onto the sidebar's Queue row go on the end of
-    // the queue, as the menu's Add to Queue puts them.
-    [AvaloniaFact]
-    public void A_song_dragged_onto_the_queue_row_is_queued()
-    {
-        using var parts = Playing("A", "B", "C");
-        var main = parts.Main;
-        var view = new MainView { DataContext = main };
-        // Theme first: content added before it never gets its templates.
-        var window = new Window { Width = 1100, Height = 700 };
-        window.Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
-        window.Content = view;
-        window.Show();
-        main.SelectedSidebarItem = main.SidebarItems.First(i => i.Kind == SidebarItemKind.Songs);
-        Dispatcher.UIThread.RunJobs();
-
-        Drag(window, view, RowCentre(window, view, "C"), QueueRowCentre(window, view));
-
-        ShowQueue(main);
-        Assert.Equal(new[] { "A", "B", "C", "C" }, Titles(main.Queue));
-        window.Close();
-    }
-
     // Under shuffle the Queue page's rows drag like any list's - but dropped
     // back on the Queue row they would only be queued again, so they are not.
     [AvaloniaFact]

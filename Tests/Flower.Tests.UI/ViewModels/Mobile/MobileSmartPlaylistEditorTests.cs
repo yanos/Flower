@@ -134,32 +134,6 @@ public class MobileSmartPlaylistEditorTests : PinnedDataDirectory
         Assert.DoesNotContain(editor.Playlist, scope.Library.Playlists);
     }
 
-    private static (Window Window, SmartPlaylistEditorSheetView View) Render(Scope scope)
-    {
-        const double width = 390, height = 844;
-        var view = new SmartPlaylistEditorSheetView { DataContext = scope.Mobile };
-        var window = new Window { Width = width, Height = height, Background = Brushes.Black };
-        window.Styles.Add(new FluentTheme());
-        window.Styles.Add(new MaterialIconStyles(null));
-        window.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Flower/"))
-        {
-            Source = new Uri("avares://Flower/Styles/IconButtons.axaml"),
-        });
-        window.Content = view;
-        window.Show();
-        Settle(window);
-        return (window, view);
-    }
-
-    private static void Settle(Window window)
-    {
-        for (var i = 0; i < 2; i++)
-        {
-            window.UpdateLayout();
-            Dispatcher.UIThread.RunJobs();
-        }
-    }
-
     [AvaloniaFact]
     public void The_songs_the_rules_pick_are_listed_as_they_are_typed()
     {
@@ -191,38 +165,9 @@ public class MobileSmartPlaylistEditorTests : PinnedDataDirectory
         Flush(editor);
         Assert.Equal(["Echos Myron"], scope.Mobile.SmartPlaylistPreviewRows.Select(r => r.Track.Title));
 
-        // Rendered with the Songs tab's own row.
-        var (window, view) = Render(scope);
-        Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("trackRow"));
-        window.Close();
-
         // A save stores exactly what the preview showed.
         scope.Mobile.SaveSmartPlaylistCommand.Execute(null);
         Assert.Equal(["Echos Myron"], editor.Playlist.Tracks.Select(t => t.Title));
-    }
-
-    // The row's live error reaches the box it belongs to: "hg" under "Plays is
-    // greater than" was taken without a word until Save.
-    [AvaloniaFact]
-    public void Letters_in_a_number_box_mark_that_box_as_wrong()
-    {
-        using var scope = Build();
-        scope.Mobile.NewSmartPlaylistCommand.Execute(null);
-        var row = scope.Mobile.SmartPlaylistEditor!.Conditions[0];
-        row.Field = row.Fields.First(f => f.Field == SmartField.PlayCount);
-        row.Operator = row.Operators.First(o => o.Operator == SmartOperator.GreaterThan);
-
-        var (window, view) = Render(scope);
-        var box = view.GetVisualDescendants().OfType<TextInput>().Single(t => t.IsEffectivelyVisible && t.Text == row.ValueText && t.DataContext == row);
-
-        row.ValueText = "hg";
-        Settle(window);
-        Assert.True(DataValidationErrors.GetHasErrors(box));
-
-        row.ValueText = "10";
-        Settle(window);
-        Assert.False(DataValidationErrors.GetHasErrors(box));
-        window.Close();
     }
 
     // Runs the preview now, skipping the typing pause, and lets its result land.

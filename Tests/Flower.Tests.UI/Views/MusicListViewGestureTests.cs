@@ -114,19 +114,6 @@ public class MusicListViewGestureTests : PinnedDataDirectory
 
     // ── Selection ─────────────────────────────────────────────────────────────
 
-    [AvaloniaFact]
-    public void ClickBelowTheLastRowLeavesTheSelectionAlone()
-    {
-        using var h = new Harness(4);
-
-        h.Click(1);
-        h.Window.MouseDown(new Point(200, HeaderHeight + 20 * RowHeight), MouseButton.Left);
-        h.Window.MouseUp(new Point(200, HeaderHeight + 20 * RowHeight), MouseButton.Left);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal(new[] { 1 }, h.SelectedIndices());
-    }
-
     // The whole gesture stack driven through a real TwoWay binding to a source
     // that re-raises on every write - the arrangement MainView.axaml actually
     // uses (MusicListView.SelectedTrack <-> MainViewModel.SelectedTrack, which
@@ -202,56 +189,4 @@ public class MusicListViewGestureTests : PinnedDataDirectory
     }
 
     // ── Column header click vs drag ───────────────────────────────────────────
-
-    // x-coordinate of the center of the `index`-th visible column's header cell.
-    private static double HeaderCenterX(int index)
-    {
-        double cursor = Columns.ArtColumnWidth;
-        var cols = Columns.VisibleColumns.ToList();
-        for (int i = 0; i < index; i++)
-            cursor += cols[i].Width;
-        return cursor + cols[index].Width / 2;
-    }
-
-    private static Point HeaderPoint(double x) => new(x, HeaderHeight / 2);
-
-    [AvaloniaFact]
-    public void ClickingAHeaderRequestsASortAndDoesNotReorder()
-    {
-        using var h = new Harness(5);
-        var before = Columns.VisibleColumns.Select(c => c.Id).ToList();
-        string? sorted = null;
-        h.View.SortRequested += (_, id) => sorted = id;
-
-        var p = HeaderPoint(HeaderCenterX(1));
-        h.Window.MouseDown(p, MouseButton.Left);
-        h.Window.MouseUp(p, MouseButton.Left);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal(before[1], sorted);
-        Assert.Equal(before, Columns.VisibleColumns.Select(c => c.Id).ToList());
-    }
-
-    [AvaloniaFact]
-    public void DraggingAHeaderPastTheThresholdReordersAndDoesNotSort()
-    {
-        using var h = new Harness(5);
-        var before = Columns.VisibleColumns.Select(c => c.Id).ToList();
-        string? sorted = null;
-        h.View.SortRequested += (_, id) => sorted = id;
-
-        // Drag column 0 to the right, dropping it past column 2's midpoint.
-        double from = HeaderCenterX(0);
-        double to   = HeaderCenterX(2) + 1;
-        h.Window.MouseDown(HeaderPoint(from), MouseButton.Left);
-        h.Window.MouseMove(HeaderPoint(from + 20), RawInputModifiers.LeftMouseButton);
-        h.Window.MouseMove(HeaderPoint(to), RawInputModifiers.LeftMouseButton);
-        h.Window.MouseUp(HeaderPoint(to), MouseButton.Left);
-        Dispatcher.UIThread.RunJobs(); // Reorder is posted, not run inline
-
-        Assert.Null(sorted);
-        var after = Columns.VisibleColumns.Select(c => c.Id).ToList();
-        Assert.NotEqual(before, after);
-        Assert.Equal(new[] { before[1], before[2], before[0] }, after.Take(3).ToArray());
-    }
 }

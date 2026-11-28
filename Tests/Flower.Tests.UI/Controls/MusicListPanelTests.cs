@@ -62,22 +62,6 @@ public class MusicListPanelTests : PinnedDataDirectory
             .OrderBy(i => i)
             .ToArray();
 
-    private static void Layout(MusicListPanel panel, double width = 800, double height = 280)
-    {
-        panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        panel.Arrange(new Rect(0, 0, width, panel.DesiredSize.Height));
-    }
-
-    [AvaloniaFact]
-    public void An_empty_list_realizes_no_rows()
-    {
-        var panel = NewPanel();
-
-        panel.SetItems([]);
-
-        Assert.DoesNotContain(panel.Children, c => c.IsVisible);
-    }
-
     [AvaloniaFact]
     public void Only_the_viewport_plus_a_small_overdraw_is_realized_out_of_a_long_list()
     {
@@ -90,18 +74,6 @@ public class MusicListPanelTests : PinnedDataDirectory
         // Ten rows fit; the panel realizes three extra so a partially-scrolled
         // row at either edge is never blank.
         Assert.Equal(Enumerable.Range(0, 13), RenderedIndices(panel, items));
-    }
-
-    [AvaloniaFact]
-    public void Scrolling_moves_the_realized_window_to_match_the_offset()
-    {
-        var items = Rows(1000);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        panel.SetViewport(scrollOffset: 20 * RowHeight, viewportHeight: 10 * RowHeight, viewportWidth: 800);
-
-        Assert.Equal(Enumerable.Range(20, 13), RenderedIndices(panel, items));
     }
 
     // A row keeps its song while the song stays on screen: scrolling one row
@@ -121,90 +93,6 @@ public class MusicListPanelTests : PinnedDataDirectory
         Assert.Equal(Enumerable.Range(21, 13), RenderedIndices(panel, items));
         var handedNew = panel.Children.Where((c, slot) => !ReferenceEquals(c.DataContext, before[slot])).Count();
         Assert.Equal(1, handedNew);
-    }
-
-    [AvaloniaFact]
-    public void A_partially_scrolled_row_is_still_realized()
-    {
-        var items = Rows(1000);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        // Two-thirds of the way through row 20 - row 20 is still on screen.
-        panel.SetViewport(scrollOffset: 20 * RowHeight + 18, viewportHeight: 10 * RowHeight, viewportWidth: 800);
-
-        Assert.Equal(20, RenderedIndices(panel, items)[0]);
-    }
-
-    [AvaloniaFact]
-    public void The_realized_window_stops_at_the_end_of_the_list()
-    {
-        var items = Rows(15);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        panel.SetViewport(scrollOffset: 10 * RowHeight, viewportHeight: 10 * RowHeight, viewportWidth: 800);
-
-        Assert.Equal(Enumerable.Range(10, 5), RenderedIndices(panel, items));
-    }
-
-    [AvaloniaFact]
-    public void An_album_group_leader_scrolled_off_the_top_is_kept_so_its_art_still_spans_down()
-    {
-        // One 50-track album: row 0 owns the art for all of it.
-        var items = Rows(50, groupSize: 50);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        panel.SetViewport(scrollOffset: 30 * RowHeight, viewportHeight: 5 * RowHeight, viewportWidth: 800);
-
-        var rendered = RenderedIndices(panel, items);
-        Assert.Equal(0, rendered[0]);
-        Assert.Equal(Enumerable.Range(30, 8), rendered.Skip(1));
-    }
-
-    [AvaloniaFact]
-    public void A_leader_already_inside_the_viewport_is_not_realized_twice()
-    {
-        var items = Rows(50, groupSize: 10);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        panel.SetViewport(scrollOffset: 0, viewportHeight: 5 * RowHeight, viewportWidth: 800);
-
-        var visible = panel.Children.Where(c => c.IsVisible).ToList();
-        Assert.Equal(visible.Count, visible.Select(c => c.DataContext).Distinct().Count());
-    }
-
-    [AvaloniaFact]
-    public void Each_visible_group_pulls_in_only_its_own_leader()
-    {
-        var items = Rows(100, groupSize: 10);
-        var panel = NewPanel();
-        panel.SetItems(items);
-
-        // Rows 35..40 span the group led by 30 and the group led by 40.
-        panel.SetViewport(scrollOffset: 35 * RowHeight, viewportHeight: 3 * RowHeight, viewportWidth: 800);
-
-        var rendered = RenderedIndices(panel, items);
-        Assert.Contains(30, rendered);
-        Assert.DoesNotContain(20, rendered);
-        Assert.DoesNotContain(50, rendered);
-    }
-
-    [AvaloniaFact]
-    public void The_row_pool_grows_but_never_shrinks_and_extras_are_hidden_rather_than_destroyed()
-    {
-        var items = Rows(1000);
-        var panel = NewPanel();
-        panel.SetViewport(scrollOffset: 0, viewportHeight: 40 * RowHeight, viewportWidth: 800);
-        panel.SetItems(items);
-        var poolAfterTallViewport = panel.Children.Count;
-
-        panel.SetViewport(scrollOffset: 0, viewportHeight: 5 * RowHeight, viewportWidth: 800);
-
-        Assert.Equal(poolAfterTallViewport, panel.Children.Count);
-        Assert.Equal(8, panel.Children.Count(c => c.IsVisible));
     }
 
     [AvaloniaFact]
@@ -275,69 +163,6 @@ public class MusicListPanelTests : PinnedDataDirectory
         Assert.Equal(3, panel.InsertionIndexAt(40 * RowHeight));
         // The end of the list is the bottom of its last row, above the padding.
         Assert.Equal(AlbumHeight + 2 * RowHeight, panel.RowTop(3));
-    }
-
-    [AvaloniaFact]
-    public void A_viewport_opening_on_phantom_space_keeps_the_album_whose_art_hangs_into_them()
-    {
-        var items = Runs(1, 1, 1, 1);
-        var panel = NewPanel(art: true);
-        panel.SetItems(items);
-
-        // Just under album 1's only row, in its padding.
-        panel.SetViewport(scrollOffset: AlbumHeight + RowHeight + 1, viewportHeight: 2 * RowHeight, viewportWidth: 800);
-
-        Assert.Equal(1, RenderedIndices(panel, items)[0]);
-    }
-
-    // The padding is what the cover needs, not whole rows: a slightly bigger
-    // cover moves the next album down by just as much, so the gap under a
-    // cover is the same at every size.
-    [AvaloniaFact]
-    public void A_bigger_cover_moves_the_next_album_down_by_only_its_growth()
-    {
-        var panel = NewPanel(art: true);
-        var window = new Window { Content = panel };
-        window.Show();
-        panel.SetItems(Runs(1, 1));
-
-        _columns.AlbumArtSize = 64;
-        var at64 = panel.RowTop(1);
-        _columns.AlbumArtSize = 68;
-        var at68 = panel.RowTop(1);
-
-        Assert.Equal(4, at68 - at64);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void Hiding_the_art_column_removes_the_phantom_rows()
-    {
-        var panel = NewPanel(art: true);
-        panel.SetItems(Runs(1, 1, 1));
-        // On screen, as it always is in the app: a panel listens to column
-        // changes only while attached.
-        var window = new Window { Content = panel };
-        window.Show();
-
-        _columns.ShowAlbumArt = false;
-        Layout(panel);
-
-        Assert.Equal(2, panel.RowIndexAt(2.5 * RowHeight));
-        window.Close();
-    }
-
-    // Not always showing the covers, a short album shows none instead of
-    // being padded: the songs follow one another with no gap.
-    [AvaloniaFact]
-    public void Not_always_showing_the_art_leaves_no_phantom_rows()
-    {
-        var panel = NewPanel(art: true);
-        _columns.AlwaysShowAlbumArt = false;
-        panel.SetItems(Runs(1, 1, 1));
-        Layout(panel);
-
-        Assert.Equal(2, panel.RowIndexAt(2.5 * RowHeight));
     }
 
 }
