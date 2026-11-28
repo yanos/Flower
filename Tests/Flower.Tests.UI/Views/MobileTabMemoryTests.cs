@@ -19,9 +19,8 @@ using Xunit;
 
 namespace Flower.Tests.Views;
 
-// What only a laid-out screen can show about a tab coming back: the album it
-// was on comes back scrolled where it was, and a titled list still
-// virtualizes. Which screen a tab comes back on is the view model's, and is
+// What only a laid-out screen can show: a titled list still virtualizes.
+// Which screen a tab comes back on is the view model's, and is
 // MobileTabHistoryTests'.
 //
 // The whole MobileMainView rather than a bare ScreenStackPanel, because the

@@ -21,12 +21,9 @@ using Xunit;
 
 namespace Flower.Tests.Views;
 
-// What only a shown MusicListView can show about its pointer gestures: the
-// TwoWay SelectedTrack echo guard, a press below the last row, and one header
-// click and one header drag end to end - the pointer capture that carries a
-// drag past the cell it started on, and the reorder posted rather than run
-// inside the release. The rules themselves are TrackRowSelectionTests' and
-// ColumnHeaderDragTests'.
+// What only a shown MusicListView can show about its selection: the TwoWay
+// SelectedTrack binding echoing a change back into the control. The rules
+// themselves are TrackRowSelectionTests'.
 //
 // These drive the real gesture through a shown headless window's input
 // pipeline (HeadlessWindowExtensions.MouseDown/MouseMove/MouseUp), not by
