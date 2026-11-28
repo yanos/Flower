@@ -16,7 +16,6 @@ namespace Flower.Tests.ViewModels.Home;
 // Continue Playing's rules, on the tracker alone: what starts an album, where
 // its tape is left, and what finishes it. PlaylistControlViewModel feeding it
 // from real playback events is AlbumProgressPlaybackTests.
-[Collection("PlatformDataDirectory")]
 public class AlbumProgressTrackerTests : PinnedDataDirectory
 {
     private static List<Track> Album(string name, int songs, string artist = "Artist") =>

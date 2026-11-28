@@ -29,7 +29,6 @@ namespace Flower.Tests.Logging;
 // isolates DisplayLines from whatever the rest of the suite is logging in
 // parallel. LogDispatcherTests covers live entry flushing through the real
 // dispatcher; these tests cover filtering and reload notifications.
-[Collection("PlatformDataDirectory")]
 public class LogViewModelTests : PinnedDataDirectory
 {
     private readonly string _marker = "marker-" + Guid.NewGuid().ToString("N");

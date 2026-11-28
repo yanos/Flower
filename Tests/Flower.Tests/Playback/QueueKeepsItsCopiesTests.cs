@@ -15,7 +15,6 @@ namespace Flower.Tests.Playback;
 
 // UF-17: a queue row is one particular entry of the playlist it follows, so an
 // edit to that entry reaches that row even when the song is there more than once.
-[Collection("PlatformDataDirectory")]
 public class QueueKeepsItsCopiesTests : PinnedDataDirectory
 {
     // A queue played from the playlist is made of its entries, as

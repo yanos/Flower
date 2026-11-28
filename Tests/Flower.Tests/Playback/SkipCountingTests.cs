@@ -17,7 +17,6 @@ namespace Flower.Tests.Playback;
 // ListenMeter.SkipWithin of a song's start, before it counted as a play.
 // Through PlaylistControlViewModel for PlayCountingTests' reason - the rule is
 // as much about which gesture tells the meter as about the meter.
-[Collection("PlatformDataDirectory")]
 public class SkipCountingTests : PinnedDataDirectory
 {
     private static readonly TimeSpan ThreeMinutes = TimeSpan.FromMinutes(3);

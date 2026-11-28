@@ -12,7 +12,6 @@ using Xunit;
 namespace Flower.Tests.MusicLibrary.Import;
 
 // Offer decisions and persistence, without opening the dialog.
-[Collection("PlatformDataDirectory")]
 public class ITunesLibraryOfferTests : PinnedDataDirectory
 {
     private const string Folder = "/Users/test/Music/Music/Media.localized/";

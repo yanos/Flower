@@ -26,27 +26,24 @@ namespace Flower.Tests.Sync;
 //
 // Pinned to an isolated PlatformDataDirectory (see IsolatedHome's
 // comment): LibraryStore.SaveAsync writes a real library.json.
-[Collection("PlatformDataDirectory")]
 public class LibrarySyncConditionalPullTests : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly string? _originalHome;
     private readonly string _tempHome;
 
     public LibrarySyncConditionalPullTests()
     {
-        _originalHome = Environment.GetEnvironmentVariable("HOME");
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-condpull-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        Environment.SetEnvironmentVariable("HOME", _tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        UserHome.ForThisFlow = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
     }
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("HOME", _originalHome);
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        UserHome.ForThisFlow = null;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

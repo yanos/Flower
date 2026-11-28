@@ -13,7 +13,6 @@ namespace Flower.Tests.Playback;
 
 // Auto-advance and failure rules with deterministic event delivery. The
 // dispatcher integration is covered separately by PlaybackDispatcherTests.
-[Collection("PlatformDataDirectory")]
 public class PlaylistAutoAdvanceTests : PinnedDataDirectory
 {
     private static Track T(string title) => new() { Title = title, Path = $"/music/{title}.mp3" };

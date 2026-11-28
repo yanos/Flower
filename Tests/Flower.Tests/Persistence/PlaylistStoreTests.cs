@@ -22,7 +22,6 @@ namespace Flower.Tests.Persistence;
 // Playlists on disk: order, membership resolved against the library, entries
 // whose track has gone, smart-playlist rules alongside their materialized
 // contents, and the listener a playlist belongs to.
-[Collection("PlatformDataDirectory")]
 public class PlaylistStoreTests : IsolatedHome
 {
     private static TrackRepository Repo() => new(FlowerDb.OpenDefault());

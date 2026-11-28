@@ -21,7 +21,6 @@ namespace Flower.Tests.Playback;
 // PlaylistControlViewModelTests pins it - Play() and the resume-position write
 // both persist through a real store, and an unpinned run puts them in the
 // developer's own library.
-[Collection("PlatformDataDirectory")]
 public class TrackPlaybackOptionsTests : PinnedDataDirectory
 {
     private static Track T(string title) => new() { Title = title, Path = $"/music/{title}.mp3" };

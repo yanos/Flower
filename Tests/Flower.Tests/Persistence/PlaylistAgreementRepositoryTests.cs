@@ -15,7 +15,6 @@ namespace Flower.Tests.Persistence;
 // What a device last agreed with a server about each playlist: the revision,
 // and that version's whole content, which is what "did I change this?" and a
 // merge are worked out from (docs/PLAYLIST-SYNC-PLAN.md, "The agreed copy").
-[Collection("PlatformDataDirectory")]
 public class PlaylistAgreementRepositoryTests : PinnedDataDirectory
 {
     private string DbPath => Path.Combine(DataDirectory, "flower.db");

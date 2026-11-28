@@ -18,7 +18,6 @@ using Xunit;
 
 namespace Flower.Tests.ViewModels;
 
-[Collection("PlatformDataDirectory")]
 public class CurrentlyPlayingControlViewModelTests : PinnedDataDirectory
 {
     private CurrentlyPlayingControlViewModel Make(

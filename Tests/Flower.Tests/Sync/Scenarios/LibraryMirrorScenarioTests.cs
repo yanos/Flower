@@ -25,7 +25,6 @@ namespace Flower.Tests.Sync.Scenarios;
 // Each device here has a music folder on disk, and "a scan" is the real
 // Importer over it, because the thing under test is what a scan finding or not
 // finding a file comes to mean two machines away.
-[Collection("PlatformDataDirectory")]
 public class LibraryMirrorScenarioTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset Years = new(2016, 5, 1, 0, 0, 0, TimeSpan.Zero);
@@ -170,12 +169,12 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
             Library.UpdateTracks(_importer.Import(DeviceLibraryFolders.ScanPaths(Settings)));
         }
 
-        // Both are process-wide, like PlatformDataDirectory.Current, so each
+        // Both are per test, like PlatformDataDirectory.ForThisFlow, and each
         // device points them at its own before it does anything.
         private void UseOwnFolders()
         {
-            FlowerFolder.Override = FlowerFolderPath;
-            DeviceLibraryFolders.MusicAppMediaFolderOverride = MediaFolder;
+            FlowerFolder.OverrideForThisFlow = FlowerFolderPath;
+            DeviceLibraryFolders.MusicAppMediaFolderOverrideForThisFlow = MediaFolder;
         }
 
         public Track Single(string title) => Library.Tracks.Single(t => t.Title == title);
@@ -191,7 +190,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         // at an address it was told rather than one it found, and a public one.
         public async Task<LibraryUploadSummary> SyncAsync(SimulatedFlowerServer server, bool away = false)
         {
-            PlatformDataDirectory.Current = _dataDirectory;
+            PlatformDataDirectory.ForThisFlow = _dataDirectory;
             UseOwnFolders();
             Settings.PairedServerFingerprint = server.Fingerprint;
             _mirror ??= new LibraryMirrorService(
@@ -229,8 +228,8 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
 
         public void Dispose()
         {
-            FlowerFolder.Override = AssemblySetup.DefaultFlowerFolder;
-            DeviceLibraryFolders.MusicAppMediaFolderOverride = null;
+            FlowerFolder.OverrideForThisFlow = null;
+            DeviceLibraryFolders.MusicAppMediaFolderOverrideForThisFlow = null;
             Key.Dispose();
             TempDirectory.DeleteWhenReleased(_dataDirectory);
         }

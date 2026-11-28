@@ -23,7 +23,6 @@ namespace Flower.Tests.Network;
 // fall back on. These cover the other half: the server reports its own
 // addresses in the /info handshake, the client keeps them for the one server it
 // paired with, and probes them later. See docs/REMOTE-ACCESS.md.
-[Collection("PlatformDataDirectory")]
 public class RemoteServerReachabilityTests : PinnedDataDirectory
 {
     // Routes /info by port, so one service can face several simulated

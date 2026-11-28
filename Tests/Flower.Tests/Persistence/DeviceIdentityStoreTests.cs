@@ -21,7 +21,6 @@ namespace Flower.Tests.Persistence;
 
 // This device's own identity on disk: its alias and fingerprint, its signing
 // key, and the nicknames it gives other devices.
-[Collection("PlatformDataDirectory")]
 public class DeviceIdentityStoreTests : IsolatedHome
 {
     [Fact]

@@ -17,7 +17,6 @@ namespace Flower.Tests.Playback;
 // A Vibe Playlist playing as its endless queue (docs/VIBE-PLAYLIST-PLAN.md,
 // "The endless queue"): always ten songs ahead, shuffle and repeat not
 // applying, ended by playing anything else, and early skips written down.
-[Collection("PlatformDataDirectory")]
 public class VibeQueuePlaybackTests : PinnedDataDirectory
 {
     private sealed class Skips : IVibeSkipStore

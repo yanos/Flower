@@ -7,7 +7,6 @@ using Flower.Tests.TestSupport;
 
 namespace Flower.Tests.Logging;
 
-[Collection("PlatformDataDirectory")]
 public class ClientLogStoreTests : PinnedDataDirectory
 {
     private string StorePath => Path.Combine(DataDirectory, "client-logs");

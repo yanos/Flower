@@ -11,7 +11,6 @@ using Xunit;
 
 namespace Flower.Tests.MusicLibrary.Import;
 
-[Collection("PlatformDataDirectory")]
 public class ITunesPlayCountImporterTests : IsolatedHome
 {
     // Same shape Music.app's "export source 1 as XML" command produces -

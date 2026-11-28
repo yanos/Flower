@@ -16,7 +16,6 @@ namespace Flower.Tests.ViewModels.Home;
 // Recently Played, so many months of Recently Added
 // (AppSettings.HomeContinuePlayingLimit and friends) - and the page filter
 // narrowing what it shows.
-[Collection("PlatformDataDirectory")]
 public class HomeViewModelTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);

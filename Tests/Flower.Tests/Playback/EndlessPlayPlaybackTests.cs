@@ -19,7 +19,6 @@ namespace Flower.Tests.Playback;
 // to the end in time for the next song to follow it - unless the switch is
 // off, repeat or shuffle means it never ends, or something else was lined up
 // meanwhile.
-[Collection("PlatformDataDirectory")]
 public class EndlessPlayPlaybackTests : PinnedDataDirectory
 {
     // The server: answers with the songs it was given, and remembers what it

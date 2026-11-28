@@ -22,7 +22,6 @@ namespace Flower.Tests.Playback;
 // The clock is the test's own. Everything here is a claim about how far the
 // position moved in how much time, and a real clock would make each of them a
 // claim about how fast the test ran.
-[Collection("PlatformDataDirectory")]
 public class PlayCountingTests : PinnedDataDirectory
 {
     private static readonly TimeSpan ThreeMinutes = TimeSpan.FromMinutes(3);

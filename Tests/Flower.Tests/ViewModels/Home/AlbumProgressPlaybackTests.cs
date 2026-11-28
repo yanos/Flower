@@ -20,7 +20,6 @@ namespace Flower.Tests.ViewModels.Home;
 // PlaylistControlViewModel's own starts, pauses and ends, and picked back up
 // through HomeViewModel's resume. Playback callbacks run inline; dispatcher
 // delivery and the shelf-hold timer have separate UI integration tests.
-[Collection("PlatformDataDirectory")]
 public class AlbumProgressPlaybackTests : PinnedDataDirectory
 {
     private static List<Track> Album(string name, int songs) =>

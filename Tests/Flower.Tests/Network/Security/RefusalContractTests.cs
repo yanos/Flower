@@ -23,24 +23,22 @@ namespace Flower.Tests.Network.Security;
 [Collection("SignatureClock")]
 public class RefusalContractTests : IDisposable
 {
-    private readonly string? _originalHome;
     private readonly string _tempHome;
 
     public RefusalContractTests()
     {
-        _originalHome = Environment.GetEnvironmentVariable("HOME");
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-refusal-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        Environment.SetEnvironmentVariable("HOME", _tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        UserHome.ForThisFlow = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
         SignatureClock.Reset();
     }
 
     public void Dispose()
     {
         SignatureClock.Reset();
-        Environment.SetEnvironmentVariable("HOME", _originalHome);
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        UserHome.ForThisFlow = null;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

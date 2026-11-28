@@ -11,13 +11,12 @@ using Flower.ViewModels;
 
 namespace Flower.Tests.Playback;
 
-// PlatformDataDirectory.Current is pinned to an isolated temp directory
+// PlatformDataDirectory.ForThisFlow is pinned to an isolated temp directory
 // (same pattern as PlaylistAutoAdvanceTests/LibraryStoreTests) because
 // Play/ToggleRepeat/ToggleShuffle below all fire-and-forget a real
 // LibraryStore.SaveAsync/AppSettingsStore.SaveAsync - without this, those
 // writes land in the real developer's library.json/settings.json instead
 // of a throwaway temp one.
-[Collection("PlatformDataDirectory")]
 public class PlaylistControlViewModelTests : IDisposable
 {
     private readonly string _tempHome;
@@ -26,12 +25,12 @@ public class PlaylistControlViewModelTests : IDisposable
     {
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-tests-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
     }
 
     public void Dispose()
     {
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

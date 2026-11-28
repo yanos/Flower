@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Flower.Tests.ViewModels;
 
-[Collection("PlatformDataDirectory")]
 public class QueueViewModelTests : PinnedDataDirectory
 {
     private static List<Track> Tracks(params string[] titles) =>

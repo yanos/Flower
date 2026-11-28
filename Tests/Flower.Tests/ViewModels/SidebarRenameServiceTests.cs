@@ -18,7 +18,6 @@ namespace Flower.Tests.ViewModels;
 // a private method on MainView's code-behind, mixing the editing TextBox's
 // teardown with DeviceNicknameStore/playlist persistence. The persistence half
 // is now SidebarRenameService, testable without a window.
-[Collection("PlatformDataDirectory")]
 public class SidebarRenameServiceTests : PinnedDataDirectory
 {
     private sealed class Host : ISidebarRenameHost

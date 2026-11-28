@@ -32,7 +32,6 @@ namespace Flower.Tests.Sync;
 // same pattern as LibraryStoreTests) and from the real ~/Music folder
 // (FlowerFolder.Override, since SpecialFolder.MyMusic
 // doesn't respect a HOME override the way AppDataDirectory does).
-[Collection("PlatformDataDirectory")]
 public class LibraryDownloadServiceTests : IDisposable
 {
     private readonly string _tempHome;
@@ -42,16 +41,16 @@ public class LibraryDownloadServiceTests : IDisposable
     {
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-tests-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
 
         _downloadFolder = Path.Combine(_tempHome, "Downloads");
-        FlowerFolder.Override = _downloadFolder;
+        FlowerFolder.OverrideForThisFlow = _downloadFolder;
     }
 
     public void Dispose()
     {
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
-        FlowerFolder.Override = AssemblySetup.DefaultFlowerFolder;
+        PlatformDataDirectory.ForThisFlow = null;
+        FlowerFolder.OverrideForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

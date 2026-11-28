@@ -4,7 +4,6 @@ using Flower.Tests.TestSupport;
 
 namespace Flower.Tests.MusicLibrary.Art;
 
-[Collection("PlatformDataDirectory")]
 public class AlbumArtIdentityTests : PinnedDataDirectory
 {
     private static string Unique(string prefix) => $"{prefix}-{Guid.NewGuid():N}";

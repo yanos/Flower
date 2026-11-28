@@ -14,7 +14,6 @@ using Xunit;
 namespace Flower.Tests.Playback;
 
 // Queue mutations against fake audio, without the app shell or dispatcher.
-[Collection("PlatformDataDirectory")]
 public class QueueLineUpTests : PinnedDataDirectory
 {
     // An album apiece, so album order and any other order differ - a menu

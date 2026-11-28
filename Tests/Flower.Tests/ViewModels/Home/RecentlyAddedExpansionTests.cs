@@ -14,7 +14,6 @@ namespace Flower.Tests.ViewModels.Home;
 // A Recently Added cover clicked on the desktop opens its album under its row,
 // as the Albums grid does, instead of going to the Albums page
 // (HomeViewModel.ToggleAlbum, HomeShelfRows.ApplyExpansion).
-[Collection("PlatformDataDirectory")]
 public class RecentlyAddedExpansionTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);

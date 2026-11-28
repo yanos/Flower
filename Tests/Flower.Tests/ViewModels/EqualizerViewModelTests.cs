@@ -18,7 +18,6 @@ using Xunit;
 
 namespace Flower.Tests.ViewModels;
 
-[Collection("PlatformDataDirectory")]
 public class EqualizerViewModelTests : PinnedDataDirectory
 {
     private static EqualizerViewModel Make(out FakeAudioManager audio, AppSettings? settings = null)

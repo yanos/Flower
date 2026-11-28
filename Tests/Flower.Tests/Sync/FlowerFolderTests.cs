@@ -15,7 +15,6 @@ namespace Flower.Tests.Sync;
 // Flower's own folder is written to, moved within and deleted from, so it has
 // to be Flower's - see FlowerFolder. These pin the line between a folder Flower
 // may take and one somebody else made.
-[Collection("PlatformDataDirectory")]
 public class FlowerFolderTests : IDisposable
 {
     private readonly string _music = Directory.CreateTempSubdirectory("flower-folder-music").FullName;
@@ -25,12 +24,12 @@ public class FlowerFolderTests : IDisposable
     public FlowerFolderTests()
     {
         _folder = Path.Combine(_music, "Flower");
-        FlowerFolder.Override = _folder;
+        FlowerFolder.OverrideForThisFlow = _folder;
     }
 
     public void Dispose()
     {
-        FlowerFolder.Override = AssemblySetup.DefaultFlowerFolder;
+        FlowerFolder.OverrideForThisFlow = null;
         TempDirectory.DeleteWhenReleased(_music);
     }
 
@@ -148,7 +147,7 @@ public class FlowerFolderTests : IDisposable
     {
         var media = Path.Combine(_music, "Media.localized");
         Directory.CreateDirectory(Path.Combine(media, "Music"));
-        DeviceLibraryFolders.MusicAppMediaFolderOverride = media;
+        DeviceLibraryFolders.MusicAppMediaFolderOverrideForThisFlow = media;
         try
         {
             _settings.PairedServerFingerprint = "server";
@@ -159,7 +158,7 @@ public class FlowerFolderTests : IDisposable
         }
         finally
         {
-            DeviceLibraryFolders.MusicAppMediaFolderOverride = null;
+            DeviceLibraryFolders.MusicAppMediaFolderOverrideForThisFlow = null;
         }
     }
 }

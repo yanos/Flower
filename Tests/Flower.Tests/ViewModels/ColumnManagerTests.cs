@@ -20,7 +20,6 @@ namespace Flower.Tests.ViewModels;
 // nothing reads or writes the developer's real settings.json. The debounced
 // save these mutations schedule is 500ms out and never awaited; the tests
 // assert on in-memory state, and the store write is covered by AppSettingsStoreTests.
-[Collection("PlatformDataDirectory")]
 public class ColumnManagerTests : PinnedDataDirectory
 {
     private static ColumnManager New() => new(new AppSettings(), new AppSettingsStore());

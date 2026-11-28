@@ -1,3 +1,5 @@
+using Flower.Services;
+
 namespace Flower.Persistence
 {
     // Overrides the base app-data directory on platforms the shared project can't
@@ -6,6 +8,21 @@ namespace Flower.Persistence
     // else, where AppDataDirectory resolves the path itself.
     public static class PlatformDataDirectory
     {
-        public static string? Current { get; set; }
+        private static readonly FlowOverride<string> _directory = new();
+
+        // ForThisFlow's directory where one is set, the process's otherwise.
+        public static string? Current
+        {
+            get => _directory.Value;
+            set => _directory.Process = value;
+        }
+
+        // A directory for the code running now and whatever it starts, so tests
+        // running side by side each write to their own (see FlowOverride).
+        public static string? ForThisFlow
+        {
+            get => _directory.ForThisFlow;
+            set => _directory.ForThisFlow = value;
+        }
     }
 }

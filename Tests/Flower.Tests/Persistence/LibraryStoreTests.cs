@@ -23,7 +23,6 @@ namespace Flower.Tests.Persistence;
 // The library on disk: LibraryStore reading what the repository wrote, every
 // Track field surviving SQLite, play-count bumps landing before they return,
 // and a corrupt database being set aside rather than crashing startup.
-[Collection("PlatformDataDirectory")]
 public class LibraryStoreTests : IsolatedHome
 {
     private static TrackRepository Repo() => new(FlowerDb.OpenDefault());

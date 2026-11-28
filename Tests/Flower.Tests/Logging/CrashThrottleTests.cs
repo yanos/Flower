@@ -13,7 +13,6 @@ namespace Flower.Tests.Logging;
 // How often one device reports the same problem: once an hour at most, with
 // every occurrence in between counted into the next report - so how often a
 // crash happens is known without a crash loop spending everyone's quota.
-[Collection("PlatformDataDirectory")]
 public class CrashThrottleTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset Noon = new(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);

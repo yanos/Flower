@@ -22,7 +22,19 @@ public static class DeviceLibraryFolders
 {
     // Test-only: Music.app's media folder, in place of the one its
     // preferences name.
-    public static string? MusicAppMediaFolderOverride { get; set; }
+    public static string? MusicAppMediaFolderOverride
+    {
+        get => _mediaFolderOverride.Value;
+        set => _mediaFolderOverride.Process = value;
+    }
+
+    public static string? MusicAppMediaFolderOverrideForThisFlow
+    {
+        get => _mediaFolderOverride.ForThisFlow;
+        set => _mediaFolderOverride.ForThisFlow = value;
+    }
+
+    private static readonly FlowOverride<string> _mediaFolderOverride = new();
 
     public static List<string> ScanPaths(AppSettings settings)
     {

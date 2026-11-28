@@ -16,7 +16,6 @@ namespace Flower.Tests.MusicLibrary;
 // database - what "Remove from Library" leaves behind on one device,
 // whichever host it is. The sync half (the server removing too) is in
 // SyncScenarioTests.
-[Collection("PlatformDataDirectory")]
 public class LibraryRemovalTests : PinnedDataDirectory
 {
     private static Track File(string path, string title) => new()
@@ -169,8 +168,8 @@ public class LibraryRemovalTests : PinnedDataDirectory
         var path = Path.Combine(DataDirectory, "song.mp3");
         System.IO.File.WriteAllBytes(path, [1, 2, 3]);
         var library = new Library([File(path, "Song")]);
-        var previous = FileTrash.Override;
-        FileTrash.Override = _ => false;
+        var previous = FileTrash.OverrideForThisFlow;
+        FileTrash.OverrideForThisFlow = _ => false;
         try
         {
             var result = LibraryRemoval.Remove(library, library.Tracks.ToList(), deleteFiles: true, NullLogger.Instance);
@@ -181,7 +180,7 @@ public class LibraryRemovalTests : PinnedDataDirectory
         }
         finally
         {
-            FileTrash.Override = previous;
+            FileTrash.OverrideForThisFlow = previous;
         }
     }
 
@@ -193,8 +192,8 @@ public class LibraryRemovalTests : PinnedDataDirectory
         var path = Path.Combine(DataDirectory, "song.mp3");
         System.IO.File.WriteAllBytes(path, [1, 2, 3]);
         var library = new Library([File(path, "Song")]);
-        var previous = FileTrash.Override;
-        FileTrash.Override = _ => throw new IOException("Read-only file system");
+        var previous = FileTrash.OverrideForThisFlow;
+        FileTrash.OverrideForThisFlow = _ => throw new IOException("Read-only file system");
         try
         {
             var result = LibraryRemoval.Remove(library, library.Tracks.ToList(), deleteFiles: true, NullLogger.Instance);
@@ -206,7 +205,7 @@ public class LibraryRemovalTests : PinnedDataDirectory
         }
         finally
         {
-            FileTrash.Override = previous;
+            FileTrash.OverrideForThisFlow = previous;
         }
     }
 

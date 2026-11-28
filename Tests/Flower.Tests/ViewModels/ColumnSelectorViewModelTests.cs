@@ -12,7 +12,6 @@ namespace Flower.Tests.ViewModels;
 // The Columns window's behaviour, on its view model. Every ColumnManager here
 // is built over its own in-memory AppSettings; the debounced save the
 // mutations schedule is never awaited (see ColumnManagerTests).
-[Collection("PlatformDataDirectory")]
 public class ColumnSelectorViewModelTests : PinnedDataDirectory
 {
     private static ColumnManager NewManager() => new(new AppSettings(), new AppSettingsStore());

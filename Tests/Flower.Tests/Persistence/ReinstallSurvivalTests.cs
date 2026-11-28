@@ -17,7 +17,6 @@ namespace Flower.Tests.Persistence;
 // Keychain - see ISecureStore) still holding whatever was put there. What has
 // to come back is the pairing: the same device key the server trusts, the
 // server it trusts it on, and that server's key to pin.
-[Collection("PlatformDataDirectory")]
 public class ReinstallSurvivalTests : PinnedDataDirectory
 {
     private const string ServerFingerprint = "2ba46d920b629e2a1cc063980a9da712";

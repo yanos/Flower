@@ -32,28 +32,25 @@ namespace Flower.Tests.Sync;
 //
 // Pinned to an isolated PlatformDataDirectory for the same reason
 // LibrarySyncConditionalPullTests is: the sync path writes a real library.json.
-[Collection("PlatformDataDirectory")]
 public class LibrarySyncLogPushTests : IDisposable
 {
     private const string LogReportPath = "/api/flower/v1/log/report";
     private const string LogWatermarkPath = "/api/flower/v1/log/watermark";
 
-    private readonly string? _originalHome;
     private readonly string _tempHome;
 
     public LibrarySyncLogPushTests()
     {
-        _originalHome = Environment.GetEnvironmentVariable("HOME");
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-logpush-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        Environment.SetEnvironmentVariable("HOME", _tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        UserHome.ForThisFlow = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
     }
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("HOME", _originalHome);
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        UserHome.ForThisFlow = null;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

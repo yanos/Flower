@@ -25,7 +25,6 @@ namespace Flower.Tests.Sync.Scenarios;
 // seams between rules: a merge that is right on its own and wrong once the
 // playlist sync runs before it, a retag that is right for the library and
 // orphans a playlist entry.
-[Collection("PlatformDataDirectory")]
 public class SyncScenarioTests : PinnedDataDirectory
 {
     private static Track ServerTrack(string title, string artist = "Artist", string album = "Album", double seconds = 200, string? path = null) => new()
@@ -83,7 +82,7 @@ public class SyncScenarioTests : PinnedDataDirectory
                 NullLogger<PlaylistSyncService>.Instance);
         }
 
-        private void Enter() => PlatformDataDirectory.Current = _dataDirectory;
+        private void Enter() => PlatformDataDirectory.ForThisFlow = _dataDirectory;
 
         public async Task PullLibraryAsync(SimulatedFlowerServer server)
         {

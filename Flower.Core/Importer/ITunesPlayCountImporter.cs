@@ -4,6 +4,7 @@ using System.IO;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Flower.Models;
+using Flower.Services;
 
 namespace Flower.Importer;
 
@@ -70,8 +71,7 @@ public static class ITunesPlayCountImporter
         if (!OperatingSystem.IsMacOS())
             return null;
 
-        var musicRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music");
+        var musicRoot = Path.Combine(UserHome.Path, "Music");
 
         foreach (var candidate in new[]
         {

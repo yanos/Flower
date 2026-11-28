@@ -27,7 +27,6 @@ namespace Flower.Tests.Persistence;
 // recovery. Driven through AppSettingsStore because the library moved to
 // SQLite and no longer goes through AtomicJsonFile at all, but settings.json,
 // device.json, trusted-peers.json and the rest still do.
-[Collection("PlatformDataDirectory")]
 public class AppSettingsStoreTests : IsolatedHome
 {
     [Fact]
@@ -213,7 +212,7 @@ public class AppSettingsStoreTests : IsolatedHome
     {
         var store = new AppSettingsStore(NullLogger<AppSettingsStore>.Instance);
         var later = Directory.CreateTempSubdirectory("flower-test-later").FullName;
-        PlatformDataDirectory.Current = later;
+        PlatformDataDirectory.ForThisFlow = later;
         try
         {
             await store.SaveAsync(new AppSettings { SortColumn = "Album" });
@@ -222,7 +221,7 @@ public class AppSettingsStoreTests : IsolatedHome
         }
         finally
         {
-            PlatformDataDirectory.Current = DataDirectory;
+            PlatformDataDirectory.ForThisFlow = DataDirectory;
             Directory.Delete(later, recursive: true);
         }
 

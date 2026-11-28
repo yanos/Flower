@@ -25,27 +25,24 @@ namespace Flower.Tests.Sync.Scenarios;
 // anywhere else. See Library.MergeStar and ServerStarBaselineStore.
 //
 // Pinned to an isolated PlatformDataDirectory: the baseline is a real file.
-[Collection("PlatformDataDirectory")]
 public class StarSyncTests : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly string? _originalHome;
     private readonly string _tempHome;
 
     public StarSyncTests()
     {
-        _originalHome = Environment.GetEnvironmentVariable("HOME");
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-starsync-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        Environment.SetEnvironmentVariable("HOME", _tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        UserHome.ForThisFlow = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
     }
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("HOME", _originalHome);
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        UserHome.ForThisFlow = null;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

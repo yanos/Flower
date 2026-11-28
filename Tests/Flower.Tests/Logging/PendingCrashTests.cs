@@ -11,7 +11,6 @@ namespace Flower.Tests.Logging;
 
 // What a crash leaves for the next launch to offer reporting, and when that
 // offer stops being made.
-[Collection("PlatformDataDirectory")]
 public class PendingCrashTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset When = new(2026, 11, 12, 9, 30, 0, TimeSpan.Zero);

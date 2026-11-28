@@ -42,7 +42,6 @@ namespace Flower.Tests.AppShell;
 // including the whole P2P sync stack, is the genuine registration: constructing
 // those services is inert, it is Start() that opens sockets and nothing here
 // calls it.
-[Collection("PlatformDataDirectory")]
 public class CompositionRootTests : PinnedDataDirectory
 {
     private static ServiceProvider BuildContainer()

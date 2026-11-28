@@ -36,7 +36,20 @@ public sealed class FlowerFolder(AppSettings settings, Func<Task> saveSettings, 
     // APIs that ignore a HOME override on macOS, so without this a test of a
     // download would write into the real developer's ~/Music. Marked like
     // any desktop folder, so the takeover rules are testable through it.
-    public static string? Override { get; set; }
+    // A test running beside others sets OverrideForThisFlow, which wins.
+    public static string? Override
+    {
+        get => _override.Value;
+        set => _override.Process = value;
+    }
+
+    public static string? OverrideForThisFlow
+    {
+        get => _override.ForThisFlow;
+        set => _override.ForThisFlow = value;
+    }
+
+    private static readonly FlowOverride<string> _override = new();
 
     // Asks whether a folder that is somebody else's may become Flower's, and
     // says yes or no. Set by a head that can ask (the desktop's main window);

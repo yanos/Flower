@@ -16,7 +16,6 @@ namespace Flower.Tests.Playback;
 // and every one of those launches used to come back to nothing queued - and
 // outliving the output going away under it, which used to drop the song
 // playing and with it the whole Queue screen.
-[Collection("PlatformDataDirectory")]
 public class PlayQueuePersistenceTests : PinnedDataDirectory
 {
     private static Track T(string title) => new() { Title = title, Album = title, Path = $"/music/{title}.mp3" };

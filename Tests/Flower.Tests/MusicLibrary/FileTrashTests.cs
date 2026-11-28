@@ -10,7 +10,6 @@ namespace Flower.Tests.MusicLibrary;
 
 // Portable freedesktop trash rules and importer exclusion behavior.
 // Native Trash and Recycle Bin calls live in Flower.Tests.macOS/Windows.
-[Collection("PlatformDataDirectory")]
 public class FileTrashTests : PinnedDataDirectory
 {
     private string Folder(string name) => Directory.CreateDirectory(Path.Combine(DataDirectory, name)).FullName;

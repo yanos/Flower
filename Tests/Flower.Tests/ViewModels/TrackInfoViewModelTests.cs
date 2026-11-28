@@ -17,7 +17,6 @@ namespace Flower.Tests.ViewModels;
 // that disagree, and a phone that could not set the compilation flag. The
 // songs here have no file, so a save edits the songs alone, as it does for
 // one this device streams from its server.
-[Collection("PlatformDataDirectory")]
 public class TrackInfoViewModelTests : PinnedDataDirectory
 {
     private static Track Song(string title, string album = "Doolittle", string? artist = "Pixies") =>

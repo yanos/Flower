@@ -8,19 +8,15 @@ namespace Flower.Tests.TestSupport;
 
 // Base class for tests whose subject writes under AppDataDirectory. Without
 // this they would read and write the developer's real library.json/
-// settings.json. Pair it with [Collection("PlatformDataDirectory")] - the
-// override is a shared static, so those tests must not run in parallel. That
-// pairing is checked, not merely asked for: see
-// TestDataDirectoryIsolationTests, which fails on any subclass missing it,
-// because a class that pins the global while another collection is running
-// redirects that collection's writes here and then deletes the directory under
-// them.
+// settings.json. The directory is the test's own (PlatformDataDirectory
+// .ForThisFlow): what the test runs and starts writes there, and a test
+// running beside it in another collection writes to its own, so these need
+// no collection of their own. IsolatedHome's HOME is process-wide and does.
 //
-// Restoring the previous value on Dispose is what keeps this composable, and
-// the previous value is never null - AssemblySetup pins a temp directory for
-// the whole assembly, so even an unpinned test, or a fire-and-forget save that
-// lands after this class has torn down, writes somewhere disposable rather than
-// into the developer's real Application Support directory.
+// Under that, AssemblySetup pins a temp directory for the whole assembly, so
+// an unpinned test, or a save started outside any test, writes somewhere
+// disposable rather than into the developer's real Application Support
+// directory.
 public abstract class PinnedDataDirectory : IDisposable
 {
     protected string DataDirectory { get; }
@@ -38,8 +34,8 @@ public abstract class PinnedDataDirectory : IDisposable
     protected PinnedDataDirectory()
     {
         DataDirectory = Directory.CreateTempSubdirectory("flower-test-appdata").FullName;
-        _previous = PlatformDataDirectory.Current;
-        PlatformDataDirectory.Current = DataDirectory;
+        _previous = PlatformDataDirectory.ForThisFlow;
+        PlatformDataDirectory.ForThisFlow = DataDirectory;
     }
 
     protected T Own<T>(T disposable) where T : IDisposable
@@ -54,7 +50,7 @@ public abstract class PinnedDataDirectory : IDisposable
             _owned[i].Dispose();
         _owned.Clear();
 
-        PlatformDataDirectory.Current = _previous;
+        PlatformDataDirectory.ForThisFlow = _previous;
         try
         {
             Directory.Delete(DataDirectory, recursive: true);

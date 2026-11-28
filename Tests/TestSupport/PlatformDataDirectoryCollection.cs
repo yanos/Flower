@@ -1,16 +1,16 @@
 namespace Flower.Tests.TestSupport;
 
-// PlatformDataDirectory.Current is a shared static - any test class that
-// pins it to an isolated temp directory has to run sequentially relative
-// to every other such class, or they'd stomp on each other's isolation
-// under xUnit's default parallel-by-class execution. Tests in the same
-// named collection never run in parallel with each other, which is all
-// this needs - no shared fixture object required.
+// The tests that take turns, because something they change or lean on is
+// process-wide and has no per-test value: crash reporting's switch,
+// PlatformContextMenu.Current (the context-menu tests point it at a recording
+// stub), and the headless UI tests, which share one dispatcher and much of
+// TestIoc's container. Tests in one named collection never run in parallel
+// with each other.
 //
-// PlatformContextMenu.Current is another such static, which the context-menu
-// tests point at a recording stub, and those tests are here too: the classes
-// that open menus from a whole MainView already are, so here nothing else is
-// opening one meanwhile.
+// Not the app-data directory any more, nor HOME: PinnedDataDirectory and
+// IsolatedHome give each test its own (PlatformDataDirectory.ForThisFlow,
+// UserHome.ForThisFlow), so a test that only writes app data needs no
+// collection. The name stayed.
 [CollectionDefinition("PlatformDataDirectory")]
 public sealed class PlatformDataDirectoryCollection
 {

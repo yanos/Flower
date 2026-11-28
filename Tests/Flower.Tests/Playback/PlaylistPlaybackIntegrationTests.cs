@@ -29,7 +29,7 @@ namespace Flower.Tests.Playback;
 // correctly through the real classes, which doesn't need real decode to
 // verify and is unaffected by that race.
 //
-// PlatformDataDirectory.Current is pinned (same reasoning/pattern as
+// PlatformDataDirectory.ForThisFlow is pinned (same reasoning/pattern as
 // PlaylistAutoAdvanceTests) since natural EndReached handling calls
 // LibraryStore.SaveAsync.
 [Collection("PlatformDataDirectory")]
@@ -41,12 +41,12 @@ public class PlaylistPlaybackIntegrationTests : IDisposable
     {
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-tests-" + Guid.NewGuid());
         Directory.CreateDirectory(_tempHome);
-        PlatformDataDirectory.Current = _tempHome;
+        PlatformDataDirectory.ForThisFlow = _tempHome;
     }
 
     public void Dispose()
     {
-        PlatformDataDirectory.Current = AssemblySetup.DefaultDataDirectory;
+        PlatformDataDirectory.ForThisFlow = null;
         try { Directory.Delete(_tempHome, recursive: true); } catch { /* best effort */ }
     }
 

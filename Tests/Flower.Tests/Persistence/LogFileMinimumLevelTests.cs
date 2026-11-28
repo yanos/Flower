@@ -17,7 +17,6 @@ namespace Flower.Tests.Persistence;
 // safe answer instead. That is what these pin down: not the happy path so much
 // as "a broken or missing settings file must not decide the log level, and must
 // not throw on the first line of App.OnFrameworkInitializationCompleted."
-[Collection("PlatformDataDirectory")]
 public class LogFileMinimumLevelTests : PinnedDataDirectory
 {
     private void WriteSettingsJson(string contents) =>

@@ -14,7 +14,6 @@ namespace Flower.Tests.Controls;
 // one of each through a real window, for the capture and the deferred reorder.
 //
 // Pinned because applying a reorder schedules ColumnManager's save.
-[Collection("PlatformDataDirectory")]
 public class ColumnHeaderDragTests : PinnedDataDirectory
 {
     private readonly ColumnManager _columns = new(new AppSettings(), new AppSettingsStore());

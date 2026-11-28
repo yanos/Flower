@@ -320,9 +320,7 @@ namespace Flower.Importer
 
             try
             {
-                var plistPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                    "Library", "Preferences", "com.apple.Music.plist");
+                var plistPath = Path.Combine(UserHome.Path, "Library", "Preferences", "com.apple.Music.plist");
 
                 if (File.Exists(plistPath) &&
                     PropertyListParser.Parse(plistPath) is NSDictionary root &&

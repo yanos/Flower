@@ -25,7 +25,6 @@ namespace Flower.Tests.Sync.Scenarios;
 //     playlist, or a person picked the other version over it.
 //
 // A failure names its seed; FLOWER_CONVERGENCE_SEED reruns one.
-[Collection("PlatformDataDirectory")]
 public class PlaylistConvergenceTests : PinnedDataDirectory
 {
     private const int Steps = 60;

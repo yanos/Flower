@@ -33,7 +33,19 @@ public static class FileTrash
     // files would otherwise fill the developer's real Trash on every run.
     // Same shape as FlowerFolder.Override. Null
     // everywhere else.
-    public static Func<string, bool>? Override { get; set; }
+    public static Func<string, bool>? Override
+    {
+        get => _override.Value;
+        set => _override.Process = value;
+    }
+
+    public static Func<string, bool>? OverrideForThisFlow
+    {
+        get => _override.ForThisFlow;
+        set => _override.ForThisFlow = value;
+    }
+
+    private static readonly FlowOverride<Func<string, bool>> _override = new();
 
     // What the platform calls it, for a sentence in the UI.
     public static string Name => OperatingSystem.IsWindows() ? "Recycle Bin" : "Trash";

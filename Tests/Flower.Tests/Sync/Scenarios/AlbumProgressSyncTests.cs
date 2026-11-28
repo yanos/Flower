@@ -22,7 +22,6 @@ namespace Flower.Tests.Sync.Scenarios;
 // Continue Playing across devices: two devices, each with its own copy of the
 // server's tracks (the same server ids, different local ids), exchanging
 // through a stand-in server that runs the real ledger.
-[Collection("PlatformDataDirectory")]
 public class AlbumProgressSyncTests : PinnedDataDirectory
 {
     private static readonly Uri Server = new("https://music.example/");

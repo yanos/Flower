@@ -16,7 +16,6 @@ namespace Flower.Tests.Playback;
 // What the queue does about songs removed on purpose in the states the UI
 // suite's QueueFollowsItsSourceTests does not reach: parked, across a
 // relaunch, and arriving from a paired server.
-[Collection("PlatformDataDirectory")]
 public class QueueAcrossRemovalsTests : PinnedDataDirectory
 {
     // A queue played from the playlist is made of its entries, as

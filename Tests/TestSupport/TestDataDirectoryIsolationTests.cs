@@ -1,7 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 
 using Flower.Controls;
@@ -25,10 +23,9 @@ namespace Flower.Tests.Persistence;
 // second such write also took settings.json.bak and left nothing to recover
 // from.
 //
-// In the collection but *not* deriving from PinnedDataDirectory, which is the
-// whole point: it has to observe what an unpinned test sees. Collection
-// membership only keeps it from running while one of the pinning classes has
-// the shared global redirected, which would make it fail for the wrong reason.
+// Not deriving from PinnedDataDirectory, which is the whole point: it has to
+// observe what an unpinned test sees. In the collection because a few tests
+// there still set the process-wide directory itself.
 [Collection("PlatformDataDirectory")]
 public class TestDataDirectoryIsolationTests
 {
@@ -39,23 +36,25 @@ public class TestDataDirectoryIsolationTests
         Assert.Equal(AssemblySetup.DefaultDataDirectory, AppDataDirectory.Path);
     }
 
-    // Deriving from PinnedDataDirectory is only half of the isolation; the
-    // collection attribute is the other half, and nothing but this enforces it.
-    // A subclass without it pins the process-global while other collections are
-    // running, so their stores write into its temp directory and it deletes that
-    // directory on Dispose. ViewModelDisposalTests was missing it.
+    // Two tests at once, each with its own directory: neither sees the other's.
     [Fact]
-    public void Every_class_that_pins_a_data_directory_is_in_the_collection_that_serializes_them()
+    public async Task Tests_running_side_by_side_each_keep_their_own_directory()
     {
-        var offenders = typeof(TestDataDirectoryIsolationTests).Assembly
-            .GetTypes()
-            .Where(t => typeof(PinnedDataDirectory).IsAssignableFrom(t) && !t.IsAbstract)
-            .Where(t => t.GetCustomAttribute<CollectionAttribute>()?.Name != "PlatformDataDirectory")
-            .Select(t => t.Name)
-            .ToList();
+        var gate = new TaskCompletionSource();
+        async Task<string> InADirectoryOf(string name)
+        {
+            PlatformDataDirectory.ForThisFlow = Path.Combine(Path.GetTempPath(), name);
+            await gate.Task;
+            return await Task.Run(() => AppDataDirectory.Path);
+        }
 
-        Assert.True(offenders.Count == 0,
-            $"missing [Collection(\"PlatformDataDirectory\")]: {string.Join(", ", offenders)}");
+        var first = InADirectoryOf("first");
+        var second = InADirectoryOf("second");
+        gate.SetResult();
+
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "first"), await first);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "second"), await second);
+        Assert.Equal(AssemblySetup.DefaultDataDirectory, AppDataDirectory.Path);
     }
 
     // The exact shape of the accident, reproduced: a ColumnManager built the way

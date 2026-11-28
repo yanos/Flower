@@ -21,7 +21,6 @@ namespace Flower.Tests.Browser;
 // the origin server. OriginPlayReporterTests covers the far end of that (the
 // HTTP), and SyncEndpointTests the server's; this covers the join, which is
 // where "the play reached the reporter at all" is decided.
-[Collection("PlatformDataDirectory")]
 public class BrowserPlayReportingTests : PinnedDataDirectory
 {
     private sealed class RecordingReporter : IPlayReporter

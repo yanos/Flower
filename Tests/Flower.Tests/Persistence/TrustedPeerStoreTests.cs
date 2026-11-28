@@ -21,7 +21,6 @@ namespace Flower.Tests.Persistence;
 
 // The roster of paired devices: approvals, keys, revocations, denials, and the
 // last-seen stamp that is only written once per resolution window.
-[Collection("PlatformDataDirectory")]
 public class TrustedPeerStoreTests : IsolatedHome
 {
     [Fact]
