@@ -85,6 +85,7 @@ public class PlaylistScreenTests : PinnedDataDirectory
         public MobileMainViewModel Vm => _parts.Mobile;
 
         private readonly MainViewModelHarness.MobileParts _parts;
+        private readonly ScreenStackWatch _stack;
 
         public Harness(int songs)
         {
@@ -94,15 +95,13 @@ public class PlaylistScreenTests : PinnedDataDirectory
             Window.Content = new MobileMainView { DataContext = Vm };
             Window.Show();
             Pump();
+            _stack = new ScreenStackWatch(Window);
 
-            Vm.SelectTabCommand.Execute(nameof(MobileTab.Playlists));
-            Pump(500);
-            Vm.SelectPlaylistCommand.Execute(Vm.PlaylistPickerItems.First(i => i.Name == PlaylistName));
-            // Past the entrance easing, so the screen is at rest and the rows
-            // the drill-in rebuilt on the pool have landed.
-            Pump(700);
-
-            Assert.True(Vm.IsShowingPlaylistTracks, "never drilled into the playlist");
+            _stack.Navigate(() => Vm.SelectTabCommand.Execute(nameof(MobileTab.Playlists)), "never reached the Playlists tab",
+                () => Vm.PlaylistPickerItems.Any(i => i.Name == PlaylistName));
+            // At rest, and on the rows the drill-in rebuilt on the pool.
+            _stack.Navigate(() => Vm.SelectPlaylistCommand.Execute(Vm.PlaylistPickerItems.First(i => i.Name == PlaylistName)),
+                "never drilled into the playlist", () => Vm.IsShowingPlaylistTracks && Vm.CurrentPlaylistHeader != null);
         }
 
         public static void Pump(int milliseconds = 150)
@@ -113,6 +112,8 @@ public class PlaylistScreenTests : PinnedDataDirectory
 
         public void Dispose()
         {
+            _stack.UntilAtRest();
+            _stack.Dispose();
             Window.Close();
             _parts.Dispose();
         }
@@ -197,34 +198,20 @@ public class PlaylistScreenTests : PinnedDataDirectory
             .Select(i => i.FindAncestorOfType<Button>()!)
             .First(b => b.Classes.Contains("pill"));
 
-    // Pressed where the button has come to rest, and given until the deadline
-    // to answer. The fixed pumps this replaced read the button's place while a
-    // slow iOS simulator was still easing the screen in, so the release landed
-    // off the button and nothing was clicked.
+    // Pressed in the middle of the button, on a screen the harness has already
+    // seen come to rest. Two equal readings of its place 50ms apart used to
+    // stand in for that, and a starved simulator can draw no frame in 50ms:
+    // the screen read as still mid-slide, and the press landed beside the
+    // button.
     private static void Tap(Window window, Button button, Func<bool> answered, string because)
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        Point Middle() => button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window) ?? default;
-
-        var middle = Middle();
-        while (true)
-        {
-            Harness.Pump(50);
-            var now = Middle();
-            if (now == middle)
-                break;
-            Assert.True(DateTime.UtcNow < deadline, "the header never came to rest");
-            middle = now;
-        }
+        var middle = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window) ?? default;
 
         window.MouseDown(middle, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
+        Assert.True(button.IsPressed, $"the press at {middle} missed the button");
         window.MouseUp(middle, MouseButton.Left);
 
-        while (!answered())
-        {
-            Assert.True(DateTime.UtcNow < deadline, because);
-            Harness.Pump(20);
-        }
+        UiWait.Settle(answered, because);
     }
 }

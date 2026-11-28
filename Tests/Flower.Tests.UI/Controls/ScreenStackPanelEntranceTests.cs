@@ -56,6 +56,7 @@ public class ScreenStackPanelEntranceTests : PinnedDataDirectory
         public MobileMainViewModel Vm => _vm.Mobile;
 
         private readonly MainViewModelHarness.MobileParts _vm;
+        private readonly ScreenStackWatch _stack;
 
         public Harness()
         {
@@ -75,6 +76,7 @@ public class ScreenStackPanelEntranceTests : PinnedDataDirectory
             Window.Content = Panel;
             Window.Show();
             Pump();
+            _stack = new ScreenStackWatch(Panel);
         }
 
         // A real dispatcher loop rather than RunJobs: the entrance easing
@@ -114,7 +116,8 @@ public class ScreenStackPanelEntranceTests : PinnedDataDirectory
         {
             // Let any entrance still in flight finish, so its easing does not
             // outlive the window it is animating.
-            Pump(600);
+            _stack.UntilAtRest();
+            _stack.Dispose();
             Window.Close();
             _vm.Dispose();
         }

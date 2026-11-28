@@ -62,7 +62,10 @@ public class MobileSearchFocusTests : PinnedDataDirectory
             Window.Content = View;
             Window.Show();
             Layout();
+            Stack = new ScreenStackWatch(Window);
         }
+
+        public ScreenStackWatch Stack { get; }
 
         public void Layout()
         {
@@ -98,7 +101,8 @@ public class MobileSearchFocusTests : PinnedDataDirectory
 
         public void Dispose()
         {
-            Pump(300);
+            Stack.UntilAtRest();
+            Stack.Dispose();
             Window.Close();
             _parts.Dispose();
         }
@@ -140,8 +144,8 @@ public class MobileSearchFocusTests : PinnedDataDirectory
 
     private static TextBox OpenSearch(Harness h)
     {
-        h.Vm.SelectTabCommand.Execute(nameof(MobileTab.Search));
-        Harness.Pump(400);
+        h.Stack.Navigate(() => h.Vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
+            () => h.Vm.SelectedTab == MobileTab.Search);
         h.Layout();
         var box = h.Window.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsEffectivelyVisible);
         box.Focus();

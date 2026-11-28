@@ -91,8 +91,9 @@ public class MobileTrackInfoTests : PinnedDataDirectory
         window.Styles.Add(new FluentTheme());
         window.Content = new MobileMainView { DataContext = vm };
         window.Show();
-        vm.SelectTabCommand.Execute(nameof(MobileTab.Songs));
-        Pump(500);
+        using var stack = new ScreenStackWatch(window);
+        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Songs)), "never reached the Songs tab",
+            () => vm.SelectedTab == MobileTab.Songs);
 
         var order = vm.Main.Rows.Select(r => r.Track).ToList();
         Show(vm, order[0].Title!);

@@ -74,8 +74,9 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
         window.Styles.Add(new MaterialIconStyles(null));
         window.Content = new MobileMainView { DataContext = vm };
         window.Show();
-        vm.SelectTabCommand.Execute(nameof(MobileTab.Search));
-        Pump(400);
+        using var stack = new ScreenStackWatch(window);
+        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
+            () => vm.SelectedTab == MobileTab.Search);
 
         // Opening the tab focuses the box, with nothing dropped under it until
         // something is typed.
@@ -116,8 +117,9 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
         window.Styles.Add(new FluentTheme());
         window.Content = new MobileMainView { DataContext = vm };
         window.Show();
-        vm.SelectTabCommand.Execute(nameof(MobileTab.Search));
-        Pump(400);
+        using var stack = new ScreenStackWatch(window);
+        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
+            () => vm.SelectedTab == MobileTab.Search);
 
         var box = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsEffectivelyVisible);
         box.Text = "rad";
@@ -150,8 +152,9 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
         window.Styles.Add(new FluentTheme());
         window.Content = new MobileMainView { DataContext = vm };
         window.Show();
-        vm.SelectTabCommand.Execute(nameof(MobileTab.Search));
-        Pump(400);
+        using var stack = new ScreenStackWatch(window);
+        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Search)), "never reached the Search tab",
+            () => vm.SelectedTab == MobileTab.Search);
 
         var box = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsEffectivelyVisible);
         box.Focus();

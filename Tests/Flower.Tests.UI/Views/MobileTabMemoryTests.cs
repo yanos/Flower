@@ -38,6 +38,7 @@ public class MobileTabMemoryTests : PinnedDataDirectory
         public MobileMainViewModel Vm => _vm.Mobile;
 
         private readonly MainViewModelHarness.MobileParts _vm;
+        private readonly ScreenStackWatch _stack;
 
         public Harness()
         {
@@ -59,6 +60,7 @@ public class MobileTabMemoryTests : PinnedDataDirectory
             Window.Show();
             Panel = view.FindControl<ScreenStackPanel>("ScreenStack")!;
             Pump();
+            _stack = new ScreenStackWatch(Panel);
         }
 
         public static void Pump(int milliseconds = 150)
@@ -67,12 +69,13 @@ public class MobileTabMemoryTests : PinnedDataDirectory
             Dispatcher.UIThread.MainLoop(cts.Token);
         }
 
-        public void SelectTab(MobileTab tab)
-        {
-            Vm.SelectTabCommand.Execute(tab.ToString());
-            // Past the entrance easing, so the screen is at rest.
-            Pump(500);
-        }
+        public void SelectTab(MobileTab tab) =>
+            _stack.Navigate(() => Vm.SelectTabCommand.Execute(tab.ToString()), $"never reached the {tab} tab",
+                () => Vm.SelectedTab == tab);
+
+        public void DrillInto(string album) =>
+            _stack.Navigate(() => Vm.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(Vm, album)),
+                $"never drilled into \"{album}\"", () => MainViewModelHarness.HasDrilledInto(Vm, album));
 
         public Control CurrentScreen => Panel.Children.Last();
 
@@ -88,7 +91,8 @@ public class MobileTabMemoryTests : PinnedDataDirectory
 
         public void Dispose()
         {
-            Pump(600);
+            _stack.UntilAtRest();
+            _stack.Dispose();
             Window.Close();
             _vm.Dispose();
         }
@@ -99,15 +103,12 @@ public class MobileTabMemoryTests : PinnedDataDirectory
     {
         using var h = new Harness();
         h.SelectTab(MobileTab.Albums);
-        h.Vm.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(h.Vm, BigAlbum));
-        MainViewModelHarness.WaitForTheDrillIn(h.Vm, BigAlbum);
-        Harness.Pump(500);
+        h.DrillInto(BigAlbum);
         h.ScrollTo(900);
 
         h.SelectTab(MobileTab.Artists);
         h.SelectTab(MobileTab.Albums);
-        MainViewModelHarness.WaitForTheDrillIn(h.Vm, BigAlbum);
-        Harness.Pump(300);
+        Assert.True(MainViewModelHarness.HasDrilledInto(h.Vm, BigAlbum), "the Albums tab did not come back on the album");
 
         Assert.Equal(900, h.Scroller.Offset.Y);
     }

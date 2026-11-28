@@ -57,6 +57,7 @@ public class ScreenStackPanelSwipeTests : PinnedDataDirectory
         // would otherwise keep ticking for the rest of the run - see
         // MainViewModelHarness.Parts.
         private readonly MainViewModelHarness.MobileParts _vm;
+        private readonly ScreenStackWatch _stack;
 
         public Harness()
         {
@@ -77,6 +78,7 @@ public class ScreenStackPanelSwipeTests : PinnedDataDirectory
             Window = new Window { Width = PanelWidth, Height = 700, Content = Panel };
             Window.Show();
             Pump();
+            _stack = new ScreenStackWatch(Panel);
         }
 
         public static void Pump(int milliseconds = 60)
@@ -120,40 +122,27 @@ public class ScreenStackPanelSwipeTests : PinnedDataDirectory
 
         // SelectedTab's setter is private - navigation goes through the same
         // commands the View binds to, which is also what pushes history.
-        public void SelectTab(MobileTab tab)
-        {
-            Vm.SelectTabCommand.Execute(tab.ToString());
-            Pump();
-        }
+        public void SelectTab(MobileTab tab) =>
+            _stack.Navigate(() => Vm.SelectTabCommand.Execute(tab.ToString()), $"never reached the {tab} tab",
+                () => Vm.SelectedTab == tab);
 
         // Drives a navigation the same way tapping into an album does, so
-        // there is a history entry to swipe back to.
+        // there is a history entry to swipe back to. Waited out, so a gesture
+        // never starts over an entrance still sliding in.
         public void DrillIn()
         {
             SelectTab(MobileTab.Albums);
-            Vm.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(Vm, "Album 0"));
-            Pump();
+            _stack.Navigate(() => Vm.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(Vm, "Album 0")),
+                "never drilled into the album", () => MainViewModelHarness.HasDrilledInto(Vm, "Album 0"));
         }
 
-        // Waits out ScreenStackPanel's 280ms commit easing plus its final
-        // navigation callback - until it has finished, not for a fixed time.
-        // This used to pump 600ms, which is twice the easing on a desktop and
-        // was not enough on a CI iOS simulator running under the interpreter:
-        // An_abandoned_right_swipe_cancels_and_springs_back caught the spring
-        // back mid-flight, 20.6px out. The easing unsubscribes from the clock
-        // in the same tick that runs the callback, so an idle clock is the
-        // finish line; the ceiling is only there to turn a stuck easing into a
-        // failure.
+        // Waits out ScreenStackPanel's 280ms commit easing and the navigation
+        // it ends in, or a cancelled swipe's spring back: the panel settles
+        // after either. Not the AnimationClock going idle, which every other
+        // animation in the process holds too.
         public void LetEasingFinish()
         {
-            var deadline = Environment.TickCount64 + 10_000;
-            do
-            {
-                Pump(20);
-            }
-            while (AnimationClock.Current.SubscriberCount > 0 && Environment.TickCount64 < deadline);
-
-            Assert.Equal(0, AnimationClock.Current.SubscriberCount);
+            _stack.UntilAtRest();
 
             // Whatever that final callback posted.
             Pump();
@@ -168,32 +157,14 @@ public class ScreenStackPanelSwipeTests : PinnedDataDirectory
         // Several tests here assert what they came for partway through the
         // 280ms commit easing and return without waiting it out. That easing
         // holds a subscription on the process-wide AnimationClock, and nothing
-        // pumps the dispatcher between tests - so it does not merely finish
-        // late, it never finishes at all, and the clock's 60Hz timer goes on
-        // ticking for the rest of the assembly.
-        //
-        // Whether that is fatal is pure luck of ordering. Any following test
-        // pumps the pending easing to completion as a side effect of its own
-        // waiting, so only the test that happens to run *last* leaves the clock
-        // alive for HeadlessSessionWarmup's end-of-run backstop to find - and
-        // that failure reads as the suite exiting non-zero with 0 failed tests
-        // and no message, on one platform and not another.
-        //
-        // ScreenStackPanelEntranceTests' harness pumps a flat 600ms here for
-        // the same reason. This drains rather than sleeping, because this class
-        // has twenty-odd tests and most of them end with nothing animating at
-        // all: an idle clock costs one check instead of six tenths of a second.
-        // The cap is only a backstop, and matches that sibling's budget.
-        private static void LetAnyEasingFinish()
-        {
-            var deadline = DateTime.UtcNow + TimeSpan.FromMilliseconds(600);
-            while (AnimationClock.Current.IsRunning && DateTime.UtcNow < deadline)
-                Pump(50);
-        }
-
+        // pumps the dispatcher between tests, so it would go on ticking for the
+        // rest of the assembly - and whichever test ran last would leave it
+        // for HeadlessSessionWarmup's end-of-run backstop, failing the suite
+        // with no failed test named.
         public void Dispose()
         {
-            LetAnyEasingFinish();
+            _stack.UntilAtRest();
+            _stack.Dispose();
             Window.Close();
             _vm.Dispose();
         }

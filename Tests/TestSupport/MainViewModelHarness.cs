@@ -347,13 +347,16 @@ public static class MainViewModelHarness
     public static string AlbumKey(Library library, string album) =>
         AlbumGroup.KeyOf(library.Tracks.First(t => t.Album == album))!;
 
+    public static bool HasDrilledInto(MobileMainViewModel mobile, string album) =>
+        mobile.IsShowingAlbumTrackList && mobile.CurrentAlbumHeader?.Name == album && mobile.AlbumDetailRows.Count > 0;
+
     public static void WaitForTheDrillIn(MobileMainViewModel mobile, string album, int timeoutMs = 2000)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
         while (true)
         {
             Dispatcher.UIThread.RunJobs();
-            if (mobile.IsShowingAlbumTrackList && mobile.CurrentAlbumHeader?.Name == album && mobile.AlbumDetailRows.Count > 0)
+            if (HasDrilledInto(mobile, album))
                 return;
             if (Environment.TickCount64 >= deadline)
                 break;
