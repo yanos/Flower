@@ -27,12 +27,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      # A NuGet cache per job: setup-dotnet's own keys only on the OS, so the
+      # first job to finish saved its packages for every job on that OS, and
+      # the NativeAOT build restored its compiler from nuget.org each run
+      # (6-7 minutes). The fallback starts a changed project from the last cache.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # libflowerbridge is checked in, built per platform by three scripts
       # (native/miniaudio/{desktop,android,ios}/build.sh), and each records
@@ -134,12 +138,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Build the shared test graph once. Browser publishing has its own job.
       - name: Build test suites
@@ -196,12 +200,12 @@ jobs:
         id: dotnet
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Pinned to the SDK installed above, for the workload below: with no
       # global.json the newest SDK on the image is picked, and some images
@@ -280,12 +284,12 @@ jobs:
         id: dotnet
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Pinned to the SDK installed above, for the workload below: with no
       # global.json the newest SDK on the image is picked, and some images
@@ -327,12 +331,12 @@ jobs:
         id: dotnet
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Pinned to the SDK installed above, for the workload below: with no
       # global.json the newest SDK on the image is picked, and some images
@@ -379,12 +383,12 @@ jobs:
         id: dotnet
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Pinned to the SDK installed above, for the workload below: with no
       # global.json the newest SDK on the image is picked, and some images
@@ -437,12 +441,12 @@ jobs:
         id: dotnet
         with:
           dotnet-version: 10.0.x
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            Directory.Build.props
-            Directory.Packages.props
-            Tests/ClientTests.props
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'Tests/ClientTests.props') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
       # Some ubuntu-24.04 images carry a .NET 11 SDK, which with no
       # global.json is the one picked: the workload below then went to
