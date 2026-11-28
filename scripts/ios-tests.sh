@@ -40,6 +40,19 @@ summarize() {
     echo "==> Started and never finished:"
     echo "$unfinished"
   fi
+
+  # Where the run's time went, from the same lines. The time is written in
+  # the simulator's locale, so a decimal comma is read as a point.
+  local times
+  times=$(sed -nE 's/^ +(.*) \[FINISHED\] Time: ([0-9.,]+)s$/\2 \1/p' "$1" |
+    awk '{ t = $1; gsub(",", ".", t); $1 = ""; printf "%.2f%s\n", t, $0 }')
+  if [ -n "$times" ]; then
+    echo "==> Slowest tests:"
+    echo "$times" | sort -rn | awk "NR <= 15" | sed 's/^/    /'
+    echo "==> Slowest classes:"
+    echo "$times" | awk '{ name = $2; sub(/\(.*/, "", name); sub(/\.[^.]*$/, "", name); sum[name] += $1; n[name]++ }
+      END { for (c in sum) printf "%.2f %4d tests  %s\n", sum[c], n[c], c }' | sort -rn | awk "NR <= 15" | sed 's/^/    /'
+  fi
 }
 
 # Required, as everywhere the decode checks run: without it a façade that will

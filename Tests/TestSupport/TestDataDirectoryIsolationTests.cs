@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -73,9 +74,11 @@ public class TestDataDirectoryIsolationTests
             break;
         }
 
-        // Longer than ColumnManager's own 500ms debounce, so the save it
-        // scheduled has actually run rather than merely been queued.
-        await Task.Delay(1500, TestContext.Current.CancellationToken);
+        // Until ColumnManager's 500ms debounce has run the save, not a fixed
+        // wait past it.
+        var deadline = Environment.TickCount64 + 10_000;
+        while (!File.Exists(written) && Environment.TickCount64 < deadline)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(written),
             $"the debounced column save did not land in {written} - check where it went instead");

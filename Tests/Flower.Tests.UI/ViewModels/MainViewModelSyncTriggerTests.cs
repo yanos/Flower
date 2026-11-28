@@ -357,26 +357,22 @@ public class MainViewModelSyncTriggerTests : PinnedDataDirectory
     // A restarted cooldown must not leave the superseded delay running and
     // fire twice.
     //
-    // A cooldown of a second, against 40ms between calls: at the usual 150ms,
-    // an iOS simulator under the whole suite took longer than that over one
-    // 40ms wait - every pump of the dispatcher is in it - so the burst
-    // genuinely split in two and the test counted two syncs.
+    // The calls back to back, with nothing between them: a wait between
+    // calls let a slow iOS simulator outrun the cooldown, so the burst
+    // genuinely split in two.
     [AvaloniaFact]
     public void A_burst_of_scheduled_syncs_collapses_into_one()
     {
         var vm = PairedClient(out _);
-        using var cooldown = Cooldown(1000);
+        using var cooldown = Cooldown();
         var edges = CountSyncEdges(vm);
 
         for (var i = 0; i < 5; i++)
-        {
             vm.ScheduleContentSync();
-            Wait(40); // each call restarts the 150ms cooldown
-        }
 
         PumpUntil(() => edges() >= 2, 5000);
-        // Let every superseded cooldown that might still be running come due.
-        Wait(1200);
+        // Room for a superseded cooldown to come due, were one still running.
+        Wait(300);
 
         // Exactly one sync run, not five: 2 edges, not 10.
         Assert.Equal(2, edges());
@@ -392,7 +388,7 @@ public class MainViewModelSyncTriggerTests : PinnedDataDirectory
         using var cooldown = Cooldown();
 
         vm.ScheduleContentSync();
-        Wait(600);
+        Wait(300);
 
         Assert.False(vm.IsSyncing);
     }
