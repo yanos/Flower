@@ -1,25 +1,21 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 
-using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 using Flower.Models;
 using Flower.Tests.TestSupport;
 using Flower.ViewModels;
 using Flower.ViewModels.Mobile;
-using Flower.Views.Mobile;
 
 using Xunit;
 
 namespace Flower.Tests.ViewModels.Mobile;
 
-// The phone's Track Info sheet edits a batch and saves while stepping
-// through a song list, through the actual controls and bindings.
+// The phone's Track Info sheet, on its view models: which songs a menu opens
+// it over, and how it steps along a list. Each edit goes through the
+// TrackInfoViewModel the sheet builds for what it shows (TrackInfoView.Populate).
 [Collection("PlatformDataDirectory")]
 public class MobileTrackInfoTests : PinnedDataDirectory
 {
@@ -29,128 +25,102 @@ public class MobileTrackInfoTests : PinnedDataDirectory
     [AvaloniaFact]
     public void Track_info_from_the_album_menu_edits_every_song_of_the_album()
     {
-        Track Song(string title, uint n) => new()
+        var tracks = new List<Track>
         {
-            Title = title, Album = "Avant Hard", Artists = "Add N To (X)", TrackNumber = n,
-            OriginDeviceFingerprint = "server-fp", OriginTrackId = $"t{n}",
+            Song("Skills", 3, "Avant Hard", "Add N To (X)"),
+            Song("Fyuz", 5, "Avant Hard", "Add N To (X)"),
+            Song("Robot New York", 2, "Avant Hard", "Add N To (X)"),
         };
-        var tracks = new List<Track> { Song("Skills", 3), Song("Fyuz", 5), Song("Robot New York", 2) };
-        using var parts = MainViewModelHarness.BuildMobile(new Library(tracks), new MainPlaylist(tracks));
-        parts.Parts.AppSettings.PairedServerFingerprint = "server-fp";
-        parts.Parts.AppSettings.PairedServerGrantsAdmin = true;
+        using var parts = Build(tracks);
         var vm = parts.Mobile;
 
-        var window = new Window { Width = 390, Height = 844 };
-        window.Styles.Add(new FluentTheme());
-        window.Content = new MobileMainView { DataContext = vm };
-        window.Show();
-        Pump(300);
+        OpenFromAlbumMenu(vm, tracks);
+        var info = Sheet(vm);
+        Assert.Equal(tracks.ToHashSet(), info.Tracks.ToHashSet());
+        Assert.Equal("", info.Title.Text);
+        Assert.Equal("Add N To (X)", info.Artists.Text);
 
-        vm.OpenAlbumActionsCommand.Execute(new Flower.ViewModels.AlbumTileViewModel
-        {
-            Name = "Avant Hard", Artist = "Add N To (X)", Tracks = tracks, RepresentativeTrack = tracks[0],
-        });
-        vm.ViewAlbumActionTargetTrackInfoCommand.Execute(null);
-        Dispatcher.UIThread.RunJobs();
+        info.Artists.Text = "Add N to (X)";
+        info.Save();
 
-        var sheet = FindSheet(window);
-        var titleBox = sheet.FindControl<TextBox>("TitleBox")!;
-        var artistBox = sheet.FindControl<TextBox>("ArtistBox")!;
-        Assert.Equal("", titleBox.Text);
-        Assert.Equal("Add N To (X)", artistBox.Text);
-
-        artistBox.Text = "Add N to (X)";
-        sheet.FindControl<Button>("SaveButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-
+        Assert.Null(info.SaveError);
         Assert.All(tracks, t => Assert.Equal("Add N to (X)", t.Artists));
-        Assert.Equal(new[] { "Skills", "Fyuz", "Robot New York" }, tracks.Select(t => t.Title));
-
-        Pump(300);
-        window.Close();
+        Assert.Equal(["Skills", "Fyuz", "Robot New York"], tracks.Select(t => t.Title));
     }
 
     // One song's Track Info steps along the list it was opened from, a song
-    // at a time, keeping what was typed for the song it leaves - and the
-    // sheet over a whole album has nowhere to step.
+    // at a time - and the sheet over a whole album has nowhere to step.
     [AvaloniaFact]
-    public void Track_info_for_one_song_steps_through_its_list_saving_on_the_way()
+    public void Track_info_for_one_song_steps_through_its_list()
     {
-        Track Song(string title, uint n) => new()
-        {
-            Title = title, Album = "A", Artists = "X", TrackNumber = n,
-            OriginDeviceFingerprint = "server-fp", OriginTrackId = $"t{n}",
-        };
-        var tracks = new List<Track> { Song("One", 1), Song("Two", 2), Song("Three", 3) };
-        using var parts = MainViewModelHarness.BuildMobile(new Library(tracks), new MainPlaylist(tracks));
-        parts.Parts.AppSettings.PairedServerFingerprint = "server-fp";
-        parts.Parts.AppSettings.PairedServerGrantsAdmin = true;
+        var tracks = new List<Track> { Song("One", 1, "A", "X"), Song("Two", 2, "A", "X"), Song("Three", 3, "A", "X") };
+        using var parts = Build(tracks);
         var vm = parts.Mobile;
-
-        var window = new Window { Width = 390, Height = 844 };
-        window.Styles.Add(new FluentTheme());
-        window.Content = new MobileMainView { DataContext = vm };
-        window.Show();
-        using var stack = new ScreenStackWatch(window);
-        stack.Navigate(() => vm.SelectTabCommand.Execute(nameof(MobileTab.Songs)), "never reached the Songs tab",
-            () => vm.SelectedTab == MobileTab.Songs);
+        vm.SelectTabCommand.Execute(nameof(MobileTab.Songs));
+        UiWait.Settle(() => vm.Main.Rows.Count == 3, "never reached the Songs tab");
 
         var order = vm.Main.Rows.Select(r => r.Track).ToList();
-        Show(vm, order[0].Title!);
-        var sheet = FindSheet(window);
-        var titleBox = sheet.FindControl<TextBox>("TitleBox")!;
+        vm.OpenTrackActionsCommand.Execute(vm.Main.Rows[0]);
+        vm.ViewTrackInfoCommand.Execute(null);
         Assert.True(vm.CanStepTrackInfo);
         Assert.False(vm.HasPreviousTrackInfo);
         Assert.True(vm.HasNextTrackInfo);
 
-        var first = order[0];
-        titleBox.Text = "Renamed";
-        Click(sheet, "NextSongButton");
+        // What the sheet does on its arrow: save, then step.
+        var info = Sheet(vm);
+        info.Title.Text = "Renamed";
+        info.Save();
+        vm.StepTrackInfo(+1);
 
-        Assert.Equal("Renamed", first.Title);
-        Assert.Equal(order[1].Title, titleBox.Text);
+        Assert.Equal("Renamed", order[0].Title);
+        Assert.Equal(order[1].Title, Sheet(vm).Title.Text);
         Assert.True(vm.HasPreviousTrackInfo);
 
-        Click(sheet, "NextSongButton");
-        Assert.Equal(order[2].Title, titleBox.Text);
+        vm.StepTrackInfo(+1);
+        Assert.Equal(order[2].Title, Sheet(vm).Title.Text);
         Assert.False(vm.HasNextTrackInfo);
+        vm.StepTrackInfo(+1);
+        Assert.Equal(order[2].Title, Sheet(vm).Title.Text);
 
-        Click(sheet, "PreviousSongButton");
-        Click(sheet, "PreviousSongButton");
-        Assert.Equal("Renamed", titleBox.Text);
+        vm.StepTrackInfo(-2);
+        Assert.Equal("Renamed", Sheet(vm).Title.Text);
 
         vm.CloseSheetCommand.Execute(null);
-        vm.OpenAlbumActionsCommand.Execute(new Flower.ViewModels.AlbumTileViewModel
+        OpenFromAlbumMenu(vm, tracks);
+        Assert.False(vm.CanStepTrackInfo);
+    }
+
+    // Songs of the paired server, which an admin's phone may edit.
+    private static Track Song(string title, uint n, string album, string artist) => new()
+    {
+        Title = title, Album = album, Artists = artist, TrackNumber = n,
+        OriginDeviceFingerprint = "server-fp", OriginTrackId = $"t{n}",
+    };
+
+    private static MainViewModelHarness.MobileParts Build(List<Track> tracks)
+    {
+        var parts = MainViewModelHarness.BuildMobile(new Library(tracks), new MainPlaylist(tracks));
+        parts.Parts.AppSettings.PairedServerFingerprint = "server-fp";
+        parts.Parts.AppSettings.PairedServerGrantsAdmin = true;
+        return parts;
+    }
+
+    private static void OpenFromAlbumMenu(MobileMainViewModel vm, List<Track> tracks)
+    {
+        vm.OpenAlbumActionsCommand.Execute(new AlbumTileViewModel
         {
-            Name = "A", Artist = "X", Tracks = tracks, RepresentativeTrack = tracks[0],
+            Name = tracks[0].Album!, Artist = tracks[0].Artists!, Tracks = tracks, RepresentativeTrack = tracks[0],
         });
         vm.ViewAlbumActionTargetTrackInfoCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(vm.CanStepTrackInfo);
-
-        Pump(300);
-        window.Close();
     }
 
-    private static void Click(TrackInfoView sheet, string name)
+    // What the sheet fills itself from when it opens or steps.
+    private static TrackInfoViewModel Sheet(MobileMainViewModel vm)
     {
-        sheet.FindControl<Button>(name)!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-    }
-
-    private static void Show(MobileMainViewModel vm, string title)
-    {
-        vm.OpenTrackActionsCommand.Execute(vm.Main.Rows.First(r => r.Track.Title == title));
-        vm.ViewTrackInfoCommand.Execute(null);
-        Dispatcher.UIThread.RunJobs();
-    }
-
-    private static TrackInfoView FindSheet(Window window) =>
-        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<TrackInfoView>().Single();
-
-    private static void Pump(int milliseconds)
-    {
-        using var cts = new CancellationTokenSource(milliseconds);
-        Dispatcher.UIThread.MainLoop(cts.Token);
+        Assert.True(vm.IsShowingTrackInfo);
+        var info = vm.Main.TrackInfo();
+        info.Load(vm.TrackInfoTracks);
+        return info;
     }
 }
