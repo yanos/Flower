@@ -505,71 +505,78 @@
            tag. Like every other field in this window, a change shows here and
            is written by Save; Cancel leaves the files as they were. -->
       <Panel x:Name="ArtworkPage" IsVisible="False">
-        <StackPanel Margin="24,20,24,20" Spacing="8" HorizontalAlignment="Center">
-          <!-- Background is what makes the whole framed area a drop target:
-               a Border with no painted background doesn't hit-test, so
-               without it only the art itself would accept a drop and the
-               surrounding letterbox margins would silently reject one. -->
-          <Border x:Name="ArtDropTarget"
-                  Width="356" Height="356"
-                  Background="Transparent"
-                  BorderBrush="{DynamicResource AppControlBorderBrush}"
-                  BorderThickness="1"
-                  CornerRadius="{x:Static controls:AlbumArtView.CoverCornerRadius}"
-                  ClipToBounds="True"
-                  DoubleTapped="Artwork_DoubleTapped"
-                  PointerPressed="ArtDropTarget_PointerPressed"
-                  PointerMoved="ArtDropTarget_PointerMoved"
-                  PointerReleased="ArtDropTarget_PointerReleased">
-            <Panel>
-              <controls:AlbumArtView x:Name="ArtworkLargeView" Stretch="Uniform"/>
-              <TextBlock x:Name="MultipleArtLargeLabel" Classes="multipleArt" FontSize="16" IsVisible="False"/>
-              <TextBlock x:Name="ArtDropHint"
-                         Text="Drop an image here"
-                         FontSize="13"
-                         Foreground="{DynamicResource AppTextSecondaryBrush}"
-                         IsVisible="False"
-                         HorizontalAlignment="Center"
-                         VerticalAlignment="Center"/>
-              <Border x:Name="ArtBusy" Background="#80000000" IsVisible="False">
-                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <materialIcons:MaterialIcon Classes="spinning" Kind="Loading"
-                                              Width="48" Height="48" Foreground="White"/>
-                  <!-- "3/9 files" (TrackInfoViewModel.FilesWritten). -->
-                  <TextBlock x:Name="ArtProgress" FontSize="13" Foreground="White" HorizontalAlignment="Center"/>
-                </StackPanel>
-              </Border>
-            </Panel>
-          </Border>
+        <!-- The cover takes what height the rows under it leave, up to its
+             full size: the window cannot grow, and the search row would
+             otherwise push the buttons down over the footer. -->
+        <DockPanel Margin="24,20,24,20" HorizontalAlignment="Center" VerticalAlignment="Top">
+          <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+            <TextBlock x:Name="ArtworkInfoText"
+                       FontSize="13"
+                       Foreground="{DynamicResource AppTextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"/>
 
-          <TextBlock x:Name="ArtworkInfoText"
-                     FontSize="13"
-                     Foreground="{DynamicResource AppTextSecondaryBrush}"
-                     HorizontalAlignment="Center"
-                     TextAlignment="Center"
-                     TextWrapping="Wrap"/>
+            <!-- Searching again in other words, once a search has found
+                 nothing: what was searched for, to change and search again
+                 without touching the Details tab's tags (Find online itself
+                 always searches what those say). -->
+            <Grid x:Name="ArtSearchRow" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" Width="356"
+                  IsVisible="False" KeyDown="ArtSearchRow_KeyDown">
+              <controls:TextInput x:Name="ArtSearchAlbum" PlaceholderText="Album"/>
+              <controls:TextInput Grid.Column="1" x:Name="ArtSearchArtist" PlaceholderText="Artist"/>
+              <Button Grid.Column="2" x:Name="ArtSearchButton" Classes="standard secondary" Content="Search" Click="ArtSearchButton_Click"/>
+            </Grid>
 
-          <!-- Searching again in other words, once a search has found
-               nothing: what was searched for, to change and search again
-               without touching the Details tab's tags (Find online itself
-               always searches what those say). -->
-          <Grid x:Name="ArtSearchRow" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" Width="356"
-                IsVisible="False" KeyDown="ArtSearchRow_KeyDown">
-            <controls:TextInput x:Name="ArtSearchAlbum" PlaceholderText="Album"/>
-            <controls:TextInput Grid.Column="1" x:Name="ArtSearchArtist" PlaceholderText="Artist"/>
-            <Button Grid.Column="2" x:Name="ArtSearchButton" Classes="standard secondary" Content="Search" Click="ArtSearchButton_Click"/>
-          </Grid>
-
-          <StackPanel x:Name="ArtButtons" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" HorizontalAlignment="Center">
-            <Button x:Name="ChangeArtButton" Classes="standard secondary"  Content="Choose file…"   Click="ChangeArtButton_Click"/>
-            <Button x:Name="FindArtButton" Classes="standard secondary"    Content="Find online…"   Click="FindArtButton_Click"
-                    ToolTip.Tip="Search online for the cover of the album named on the Details tab."/>
-            <Button x:Name="PasteArtButton" Classes="standard secondary"   Content="Paste"          Click="PasteArtButton_Click"
-                    ToolTip.Tip="Use the image on the clipboard as the cover."/>
-            <Button x:Name="OpenArtButton" Classes="standard secondary"    Content="Open full size" Click="OpenArtButton_Click"/>
-            <Button x:Name="RemoveArtButton" Classes="standard secondary"  Content="Remove"         Click="RemoveArtButton_Click"/>
+            <StackPanel x:Name="ArtButtons" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" HorizontalAlignment="Center">
+              <Button x:Name="ChangeArtButton" Classes="standard secondary"  Content="Choose file…"   Click="ChangeArtButton_Click"/>
+              <Button x:Name="FindArtButton" Classes="standard secondary"    Content="Find online…"   Click="FindArtButton_Click"
+                      ToolTip.Tip="Search online for the cover of the album named on the Details tab."/>
+              <Button x:Name="PasteArtButton" Classes="standard secondary"   Content="Paste"          Click="PasteArtButton_Click"
+                      ToolTip.Tip="Use the image on the clipboard as the cover."/>
+              <Button x:Name="OpenArtButton" Classes="standard secondary"    Content="Open full size" Click="OpenArtButton_Click"/>
+              <Button x:Name="RemoveArtButton" Classes="standard secondary"  Content="Remove"         Click="RemoveArtButton_Click"/>
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
+
+          <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+            <!-- Background is what makes the whole framed area a drop target:
+                 a Border with no painted background doesn't hit-test, so
+                 without it only the art itself would accept a drop and the
+                 surrounding letterbox margins would silently reject one. -->
+            <Border x:Name="ArtDropTarget"
+                    Width="356" Height="356"
+                    Background="Transparent"
+                    BorderBrush="{DynamicResource AppControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{x:Static controls:AlbumArtView.CoverCornerRadius}"
+                    ClipToBounds="True"
+                    DoubleTapped="Artwork_DoubleTapped"
+                    PointerPressed="ArtDropTarget_PointerPressed"
+                    PointerMoved="ArtDropTarget_PointerMoved"
+                    PointerReleased="ArtDropTarget_PointerReleased">
+              <Panel>
+                <controls:AlbumArtView x:Name="ArtworkLargeView" Stretch="Uniform"/>
+                <TextBlock x:Name="MultipleArtLargeLabel" Classes="multipleArt" FontSize="16" IsVisible="False"/>
+                <TextBlock x:Name="ArtDropHint"
+                           Text="Drop an image here"
+                           FontSize="13"
+                           Foreground="{DynamicResource AppTextSecondaryBrush}"
+                           IsVisible="False"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+                <Border x:Name="ArtBusy" Background="#80000000" IsVisible="False">
+                  <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <materialIcons:MaterialIcon Classes="spinning" Kind="Loading"
+                                                Width="48" Height="48" Foreground="White"/>
+                    <!-- "3/9 files" (TrackInfoViewModel.FilesWritten). -->
+                    <TextBlock x:Name="ArtProgress" FontSize="13" Foreground="White" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </Panel>
+            </Border>
+          </Viewbox>
+        </DockPanel>
       </Panel>
 
       <!-- ── File ──
