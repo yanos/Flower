@@ -212,9 +212,11 @@ offered it as an update.
   2h07m in CI, for three minutes of tests); `SdkOnly` trims only the framework
   and leaves the suite, xunit, Flower and Avalonia whole so reflection still
   finds every test. `MtouchUseLlvm=false` uses Mono's own code generator: LLVM
-  was nine tenths of what remained. Everything is still compiled ahead of time
-  with no JIT. `MtouchInterpreter=all` was tried and is off so the leg runs
-  compiled code, as a phone does. The app ships on NativeAOT, not this.
+  was nine tenths of what remained. `MtouchInterpreter=all` interprets
+  everything but CoreLib, which took a CI shard's build from 12–24 minutes to
+  6–11 with the tests no slower. It stays until the suite can run on NativeAOT
+  (below). The app ships on NativeAOT, not this, and its own job builds it
+  that way.
 - **Load-bearing exclusions.** xunit's `buildTransitive` targets (they demand an
   app host and generate their own `Main`); the VSTest packages
   (`Microsoft.VisualStudio.TestPlatform.Common` does not AOT-compile). The runner

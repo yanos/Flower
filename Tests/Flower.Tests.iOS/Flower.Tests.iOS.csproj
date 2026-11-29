@@ -44,16 +44,24 @@
          suite passes either way; the app ships trimmed too. -->
     <MtouchLink>SdkOnly</MtouchLink>
 
-    <!-- Compiled ahead of time by Mono's own code generator rather than
-         LLVM's, which a Release build otherwise uses. Still every method
-         compiled ahead of time, with no JIT, on the same Mono runtime - what
-         is given up is LLVM's optimizer, and this app is not what ships: the
-         app ships on NativeAOT, and the suite runs on Mono only because it
-         cannot run there yet. LLVM was nine tenths of the build: six and a
-         half minutes on an Apple Silicon Mac against one, and 23 to 57 on a
-         CI runner's three cores, mostly spent on the one object that holds
-         every assembly's generic instances (aot-instances.dll). -->
+    <!-- What is still compiled ahead of time (CoreLib, below) is compiled by
+         Mono's own code generator rather than LLVM's, which a Release build
+         otherwise uses. What is given up is LLVM's optimizer, and this app is
+         not what ships: the app ships on NativeAOT, and the suite runs on
+         Mono only because it cannot run there yet. When everything was
+         compiled, LLVM was nine tenths of the build: six and a half minutes
+         on an Apple Silicon Mac against one, and 23 to 57 on a CI runner's
+         three cores, mostly spent on the one object that holds every
+         assembly's generic instances (aot-instances.dll). -->
     <MtouchUseLlvm>false</MtouchUseLlvm>
+
+    <!-- Everything but CoreLib interpreted, until the suite can run on
+         NativeAOT (Tests/README.md, "NativeAOT"). AOT compiling was half of a
+         CI shard's build: 6 to 11 minutes interpreted against 12 to 24
+         compiled, with the tests no slower. "all" rather than a list of
+         assemblies: the list starts with an implicit "all", and interpreting
+         only the test code saved little and kept a weak reference alive. -->
+    <MtouchInterpreter>all</MtouchInterpreter>
   </PropertyGroup>
 
   <ItemGroup>
