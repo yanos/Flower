@@ -200,7 +200,9 @@
                 Height="88" MinWidth="88"
                 Stretch="Uniform"
                 DoubleTapped="Artwork_DoubleTapped"/>
-        <TextBlock x:Name="MultipleArtLabel" Classes="multipleArt" FontSize="12" Margin="8,0" IsVisible="False"/>
+        <!-- MaxWidth is the box's 88 less the margins: unbounded, the label
+             would stay on one line and stretch the box out of square. -->
+        <TextBlock x:Name="MultipleArtLabel" Classes="multipleArt" FontSize="12" Margin="8,0" MaxWidth="72" IsVisible="False"/>
         <!-- While Save writes a new cover: dimmed under a spinner, here and
              on the Artwork tab (SetArtBusy). -->
         <Border x:Name="HeaderArtBusy"
