@@ -1209,6 +1209,12 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
     // theirs, built on the spot since the name list has none. Its art is their
     // most recently added album's, and where an album's artist would go it
     // says how much there is.
+    private static Track LatestAlbumCover(List<Track> tracks)
+    {
+        var latest = tracks.MaxBy(t => t.DateAdded)!;
+        return AlbumCover.TrackOf(tracks.Where(t => t.Album == latest.Album)) ?? latest;
+    }
+
     private AlbumTileViewModel? BuildArtistTile(string artist)
     {
         var tracks = Main.Library.Tracks.Where(t => ArtistNames.Same(t.Artists, artist)).ToList();
@@ -1220,7 +1226,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         {
             Name = artist,
             Artist = ArtistPickerRow.Summary(albums, tracks.Count),
-            RepresentativeTrack = tracks.MaxBy(t => t.DateAdded)!,
+            RepresentativeTrack = LatestAlbumCover(tracks),
             MostRecentlyAdded = tracks.Max(t => t.DateAdded),
             Tracks = tracks,
         };

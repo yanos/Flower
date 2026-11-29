@@ -22,7 +22,6 @@ namespace Flower.ViewModels
         private readonly IAudioManager _audioManager;
         private readonly Library _library;
         private readonly AlbumArtLoader _albumArtLoader;
-        private readonly ILogger<CurrentlyPlayingControlViewModel> _logger;
 
         private double _seekPosition;
         private bool _isUpdatingFromAudio;
@@ -169,45 +168,9 @@ namespace Flower.ViewModels
             _ = Task.Run(async () =>
             {
                 // The one implementation of "what is this track's art", shared
-                // with the track list and TrackInfoWindow, and the only one that
-                // knows a placeholder's art lives on the origin server. This
-                // used to be a second, filesystem-only copy of the embedded-tag
-                // and cover/folder lookup - which is why a browser tab showed
-                // covers on every row and a blank square in the top bar.
+                // with the track list and TrackInfoWindow: the song's own
+                // picture, so a song with none shows none.
                 var bitmap = await _albumArtLoader.LoadAsync(track);
-
-                // Art from another track on the same album, which the shared
-                // loader deliberately does not do. It caches per album and only
-                // retains hits, so a miss would re-walk the library on every
-                // row that scrolled past - affordable once per track change
-                // here, not once per row there.
-                if (bitmap == null && AlbumArtLoader.IsLocalFile(track) && !string.IsNullOrEmpty(track.Album))
-                {
-                    // t.Path != null - a sibling can be a sync placeholder
-                    // (no local file yet, see SYNC-PLAN.md's library sync)
-                    // that TagLib.File.Create would otherwise throw on.
-                    var siblings = _library.Tracks
-                        .Where(t => t.Path != null && t.Path != track.Path &&
-                                    string.Equals(t.Album, track.Album, StringComparison.OrdinalIgnoreCase));
-                    foreach (var sibling in siblings)
-                    {
-                        try
-                        {
-                            using var tagFile = TagLib.File.Create(sibling.Path);
-                            var pic = tagFile.Tag.Pictures.FirstOrDefault();
-                            if (pic?.Data?.Data is { Length: > 0 } data)
-                            {
-                                using var ms = new MemoryStream(data);
-                                bitmap = new Bitmap(ms);
-                                break;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogDebug(ex, "Could not read/decode embedded art from album sibling {Path}", LogPath.Short(sibling.Path));
-                        }
-                    }
-                }
 
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -223,14 +186,12 @@ namespace Flower.ViewModels
             PlaylistControlViewModel playlistControlViewModel,
             IAudioManager audioManager,
             Library library,
-            AlbumArtLoader albumArtLoader,
-            ILogger<CurrentlyPlayingControlViewModel> logger)
+            AlbumArtLoader albumArtLoader)
         {
             _playlistControlViewModel = playlistControlViewModel;
             _audioManager = audioManager;
             _library = library;
             _albumArtLoader = albumArtLoader;
-            _logger = logger;
 
             // Always showing a cover, or about to: one replaced is loaded again
             // for the song playing, whichever album it was (AlbumArtLoader.Shown).

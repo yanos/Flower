@@ -86,7 +86,7 @@ public sealed class ArtistPageViewModel : ViewModelBase
                 {
                     Name = "Other Songs",
                     Artist = name,
-                    RepresentativeTrack = loose[0],
+                    RepresentativeTrack = AlbumCover.TrackOf(loose),
                     MostRecentlyAdded = loose.Max(t => t.DateAdded),
                     Tracks = loose,
                 });

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 
@@ -38,7 +39,7 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
             new AppSettingsStore(NullLogger<AppSettingsStore>.Instance),
             NullLogger<PlaylistControlViewModel>.Instance));
         return Own(new CurrentlyPlayingControlViewModel(
-            playback, audio, library, new AlbumArtLoader(null, null, NullLogger<AlbumArtLoader>.Instance), NullLogger<CurrentlyPlayingControlViewModel>.Instance));
+            playback, audio, library, new AlbumArtLoader(null, null, NullLogger<AlbumArtLoader>.Instance)));
     }
 
     private static Track T(string title) => new()
@@ -166,17 +167,45 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
             audio, new MainPlaylist(new List<Track> { streamed }), library, new AppSettings(),
             new AppSettingsStore(NullLogger<AppSettingsStore>.Instance),
             NullLogger<PlaylistControlViewModel>.Instance));
-        var logger = new RecordingLogger<CurrentlyPlayingControlViewModel>();
         var loader = new RecordingArtLoader();
-        var vm = Own(new CurrentlyPlayingControlViewModel(playback, audio, library, loader, logger));
+        var vm = Own(new CurrentlyPlayingControlViewModel(playback, audio, library, loader));
 
         playback.Play(streamed);
         Thread.Sleep(200); // the art load, if attempted, runs on a Task.Run
         Dispatcher.UIThread.RunJobs();
 
         Assert.Null(vm.AlbumArt);
-        Assert.DoesNotContain(logger.Messages, m => m.Contains("Could not read/decode"));
         Assert.Equal([streamed], loader.Asked);
+    }
+
+    // A song with no picture shows none, though another file of its album has
+    // one: Now Playing used to read its album's other files for a cover.
+    [AvaloniaFact]
+    public void A_song_with_no_picture_is_not_shown_with_another_songs_cover()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(DataDirectory, "album")).FullName;
+        var bare = Wav(folder, "1.wav", picture: null);
+        var covered = Wav(folder, "2.wav", SyntheticPng.Build(40, 40));
+        var vm = Make(out _, out var playback, bare, covered);
+
+        playback.Play(bare);
+        Thread.Sleep(500); // the art load runs on a Task.Run
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Null(vm.AlbumArt);
+    }
+
+    private static Track Wav(string folder, string name, byte[]? picture)
+    {
+        var path = SyntheticWav.CreateFile(folder, name, TimeSpan.FromSeconds(1), SyntheticWav.Marker(1));
+        using (var file = TagLib.File.Create(path))
+        {
+            file.Tag.Album = "One Album";
+            if (picture != null)
+                file.Tag.Pictures = [new TagLib.Picture(new TagLib.ByteVector(picture)) { MimeType = "image/png" }];
+            file.Save();
+        }
+        return new Track { Title = name, Path = path, Album = "One Album" };
     }
 
     // The now-playing panel used to run its own filesystem-only art lookup, so a
@@ -289,24 +318,7 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
             NullLogger<PlaylistControlViewModel>.Instance,
             new ImmediateStreamUrls()));
         var vm = Own(new CurrentlyPlayingControlViewModel(
-            playback, audio, library, loader, NullLogger<CurrentlyPlayingControlViewModel>.Instance));
+            playback, audio, library, loader));
         return new NowPlayingHarness(vm, playback);
-    }
-
-    // Records what was logged so a test can assert a code path was never taken.
-    private sealed class RecordingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
-    {
-        public List<string> Messages { get; } = new();
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
-
-        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel,
-                                Microsoft.Extensions.Logging.EventId eventId,
-                                TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            lock (Messages)
-                Messages.Add(formatter(state, exception));
-        }
     }
 }

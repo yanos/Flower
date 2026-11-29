@@ -62,6 +62,8 @@ public class NowPlayingIntegrationServiceTests : PinnedDataDirectory
         Path = "https://server.local:4534/api/flower/v1/stream?id=" + title,
         OriginAlbumArtId = albumId,
         OriginDeviceFingerprint = "fingerprint",
+        ArtWidth = 4,
+        ArtHeight = 4,
     };
 
     private readonly IPlatformNowPlaying? _previousCard = PlatformNowPlaying.Current;

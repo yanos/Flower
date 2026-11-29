@@ -168,6 +168,23 @@ public class TrackListBuilderTests
         Assert.Equal(1, rows[2].AlbumGroupSize);
     }
 
+    // A run is drawn as an album is, with its first song that has a picture
+    // of its own; no song in the run lends one to a run that has none.
+    [Fact]
+    public void An_album_run_is_drawn_with_its_first_song_that_has_a_picture()
+    {
+        var bare = T("A1", album: "Alpha Album", trackNumber: 1);
+        var covered = T("A2", album: "Alpha Album", trackNumber: 2);
+        covered.ArtWidth = covered.ArtHeight = 500;
+        var otherBare = T("B1", album: "Beta Album", trackNumber: 1);
+
+        var rows = TrackListBuilder.Build([bare, covered, otherBare], null, "Album", true);
+
+        Assert.Same(covered, rows[0].RunCover);
+        Assert.Null(rows[1].RunCover);
+        Assert.Null(rows[2].RunCover);
+    }
+
     // Descending used to be implemented as Enumerable.Reverse over the fully
     // sorted sequence, which reverses ties as well as the primary key - so
     // Album-descending also listed every album's own tracks back to front.

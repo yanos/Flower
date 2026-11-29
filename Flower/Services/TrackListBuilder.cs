@@ -219,6 +219,19 @@ public static class TrackListBuilder
             for (int k = i; k < j && groupUnavailable; k++)
                 groupUnavailable = !TrackAvailability.IsPlayable(tracks[k], pairedServerFingerprint, pairedServerReachable);
 
+            // The run's cover, as an album's is: its first song with a
+            // picture of its own. Null when that is the first row's own, or
+            // when no song in the run has one.
+            Track? runCover = null;
+            if (!AlbumCover.HasOwn(tracks[i]))
+            {
+                for (int k = i + 1; k < j && runCover == null; k++)
+                {
+                    if (AlbumCover.HasOwn(tracks[k]))
+                        runCover = tracks[k];
+                }
+            }
+
             for (int k = i; k < j; k++)
             {
                 result.Add(new TrackRowPlan(
@@ -242,7 +255,8 @@ public static class TrackListBuilder
                     // rather than starting from a default and waiting for a
                     // separate post-build pass to catch up.
                     IsAvailable: TrackAvailability.IsAvailable(tracks[k], pairedServerFingerprint, pairedServerReachable),
-                    IsAlbumGroupUnavailable: groupUnavailable));
+                    IsAlbumGroupUnavailable: groupUnavailable,
+                    RunCover: k == i ? runCover : null));
             }
             i = j;
         }

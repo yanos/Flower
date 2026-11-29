@@ -68,8 +68,8 @@ public static class SmartPlaylistFields
         // and not missing ones, which Has Artwork below is for, and Any of the
         // two finds both.
         //
-        // Both read the song's own file, never its album: a song drawn with
-        // its album's cover still has none, and these are what find it.
+        // Both read the song's own picture, never its album's, as every place
+        // that draws a song does (AlbumCover).
         Number(SmartField.ArtworkSize,    "Artwork Size", t => t.ArtWidth > 0 && t.ArtHeight > 0 ? Math.Min(t.ArtWidth, t.ArtHeight) : null),
 
         new Descriptor(SmartField.Duration, "Duration", SmartValueKind.Duration, Duration: t => t.Duration),

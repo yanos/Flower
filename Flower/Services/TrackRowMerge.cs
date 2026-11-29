@@ -17,7 +17,10 @@ public readonly record struct TrackRowPlan(
     int AlbumGroupSize,
     bool IsCurrentlyPlaying,
     bool IsAvailable,
-    bool IsAlbumGroupUnavailable);
+    bool IsAlbumGroupUnavailable,
+    // On a run's first row, the run's first song with a picture of its own,
+    // when that is not this row's (TrackRowViewModel.RunArt).
+    Track? RunCover = null);
 
 // Reconciles the previous row list against a freshly computed plan, reusing the
 // TrackRowViewModel already showing a track rather than allocating a new one.

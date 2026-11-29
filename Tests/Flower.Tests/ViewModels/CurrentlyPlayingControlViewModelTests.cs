@@ -36,7 +36,7 @@ public class CurrentlyPlayingControlViewModelTests : PinnedDataDirectory
         playback.OffPlaybackThread = work => work();
         playback.OnUiThread = work => work();
         return Own(new CurrentlyPlayingControlViewModel(
-            playback, audio, library, new AlbumArtLoader(null, null, NullLogger<AlbumArtLoader>.Instance), NullLogger<CurrentlyPlayingControlViewModel>.Instance));
+            playback, audio, library, new AlbumArtLoader(null, null, NullLogger<AlbumArtLoader>.Instance)));
     }
 
     private static Track T(string title) => new()

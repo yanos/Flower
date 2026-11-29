@@ -73,6 +73,15 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
         init => _albumGroupSize = value;
     }
 
+    // The song the album run this row leads is drawn with, when that is not
+    // this row's own (TrackRowPlan.RunCover); null otherwise.
+    private Track? _runCover;
+    public Track? RunCover
+    {
+        get => _runCover;
+        init => _runCover = value;
+    }
+
     internal static TrackRowViewModel FromPlan(in TrackRowPlan plan, AnimationClock? clock) => new()
     {
         Clock               = clock,
@@ -80,6 +89,7 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
         EntryId             = plan.EntryId,
         IsFirstInAlbumGroup = plan.IsFirstInAlbumGroup,
         AlbumGroupSize      = plan.AlbumGroupSize,
+        RunCover            = plan.RunCover,
         IsCurrentlyPlaying  = plan.IsCurrentlyPlaying,
         IsAvailable         = plan.IsAvailable,
         IsAlbumGroupUnavailable = plan.IsAlbumGroupUnavailable,
@@ -131,6 +141,15 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
             OnPropertyChanged(nameof(AlbumGroupSize));
         }
 
+        if (!ReferenceEquals(_runCover, plan.RunCover))
+        {
+            var previous = _runCover;
+            _runCover = plan.RunCover;
+            if (previous == null || plan.RunCover == null || !ArtSourceMatches(previous, plan.RunCover))
+                RunCoverArt.Reset();
+            OnPropertyChanged(nameof(RunArt));
+        }
+
         IsCurrentlyPlaying = plan.IsCurrentlyPlaying;
         IsAvailable        = plan.IsAvailable;
         // Belt and braces for the case IsAvailable's own setter can't cover: a
@@ -149,6 +168,7 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
         a.Path == b.Path &&
         a.OriginAlbumArtId == b.OriginAlbumArtId &&
         a.ArtHash == b.ArtHash &&
+        AlbumCover.HasOwn(a) == AlbumCover.HasOwn(b) &&
         a.OriginDeviceFingerprint == b.OriginDeviceFingerprint;
 
     // ── Display helpers ───────────────────────────────────────────────────────
@@ -345,84 +365,39 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
 
     // ── Album art (lazy, async) ───────────────────────────────────────────────
 
-    private ShownArt _albumArt;
-    private int     _artState; // 0=idle, 1=loading, 2=done
-    // Bumped by ResetAlbumArt so a load already in flight for the *previous*
-    // track can tell it has been superseded and drop its result, rather than
-    // publishing the old album's cover and parking _artState at "done" where
-    // nothing would ever reload it.
-    private int     _artGeneration;
-    // The AlbumArtLoader.CacheGeneration the currently published bitmap was
-    // loaded under - see the getter below.
-    private int     _artCacheGeneration;
-
-    // Loads regardless of IsFirstInAlbumGroup - desktop's MusicListView only
-    // ever asks for this for the group leader (TrackRowControl.Show gates that
-    // independently),
-    // but mobile's flat row-per-track list (no spanning) wants every row to
-    // show its own thumbnail. AlbumArtLoader caches by directory, so repeat
-    // loads within one album are cheap regardless of platform.
-    public Bitmap? AlbumArt
-    {
-        get
+    private LazyCover? _ownCover;
+    private LazyCover OwnCover => _ownCover ??= new LazyCover(
+        () => AlbumArtLoader.Current.LoadThumbnailAsync(Track), this, () =>
         {
-            // Artwork replaced on disk (Track Info's Artwork tab) invalidates
-            // the loader's cache, but cannot reach a bitmap already published
-            // here: the Track instance is unchanged, so ArtSourceMatches above
-            // has nothing to notice. Comparing the loader's generation on read
-            // catches it for whatever is actually on screen. Back to idle
-            // rather than nulling the bitmap - the old cover keeps painting
-            // until the new one arrives (no flicker), and setting a property
-            // from inside its own getter is not a re-entrancy worth inviting.
-            if (Volatile.Read(ref _artState) == 2 && Volatile.Read(ref _artCacheGeneration) != AlbumArtLoader.CacheGeneration)
-            {
-                Interlocked.Increment(ref _artGeneration);
-                Interlocked.Exchange(ref _artState, 0);
-            }
+            OnPropertyChanged(nameof(AlbumArt));
+            if (_runCover == null)
+                OnPropertyChanged(nameof(RunArt));
+        });
 
-            // Let go since it was last drawn (ShownArt): drawn again, it is
-            // loaded again.
-            if (Volatile.Read(ref _artState) == 2 && _albumArt.LetGo)
-                Interlocked.Exchange(ref _artState, 0);
+    private LazyCover? _runCoverArt;
+    private LazyCover RunCoverArt => _runCoverArt ??= new LazyCover(
+        () => _runCover is { } cover ? AlbumArtLoader.Current.LoadThumbnailAsync(cover) : Task.FromResult<Bitmap?>(null),
+        this, () => OnPropertyChanged(nameof(RunArt)));
 
-            if (Interlocked.CompareExchange(ref _artState, 1, 0) == 0)
-                _ = LoadArtAsync();
-            return _albumArt.Bitmap;
-        }
-        private set { _albumArt.Hold(value); OnPropertyChanged(); }
-    }
+    // This row's song's own cover, and nothing when it has none - never its
+    // album's. Loads regardless of IsFirstInAlbumGroup: mobile's flat list
+    // shows every row's own thumbnail.
+    public Bitmap? AlbumArt => OwnCover.Read();
 
-    // Back to state 0 (idle) rather than straight to a reload: nothing may ever
-    // read AlbumArt on this row again (it can be scrolled far off screen), and
-    // the getter is what decides that.
-    private void ResetAlbumArt()
-    {
-        Interlocked.Increment(ref _artGeneration);
-        Interlocked.Exchange(ref _artState, 0);
-        AlbumArt = null;
-    }
+    // What the art cell spanning an album run draws, on the run's first row
+    // (desktop's MusicListView): the first song in the run with a picture of
+    // its own, as an album's cover is its first song with one.
+    public Bitmap? RunArt => _runCover == null ? AlbumArt : RunCoverArt.Read();
 
-    private async Task LoadArtAsync()
-    {
-        var generation = Volatile.Read(ref _artGeneration);
-        // Read before the load, not after: an invalidation that lands while
-        // this one is in flight must leave the published bitmap looking stale,
-        // not be silently stamped onto it.
-        var cacheGeneration = AlbumArtLoader.CacheGeneration;
-        var bmp = await AlbumArtLoader.Current.LoadThumbnailAsync(Track);
-        if (Volatile.Read(ref _artGeneration) != generation)
-            return;
-        Volatile.Write(ref _artCacheGeneration, cacheGeneration);
-        Interlocked.Exchange(ref _artState, 2);
-        AlbumArt = bmp;
-        AlbumArtLoader.Shown(this);
-    }
+    private void ResetAlbumArt() => OwnCover.Reset();
 
     // A cover replaced since this one was loaded: whatever shows it reads it
-    // again, and the getter above reloads it - see AlbumArtLoader.Shown.
+    // again, and the read reloads it - see AlbumArtLoader.Shown.
     public void AlbumArtReplaced()
     {
-        if (Volatile.Read(ref _artState) == 2 && Volatile.Read(ref _artCacheGeneration) != AlbumArtLoader.CacheGeneration)
+        if (OwnCover.IsStale)
             OnPropertyChanged(nameof(AlbumArt));
+        if (_runCover != null && RunCoverArt.IsStale)
+            OnPropertyChanged(nameof(RunArt));
     }
 }

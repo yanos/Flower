@@ -264,22 +264,6 @@ public class AlbumArtLoaderTests : IDisposable
         Assert.Equal(new PixelSize(48, 32), blueArt!.PixelSize);
     }
 
-    // And one with none is drawn with its album's cover, which is the first
-    // of its songs that has one.
-    [AvaloniaFact]
-    public async Task A_song_with_no_picture_is_drawn_with_its_albums_cover()
-    {
-        var album = Unique("Moon Pix");
-        var folder = Dir(Unique("moonpix"));
-        var bare = Measured(LocalTrack(folder, "1.wav", album, picture: null));
-        bare.TrackNumber = 1;
-        var covered = Measured(LocalTrack(folder, "2.wav", album, SyntheticPng.Build(40, 40)));
-        covered.TrackNumber = 2;
-        var loader = new AlbumArtLoader(null, null, NullLogger<AlbumArtLoader>.Instance, new Library([bare, covered]));
-
-        Assert.Equal(new PixelSize(40, 40), (await loader.LoadAsync(bare))!.PixelSize);
-    }
-
     [AvaloniaFact]
     public async Task Tracks_with_a_blank_album_tag_fall_back_to_keying_on_their_directory()
     {
@@ -295,12 +279,16 @@ public class AlbumArtLoaderTests : IDisposable
 
     // --- placeholder (synced, Path == null) tracks ---
 
+    // Measured as carrying a picture of its own, as the server's catalog says
+    // (TrackDto.ArtWidth).
     private static Track RemoteTrack(string? hash, string? fingerprint = "peer-fp") => new()
     {
         Path = null,
         Album = Unique("Remote"),
         OriginAlbumArtId = hash,
         OriginDeviceFingerprint = fingerprint,
+        ArtWidth = 200,
+        ArtHeight = 200,
     };
 
     private void WriteArtCache(string hash, byte[] bytes)
@@ -321,6 +309,21 @@ public class AlbumArtLoaderTests : IDisposable
     public async Task A_placeholder_track_with_no_origin_device_is_not_fetched_at_all()
     {
         Assert.Null(await _loader.LoadAsync(RemoteTrack(Unique("hash"), fingerprint: null)));
+    }
+
+    // The server names its album's cover for a song with none of its own, so
+    // the cached album cover is there under that song's art id too.
+    [AvaloniaFact]
+    public async Task A_placeholder_with_no_picture_of_its_own_is_not_drawn_with_its_albums()
+    {
+        var hash = Unique("hash");
+        WriteArtCache(hash, SyntheticPng.Build(200, 200));
+        var bare = RemoteTrack(hash);
+        bare.ArtWidth = 0;
+        bare.ArtHeight = 0;
+
+        Assert.Null(await _loader.LoadAsync(bare));
+        Assert.Null(AlbumArtLoader.TryGetArt(bare));
     }
 
     [AvaloniaFact]

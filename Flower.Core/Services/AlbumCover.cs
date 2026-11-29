@@ -14,7 +14,8 @@ namespace Flower.Services;
 // the picture fetched for it are the same. A song's is its own, where it has
 // one, so songs of one album that carry different pictures each show theirs:
 // in Now Playing, in a list of songs, in the queue. A song with none is drawn
-// with its album's.
+// with none, never its album's: what is shown agrees with the "Has Artwork"
+// smart playlist field.
 public static class AlbumCover
 {
     public static bool HasOwn(Track track) =>

@@ -72,7 +72,7 @@ public partial class TrackRowControl : UserControl
         // and nothing pads it out (ColumnManager.AlwaysShowAlbumArt). Asking a
         // hidden well for its art would load it.
         ArtCell.IsVisible = row.IsFirstInAlbumGroup && _columnManager.ShowsAlbumArtFor(row.AlbumGroupSize);
-        ArtImage.AlbumArt = ArtCell.IsVisible ? row.AlbumArt : null;
+        ArtImage.AlbumArt = ArtCell.IsVisible ? row.RunArt : null;
 
         foreach (var (text, value) in _cells)
             text.Text = value(row);

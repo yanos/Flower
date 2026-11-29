@@ -65,11 +65,6 @@ public class AlbumArtLoader
     private readonly IPeerCredentials? _credentials;
     private readonly ILogger _logger;
 
-    // Where a song with no picture of its own finds its album's (SourceOf).
-    // Null for a loader with no library - the Current fallback and tests -
-    // which then draws such a song with nothing.
-    private readonly Library? _library;
-
     // Both remote dependencies stay nullable: a head that has neither is a head
     // with no origin to fetch art from, which is what the old Ioc.Default.
     // GetService returning null meant too. What changed is that the browser is
@@ -78,12 +73,11 @@ public class AlbumArtLoader
     // desktop (see App.RegisterBrowserServices). The nulls now cover only tests
     // and the Current fallback below.
     public AlbumArtLoader(
-        ICoverArtUrlResolver? artUrls, IPeerCredentials? credentials, ILogger<AlbumArtLoader> logger, Library? library = null)
+        ICoverArtUrlResolver? artUrls, IPeerCredentials? credentials, ILogger<AlbumArtLoader> logger)
     {
         _artUrls = artUrls;
         _credentials = credentials;
         _logger = logger;
-        _library = library;
     }
 
     // Disk cache for art fetched from a peer, keyed by Track.OriginAlbumArtId
@@ -324,30 +318,15 @@ public class AlbumArtLoader
     /// </summary>
     public virtual Task<Bitmap?> LoadThumbnailAsync(Track track) => LoadAsync(track, ArtSize.Thumbnail);
 
-    // A song's own cover - see AlbumCover. For an album's, hand in the song
-    // AlbumCover.TrackOf picks for it.
+    // A song's own cover, never its album's: a song with no picture is drawn
+    // with none, as the "Has Artwork" smart playlist field sees it. For an
+    // album's cover, hand in the song AlbumCover.TrackOf picks for it.
     private async Task<Bitmap?> LoadAsync(Track track, ArtSize size)
     {
-        var source = SourceOf(track);
-        if (IsLocalFile(source))
-            return await LoadLocalAsync(source, size);
+        if (IsLocalFile(track))
+            return await LoadLocalAsync(track, size);
 
-        return await LoadRemoteAsync(source, size);
-    }
-
-    // The song whose picture this one is drawn with: itself, unless it is a
-    // file here with no picture, and then its album's cover song. A song of
-    // the server's needs no such step - the server already names its album's
-    // cover for one with none of its own (AlbumCover.CoverArtId).
-    private Track SourceOf(Track track)
-    {
-        if (!IsLocalFile(track) || AlbumCover.HasOwn(track) || _library == null || string.IsNullOrEmpty(track.Album))
-            return track;
-
-        return AlbumCover.TrackOf(_library.Snapshot.AlbumTracks(CatalogIdentity.AlbumIdFor(track))) is { } cover
-               && AlbumCover.HasOwn(cover)
-            ? cover
-            : track;
+        return await LoadRemoteAsync(track, size);
     }
 
     // A Path is not automatically a file. PlaylistControlViewModel.
@@ -437,7 +416,7 @@ public class AlbumArtLoader
         if (IsLocalFile(track))
             return LocalAlbumArtReader.ForFile(track.Path, StaticLogger);
 
-        if (track.OriginAlbumArtId is not { Length: > 0 } artId)
+        if (track.OriginAlbumArtId is not { Length: > 0 } artId || !AlbumCover.HasOwn(track))
             return null;
 
         var cachePath = CacheFile(artId, ArtSize.Full);
@@ -471,7 +450,8 @@ public class AlbumArtLoader
         if (tracks.Count < 2)
             return true;
         if (tracks.All(t => !string.IsNullOrEmpty(t.OriginAlbumArtId)))
-            return tracks.All(t => t.OriginAlbumArtId == tracks[0].OriginAlbumArtId);
+            return tracks.All(t => t.OriginAlbumArtId == tracks[0].OriginAlbumArtId
+                                   && AlbumCover.HasOwn(t) == AlbumCover.HasOwn(tracks[0]));
 
         var first = TryGetArt(tracks[0])?.Bytes ?? [];
         for (var i = 1; i < tracks.Count; i++)
@@ -624,8 +604,10 @@ public class AlbumArtLoader
     // so the full-size file is the only one Track Info reads (TryGetArt).
     private async Task<Bitmap?> LoadRemoteAsync(Track track, ArtSize size)
     {
+        // The server names its album's cover for a song with none of its own
+        // (AlbumCover.CoverArtId); the catalog's measured size says which.
         var artId = track.OriginAlbumArtId;
-        if (string.IsNullOrEmpty(artId) || string.IsNullOrEmpty(track.OriginDeviceFingerprint))
+        if (string.IsNullOrEmpty(artId) || string.IsNullOrEmpty(track.OriginDeviceFingerprint) || !AlbumCover.HasOwn(track))
             return null;
 
         var cacheKey = Keyed($"remote:{artId}", size);

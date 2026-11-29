@@ -407,8 +407,7 @@ public partial class App : Application
             .AddSingleton(sp => new AlbumArtLoader(
                 sp.GetService<ICoverArtUrlResolver>(),
                 sp.GetService<IPeerCredentials>(),
-                sp.GetRequiredService<ILogger<AlbumArtLoader>>(),
-                sp.GetRequiredService<Library>()))
+                sp.GetRequiredService<ILogger<AlbumArtLoader>>()))
 
             // Artists' pictures, drawn where their covers would be - see
             // AlbumCollage.ForArtist. Optional like AlbumArtLoader's peer
