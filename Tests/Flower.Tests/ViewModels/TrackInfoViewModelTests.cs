@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Flower.Models;
+using Flower.Services;
 using Flower.Tests.TestSupport;
 using Flower.ViewModels;
 
@@ -279,7 +280,8 @@ public class TrackInfoViewModelTests : PinnedDataDirectory
         missing.Path = Path.Combine(folder, "03 Wave of Mutilation.flac");
         var library = new Library([debaser, tame, missing]);
 
-        Assert.True(Open(library, [debaser]).CanRevealFile);
+        // Phones have no file manager to show it in (PlatformShell.IsAvailable).
+        Assert.Equal(PlatformShell.IsAvailable, Open(library, [debaser]).CanRevealFile);
         Assert.False(Open(library, [missing]).CanRevealFile);
         Assert.False(Open(library, [debaser, tame]).CanRevealFile);
     }
