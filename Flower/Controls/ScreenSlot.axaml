@@ -43,24 +43,14 @@
       <Setter Property="Foreground" Value="{DynamicResource AppIconPressedBrush}" />
     </Style>
 
-    <!-- Over an album, whose page is washed in its cover's colour
-         (TrackListScreenView), the back and menu circles and the filter oval
-         between them are ringed and drawn in white like Now Playing's (its
-         TopBar styles), dimming while pressed. Their fill is the page itself:
-         exactly what the page draws where each one sits, so it looks see-
-         through while hiding the songs that scroll up under it (FillPills in
-         the code-behind, which outranks the Transparent here once it has the
-         page to draw). The icons by child selectors, as there: the menu's
-         card is the menu button's logical child too, and its entries keep
-         their own colours. -->
-    <Style Selector="Grid#HeaderBand.onArt Border#BackPill, Grid#HeaderBand.onArt Border#MenuPill, Grid#HeaderBand.onArt Border#FilterOval">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
-    <Style Selector="Grid#HeaderBand.onArt Border#BackPill > Button.pill > materialIcons|MaterialIcon, Grid#HeaderBand.onArt Border#MenuPill > Button.pill > materialIcons|MaterialIcon, Grid#HeaderBand.onArt Border#FilterOval materialIcons|MaterialIcon">
+    <!-- Over an album, whose page is washed in its cover's colour, the band
+         is .onArt: its ovals take the on-colour look (IconButtons.axaml).
+         The filter oval's icons sit deeper than that look reaches, so they
+         are made white here, dimming while pressed. -->
+    <Style Selector="Grid#HeaderBand.onArt Border#FilterOval materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
-    <Style Selector="Grid#HeaderBand.onArt Border#BackPill > Button.pill:pressed > materialIcons|MaterialIcon, Grid#HeaderBand.onArt Border#MenuPill > Button.pill:pressed > materialIcons|MaterialIcon, Grid#HeaderBand.onArt Border#FilterOval Button.pill:pressed > materialIcons|MaterialIcon">
+    <Style Selector="Grid#HeaderBand.onArt Border#FilterOval Button.pill:pressed > materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
     <!-- What is typed, white too, and the hint before it at the faint white

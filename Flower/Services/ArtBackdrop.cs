@@ -28,12 +28,10 @@ public static class ArtBackdrop
     private const int TinySide = 40;
 
     // How large the tiny copy is smoothed back up to before anything draws
-    // it. The page and the buttons over it (TrackListScreenView.PageDrawing)
-    // have to draw the cover identically, and a brush inside a drawing - the
-    // buttons' - is always sampled the cheap, bilinear way, which stretching
-    // 32 pixels across a screen leaves creased. Smoothed to 128 first, the
-    // cheap way is within a level or so of the smooth one; a quarter as large
-    // was no better than not smoothing at all.
+    // it, so the pages can draw it the cheap, bilinear way: stretching 32
+    // pixels across a screen that way leaves it creased. Smoothed to 128
+    // first, the cheap way is within a level or so of the smooth one; a
+    // quarter as large was no better than not smoothing at all.
     private const int SoftSide = 128;
 
     private static readonly ConditionalWeakTable<Bitmap, Bitmap> Tinies = new();

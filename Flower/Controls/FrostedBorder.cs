@@ -11,9 +11,8 @@ namespace Flower.Controls;
 // and menu circles, the filter and search oval, the mini player, the tab bar,
 // the busy pill - so a list running under them goes soft there rather than
 // vanishing behind a solid fill. They have no fill of their own
-// (IconButtons.axaml), except over a painted page such as an album's, which
-// fills them with the page itself (ScreenSlot.FillWithPage); with a fill
-// there is nothing to see through, and no blur is drawn.
+// (IconButtons.axaml); one given a fill has nothing to see through, and no
+// blur is drawn.
 //
 // The blur is BackdropBlur's. Border.Render is sealed, so it cannot be drawn
 // before the Border's own; it is a visual child of its own instead, the first,

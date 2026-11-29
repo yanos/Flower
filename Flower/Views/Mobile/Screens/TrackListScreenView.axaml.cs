@@ -278,7 +278,6 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         AlbumPage.Background = ArtBackdrop.SheetBrush(ArtBackdrop.DominantColor(_cover?.AlbumArt));
         BackdropImage.Source = ArtBackdrop.Soft(_cover?.AlbumArt);
-        PublishPage();
     }
 
     private MobileMainViewModel? _observedVm;
@@ -287,11 +286,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         InitializeComponent();
 
-        LayoutUpdated += (_, _) =>
-        {
-            SizeBackdrop();
-            PublishPage();
-        };
+        LayoutUpdated += (_, _) => SizeBackdrop();
         ActualThemeVariantChanged += (_, _) => ApplyCover();
 
         // Drag-to-reorder, for a playlist's tracks - the handle it starts
@@ -391,75 +386,5 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
         var height = AlbumContent.Margin.Top + StackedHeader.Bounds.Bottom;
         if (Backdrop.Height != height)
             Backdrop.Height = height;
-    }
-
-    // What the page draws, handed to the slot so the buttons over it can be
-    // filled with it (ScreenSlot.PageDrawing): the cover's colour across the
-    // whole of it, and the blurred cover on top as the Backdrop element draws
-    // it - the same picture, placed, faded and dimmed the same way, so the
-    // two cannot drift apart. Rebuilt only when one of the things it is made
-    // of changes, since this runs after every layout pass.
-    private (bool Album, Size Page, Rect Backdrop, IBrush? Sheet, IImage? Cover)? _published;
-
-    private void PublishPage()
-    {
-        var backdrop = Backdrop.IsVisible ? Backdrop.Bounds : default;
-        var made = (IsAlbumMode, AlbumPage.Bounds.Size, backdrop, AlbumPage.Background, BackdropImage.Source);
-        if (_published == made)
-            return;
-        _published = made;
-        Flower.Controls.ScreenSlot.SetPageDrawing(this, IsAlbumMode ? PageDrawing(backdrop) : null);
-    }
-
-    private Drawing? PageDrawing(Rect backdrop)
-    {
-        if (AlbumPage.Background is not { } sheet)
-            return null;
-
-        var page = new DrawingGroup();
-        page.Children.Add(new GeometryDrawing
-        {
-            Geometry = new RectangleGeometry(new Rect(AlbumPage.Bounds.Size)),
-            Brush = sheet,
-        });
-
-        if (BackdropImage.Source is IImageBrushSource cover && backdrop is { Width: > 0, Height: > 0 })
-        {
-            // The dimming on the brush rather than the group: a DrawingGroup
-            // with both an Opacity and an OpacityMask applies the opacity
-            // twice, which drew the cover at a third of its strength.
-            var blurred = new DrawingGroup
-            {
-                OpacityMask = FadeMaskOver(backdrop),
-                ClipGeometry = new RectangleGeometry(backdrop),
-            };
-            blurred.Children.Add(new GeometryDrawing
-            {
-                Geometry = new RectangleGeometry(backdrop),
-                Brush = new ImageBrush(cover) { Stretch = Stretch.UniformToFill, Opacity = BackdropImage.Opacity },
-            });
-            page.Children.Add(blurred);
-        }
-
-        return page;
-    }
-
-    // The Backdrop's fade (AppBackdropFadeMask, top to bottom of whatever it
-    // masks), pinned to where the Backdrop is on the page: inside a drawing,
-    // a relative brush would answer to the drawing's bounds instead.
-    private IBrush? FadeMaskOver(Rect backdrop)
-    {
-        if (!this.TryFindResource("AppBackdropFadeMask", ActualThemeVariant, out var found)
-            || found is not LinearGradientBrush fade)
-            return null;
-
-        var pinned = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(backdrop.X, backdrop.Top, RelativeUnit.Absolute),
-            EndPoint = new RelativePoint(backdrop.X, backdrop.Bottom, RelativeUnit.Absolute),
-        };
-        foreach (var stop in fade.GradientStops)
-            pinned.GradientStops.Add(new GradientStop(stop.Color, stop.Offset));
-        return pinned;
     }
 }

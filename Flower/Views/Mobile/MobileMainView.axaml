@@ -262,23 +262,12 @@
     </Style>
     <!-- Over Now Playing, or an album's page, each always washed in a
          cover's colour (.onArt, set in the code-behind while either is
-         showing): the oval lets the colour through, and is ringed in white,
-         with every icon and name white. Over Now Playing it simply has no
-         fill; over an album it is filled with the page itself, exactly what
-         the page draws where the oval sits, so it looks the same while the
-         songs scrolling under it stay hidden (FillBottomChrome in the
-         code-behind, which outranks the Transparent here). The tab showing
-         keeps its pill, in white, faint - the accent's would not read on the
-         sheet's colour, and white icons alone leave nothing to say which tab
-         is under the sheet. Pressed, the white dims, as on the sheet. No
-         frost tint over the colour (FrostedBorder.Tint), which would wash
-         it out from under the white. After
-         the resting and pressed colours above, so these win over both. -->
-    <Style Selector="Grid#TabBar.onArt Border#TabOval">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="(controls:FrostedBorder.Tint)" Value="{x:Null}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
+         showing): the oval takes the on-colour look (IconButtons.axaml), and
+         every icon and name in it is white. The tab showing keeps its pill,
+         in white, faint - the accent's would not read on the sheet's colour,
+         and white icons alone leave nothing to say which tab is under the
+         sheet. Pressed, the white dims, as on the sheet. After the resting
+         and pressed colours above, so these win over both. -->
     <Style Selector="Grid#TabBar.onArt Button.tab materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
@@ -302,14 +291,9 @@
     <Style Selector="Grid#TabBar.onArt Button.tab:pressed Path">
       <Setter Property="Fill" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
-    <!-- The mini player over an album's page, the same way: filled with the
-         page under it (FillBottomChrome), ringed and drawn in white, dimming
-         while pressed. Not over Now Playing, which it tucks away under. -->
-    <Style Selector="Grid#MiniPlayerHost.onArt Border#MiniPlayerOval">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="(controls:FrostedBorder.Tint)" Value="{x:Null}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
+    <!-- The mini player over an album's page, the same way: drawn in white,
+         dimming while pressed. Not over Now Playing, which it tucks away
+         under. -->
     <Style Selector="Grid#MiniPlayerHost.onArt TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>

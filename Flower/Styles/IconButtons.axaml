@@ -30,11 +30,20 @@
   <!-- The phone's ovals floating over a screen (FrostedBorder) are frosted
        glass instead: no fill, so what is under them shows through, blurred
        and washed whiter in the light theme, darker in the dark
-       (AppFrostTintBrush), inside the rim. Over a painted page (an album's) they are filled with
-       the page, which outranks this. -->
+       (AppFrostTintBrush), inside the rim. -->
   <Style Selector="Border.floating:frosted">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="(controls:FrostedBorder.Tint)" Value="{DynamicResource AppFrostTintBrush}" />
+  </Style>
+  <!-- Every oval over a cover's colour - Now Playing, an album's page, and
+       the header, mini player and tab bar over either - is in a host marked
+       .onArt: the colour shows through (still blurred where frosted, but not
+       washed out by the tint) inside a white rim. Its icons are white
+       (App.axaml). The one place this look is defined. -->
+  <Style Selector=":is(Control).onArt Border.floating">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="(controls:FrostedBorder.Tint)" Value="{x:Null}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
   </Style>
 
   <!-- A text box inside an oval - the phone's filter and Search boxes

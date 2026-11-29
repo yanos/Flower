@@ -66,25 +66,6 @@
     <Style Selector="layout|NowPlayingBodyPanel Button.playPause:pressed">
       <Setter Property="Background" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
-    <!-- The back and menu circles at the top: no fill, so the sheet's colour
-         shows through them, and ringed and drawn in white like everything
-         else here. The icon by child selectors rather than as any icon under
-         the bar: the menu's card is the menu button's logical child too, and
-         its entries keep their own colours. -->
-    <Style Selector="Grid#TopBar Border.floating">
-      <Setter Property="Background" Value="Transparent" />
-      <!-- The theme's frost would wash the sheet's colour out from under
-           the white ring (FrostedBorder; the menu's circle is one). -->
-      <Setter Property="(layout:FrostedBorder.Tint)" Value="{x:Null}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
-    <Style Selector="Grid#TopBar Border.floating > Button.pill > materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
-    <Style Selector="Grid#TopBar Border.floating > Button.pill:pressed > materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
-    </Style>
-
     <!-- Fluent's Slider reserves 15px above and below its 20px track (the
          SliderPre/PostContentMargin rows of its template), so a bare one is
          50px tall with a 20px rail floating in the middle - which reads as a
@@ -173,7 +154,9 @@
          screen has, with this sheet's own entries: the sheet is drawn over the
          screens, so without one here settings could not be reached while a
          song plays. -->
-    <Grid x:Name="TopBar" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="12,0,12,0">
+    <!-- .onArt: the back and menu circles take the on-colour look
+         (IconButtons.axaml), the sheet's colour showing through. -->
+    <Grid x:Name="TopBar" Classes="onArt" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="12,0,12,0">
       <Border Grid.Column="0" Classes="floating" Width="40">
         <Button Classes="pill"
                 Command="{Binding CloseSheetCommand}"

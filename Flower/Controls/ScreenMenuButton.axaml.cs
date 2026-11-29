@@ -36,12 +36,6 @@ public partial class ScreenMenuButton : UserControl
     /// </summary>
     public Func<IReadOnlyList<ScreenMenuSection>>? Sections { get; set; }
 
-    /// <summary>
-    /// The circle the button is drawn in - which ScreenSlot fills with the
-    /// page under it over an album (ScreenSlot.FillPills).
-    /// </summary>
-    public Border Pill => MenuPill;
-
     public ScreenMenuButton()
     {
         InitializeComponent();

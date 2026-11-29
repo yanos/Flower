@@ -133,10 +133,9 @@
     <Style Selector="Grid#AlbumPage Button.trackRow:not(.placeholder) :is(Button):pressed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
-    <Style Selector="Grid#AlbumPage StackPanel.albumActions Border.floating">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppOnArtBrush}" />
-    </Style>
+    <!-- The action circles take the on-colour look (.onArt on AlbumPage,
+         IconButtons.axaml); their glyphs, the download button's included,
+         are white here, dimming while pressed. -->
     <Style Selector="Grid#AlbumPage StackPanel.albumActions materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
@@ -154,7 +153,7 @@
        (The wide layout pins the art again, deliberately, but not the
        words - see the album Grid.) -->
   <Panel>
-    <Grid x:Name="AlbumPage" Classes="albumTracks" IsVisible="{Binding #Root.IsAlbumMode}" ColumnDefinitions="Auto,*">
+    <Grid x:Name="AlbumPage" Classes="albumTracks onArt" IsVisible="{Binding #Root.IsAlbumMode}" ColumnDefinitions="Auto,*">
       <!-- The rule between songs, faint white on the cover's colour rather
            than the theme's divider, which is a cream line in light mode. -->
       <Grid.Resources>
@@ -224,9 +223,8 @@
            layout; the wide one pins the cover itself instead.
            The blur is a small copy of the cover drawn large (ArtBackdrop
            .Soft), not a blur effect, which the phone would redraw on every
-           frame of a scroll. Low quality to match the buttons over it, whose
-           brush can only sample that way (PageDrawing in the code-behind) -
-           Soft is smoothed already, so the two cannot be told apart. -->
+           frame of a scroll. Low quality is enough: Soft is smoothed
+           already. -->
       <Border x:Name="Backdrop"
               Grid.Column="1"
               VerticalAlignment="Top"

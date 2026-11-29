@@ -326,5 +326,13 @@
         <Style Selector=":is(Button):pressed materialIcons|MaterialIcon">
             <Setter Property="Foreground" Value="{DynamicResource AppIconPressedBrush}"/>
         </Style>
+        <!-- An oval's icon over a cover's colour (.onArt, IconButtons.axaml):
+             white, dimming while pressed. After the ink above so it wins. -->
+        <Style Selector=":is(Control).onArt Border.floating > Button.pill > materialIcons|MaterialIcon, :is(Control).onArt Border.floating > Button.pill:pointerover > materialIcons|MaterialIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}"/>
+        </Style>
+        <Style Selector=":is(Control).onArt Border.floating > Button.pill:pressed > materialIcons|MaterialIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}"/>
+        </Style>
     </Application.Styles>
 </Application>
