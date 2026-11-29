@@ -67,7 +67,7 @@
                   Classes.dimmedTrack="{Binding IsUnavailable}"
                   Classes.playingTrack="{Binding IsCurrentlyPlaying}">
               <TextBlock Grid.Column="0"
-                         Text="{Binding Track.TrackNumber}"
+                         Text="{Binding TrackNumberText}"
                          IsVisible="{Binding #Root.ShowsNumbers}"
                          MinWidth="26"
                          FontSize="13"

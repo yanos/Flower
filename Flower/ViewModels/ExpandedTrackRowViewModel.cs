@@ -24,6 +24,9 @@ public sealed class ExpandedTrackRowViewModel : DownloadIndicatorViewModel, Albu
     // (DiscHeaders); null on every other row.
     public string? DiscHeader { get; init; }
 
+    // Blank for a song without a track number, rather than "0".
+    public string TrackNumberText => Track.TrackNumber > 0 ? Track.TrackNumber.ToString() : "";
+
     // "Artist — Album", under the title where a list holds songs from more
     // than one album (AlbumTrackList.ShowsArtist).
     public string ArtistAndAlbumText =>
