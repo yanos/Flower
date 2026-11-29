@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Threading.Channels;
 
 using Microsoft.AspNetCore.Hosting.Server;
 
@@ -816,18 +817,23 @@ public static class AdminEndpoints
         // rewrite does not belong behind the credential a player browses with.
         // TrustedPeer.IsAdmin is the right gate for it.
         //
-        // Addressed by the same id the cover-art read takes - an album id
-        // or a song id - and it writes into exactly the files that read would
+        // Addressed by the ids the cover-art read takes - album ids and song
+        // ids - and it writes into exactly the files that read would
         // have consulted (MediaEndpoints.CoverArtCandidates). That symmetry
         // is the whole point: art is addressed per album on the way out (see
         // LibraryDtoMapper's CoverArt field), so writing it into one track of an
         // album would leave the album still serving whichever other file the
         // read path happened to reach first, and look to the caller like the
         // change had been silently dropped.
-        authenticated.MapPut("/cover-art", async (HttpContext context, Library library, string? id, string? to) =>
+        //
+        // One request for every album and song a change covers, so the image
+        // travels once: ids lists them, album ids for albums picked whole and
+        // song ids for the rest. ?to=folder applies to the album ids alone,
+        // since a folder cover reaches every song beside it.
+        authenticated.MapPut("/cover-art", async (HttpContext context, Library library, string? ids, string? to) =>
         {
-            if (string.IsNullOrEmpty(id))
-                return Problems.BadRequest("An album or song id is required.");
+            if (CoverArtIds(ids) is not { } parsed)
+                return Problems.BadRequest("Name at least one album or song.");
 
             var contentType = context.Request.ContentType?.Split(';')[0].Trim();
 
@@ -846,20 +852,20 @@ public static class AdminEndpoints
 
             var mimeType = sniffed;
             if (contentType != null && !string.Equals(contentType, sniffed, StringComparison.OrdinalIgnoreCase))
-                logger.LogDebug("Cover art for {Id} arrived as {Declared} but is really {Actual}; using the latter.",
-                    id, contentType, sniffed);
+                logger.LogDebug("Cover art arrived as {Declared} but is really {Actual}; using the latter.",
+                    contentType, sniffed);
 
-            return WriteCoverArt(id, library, logger, jsonOptions, new LocalAlbumArt(bytes, mimeType), PlacementOf(to));
+            return await WriteCoverArtAsync(context, parsed, library, logger, jsonOptions, new LocalAlbumArt(bytes, mimeType), PlacementOf(to));
         });
 
         // Removing art is a write like any other, and it is deliberately not a
         // PUT with an empty body: "replace this with nothing" and "there is
         // nothing here to send" are too easy to confuse when a request is
         // truncated in flight.
-        authenticated.MapDelete("/cover-art", (Library library, string? id, string? to) =>
-            string.IsNullOrEmpty(id)
-                ? Problems.BadRequest("An album or song id is required.")
-                : WriteCoverArt(id, library, logger, jsonOptions, art: null, PlacementOf(to)));
+        authenticated.MapDelete("/cover-art", async (HttpContext context, Library library, string? ids, string? to) =>
+            CoverArtIds(ids) is not { } parsed
+                ? Problems.BadRequest("Name at least one album or song.")
+                : await WriteCoverArtAsync(context, parsed, library, logger, jsonOptions, art: null, PlacementOf(to)));
 
         // One paired device's rolling seven-day log, assembled from the
         // snapshots pushed at the end of its syncs (see SyncEndpoints'
@@ -928,36 +934,101 @@ public static class AdminEndpoints
     private static ArtworkPlacement PlacementOf(string? to) =>
         string.Equals(to, "folder", StringComparison.OrdinalIgnoreCase) ? ArtworkPlacement.Folder : ArtworkPlacement.Files;
 
-    private static IResult WriteCoverArt(
-        string id, Library library, ILogger logger, JsonSerializerOptions jsonOptions, LocalAlbumArt? art, ArtworkPlacement placement)
+    private static List<string>? CoverArtIds(string? ids) =>
+        (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() is { Count: > 0 } parsed
+            ? parsed
+            : null;
+
+    // Writes into every file the matching read would have consulted
+    // (MediaEndpoints.CoverArtCandidates), and answers application/x-ndjson:
+    // a CoverArtWriteDto line as each song is done, then one with Written.
+    // Streamed because a whole album is a whole-file rewrite of every song,
+    // and the device counts them under its spinner meanwhile.
+    private static async Task<IResult> WriteCoverArtAsync(
+        HttpContext context, List<string> ids, Library library, ILogger logger, JsonSerializerOptions jsonOptions,
+        LocalAlbumArt? art, ArtworkPlacement placement)
     {
-        var candidates = MediaEndpoints.CoverArtCandidates(id, library);
-        if (candidates.Count == 0)
-            return Problems.NotFound("No track on this server has that id.");
+        var albums = ids.Where(id => id.StartsWith("al-", StringComparison.Ordinal))
+            .SelectMany(id => MediaEndpoints.CoverArtCandidates(id, library))
+            .Distinct()
+            .ToList();
+        var inAlbums = albums.ToHashSet();
+        var songs = ids.Where(id => !id.StartsWith("al-", StringComparison.Ordinal))
+            .SelectMany(id => MediaEndpoints.CoverArtCandidates(id, library))
+            .Where(song => !inAlbums.Contains(song))
+            .Distinct()
+            .ToList();
+        var picked = albums.Concat(songs).ToHashSet();
+        if (picked.Count == 0)
+            return Problems.NotFound("No track on this server has those ids.");
+
+        var total = picked.Count;
+        var response = context.Response;
+        response.ContentType = "application/x-ndjson";
+        response.Headers.CacheControl = "no-cache";
+
+        // A device gone mid-write stops hearing about it; the files are still
+        // written and dated.
+        async Task LineAsync(CoverArtWriteDto line)
+        {
+            try
+            {
+                await response.Body.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(line, jsonOptions));
+                await response.Body.WriteAsync("\n"u8.ToArray());
+                await response.Body.FlushAsync();
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+            {
+                logger.LogDebug(ex, "The device stopped listening to a cover change's progress.");
+            }
+        }
+
+        // The writer runs off the request's thread and hands each song over;
+        // the request writes the lines, since a response is written async.
+        var progress = Channel.CreateUnbounded<int>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+        var writing = Task.Run(() =>
+        {
+            try
+            {
+                var done = 0;
+                void Done(Track song)
+                {
+                    if (picked.Contains(song))
+                        progress.Writer.TryWrite(Math.Min(++done, total));
+                }
+
+                return AlbumArtWriter.Apply(library, albums, art, placement, logger, Done)
+                    .Concat(AlbumArtWriter.Apply(library, songs, art, ArtworkPlacement.Files, logger, Done))
+                    .ToList();
+            }
+            finally
+            {
+                progress.Writer.Complete();
+            }
+        });
+
+        await LineAsync(new CoverArtWriteDto(0, total));
+        await foreach (var done in progress.Reader.ReadAllAsync())
+            await LineAsync(new CoverArtWriteDto(done, total));
+        var results = await writing;
 
         var now = DateTimeOffset.UtcNow;
-        var results = AlbumArtWriter.Apply(library, candidates, art, placement, logger);
-        var written = results.Count(r => r.Written);
         var repainted = results
             .Where(r => r.Written)
             .Select(r => (r.Track, now, (string?)null, ArtworkDimensions.OfFile(r.Track.Path!)))
             .ToList();
 
         // Dated, so every device holding its own copy of one of these files
-        // fetches the new picture into it (Track.ArtEditedAt). Until this,
-        // changing a cover here changed it for whoever streamed the album and
-        // for nobody who had downloaded it.
+        // fetches the new picture into it (Track.ArtEditedAt).
         library.ApplySyncedArt(repainted);
-
-        if (written == 0)
-            return Problems.Of(StatusCodes.Status500InternalServerError, ProblemCodes.ServerError,
-                "The artwork could not be written to any of those files.");
 
         // Songs, not files: with ArtworkPlacement.Folder one cover file is every
         // song's, and AlbumArtWriter.Apply has already logged that write.
-        logger.LogInformation("Album art for {Id} changed on {Written} of {Total} song(s).",
-            id, written, candidates.Count);
-        return Results.Json(new CoverArtWriteDto(written, candidates.Count), jsonOptions);
+        var written = results.Count(r => r.Written && picked.Contains(r.Track));
+        logger.LogInformation("Album art for {Ids} changed on {Written} of {Total} song(s).",
+            string.Join(',', ids), written, total);
+        await LineAsync(new CoverArtWriteDto(total, total, written));
+        return Results.Empty;
     }
 
     // Each refusal as the status that says what to do about it: 400 and 409

@@ -52,11 +52,13 @@ public class AdminJsonContractTests
     //
     // The artwork calls add two more of the query-string kind: the ids of the
     // songs a picture is for, and when it was changed. Like the image itself
-    // they are the request rather than a body describing one.
+    // they are the request rather than a body describing one. The cover
+    // calls' progress is a callback, never sent.
     private static bool IsSerialized(Type type) =>
         type != typeof(CancellationToken) && !type.IsPrimitive
         && type != typeof(string) && type != typeof(byte[])
-        && type != typeof(IReadOnlyList<string>) && type != typeof(DateTimeOffset);
+        && type != typeof(IReadOnlyList<string>) && type != typeof(DateTimeOffset)
+        && type != typeof(IProgress<int>);
 
     [Theory]
     [MemberData(nameof(WireTypes))]

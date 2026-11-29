@@ -193,26 +193,66 @@ public sealed class ServerAdminClient(
         SendAsync<AdminDeviceLogDto>(
             HttpMethod.Get, $"/api/admin/devices/{Uri.EscapeDataString(fingerprint)}/logs?limit={limit}", null, ct);
 
-    // Replaces the album art behind an id - the same id GET /api/flower/v1/cover-art
-    // reads at - by embedding the picture in the server's own files. The one
-    // call here that sends something other than JSON, and the reason SendAsync
-    // below takes a prepared payload: the signature covers a hash of the exact
-    // bytes on the wire, so image bytes have to travel as themselves rather than
-    // be re-encoded into a JSON string on the way.
-    public async Task<CoverArtWriteDto> SetCoverArtAsync(
-        string id, byte[] bytes, string mimeType, ArtworkPlacement placement = ArtworkPlacement.Files, CancellationToken ct = default)
-    {
-        var response = await SendAsync(
-            HttpMethod.Put, $"/api/admin/cover-art?id={Uri.EscapeDataString(id)}{PlacementQuery(placement)}", bytes, mimeType, ct);
-        return await ReadJsonAsync<CoverArtWriteDto>(response, "PUT", "/api/admin/cover-art", ct);
-    }
+    // Replaces the album art behind these ids - album ids and song ids, as
+    // GET /api/flower/v1/cover-art reads them - by embedding the picture in the
+    // server's own files. One request whatever the number of songs, so the
+    // image travels once, and as itself rather than inside JSON: the
+    // signature covers a hash of the exact bytes on the wire. progress hears
+    // how many songs are done as the server streams it.
+    public Task<CoverArtWriteDto> SetCoverArtAsync(
+        IReadOnlyList<string> ids, byte[] bytes, string mimeType, ArtworkPlacement placement = ArtworkPlacement.Files,
+        IProgress<int>? progress = null, CancellationToken ct = default) =>
+        ChangeCoverArtAsync(HttpMethod.Put, ids, bytes, mimeType, placement, progress, ct);
 
-    public async Task<CoverArtWriteDto> RemoveCoverArtAsync(
-        string id, ArtworkPlacement placement = ArtworkPlacement.Files, CancellationToken ct = default)
+    public Task<CoverArtWriteDto> RemoveCoverArtAsync(
+        IReadOnlyList<string> ids, ArtworkPlacement placement = ArtworkPlacement.Files,
+        IProgress<int>? progress = null, CancellationToken ct = default) =>
+        ChangeCoverArtAsync(HttpMethod.Delete, ids, [], null, placement, progress, ct);
+
+    // How long a cover change may go without a line before it is given up
+    // on: one song's whole-file rewrite on a slow disk, with room to spare.
+    private static readonly TimeSpan CoverArtLineTimeout = TimeSpan.FromMinutes(2);
+
+    private async Task<CoverArtWriteDto> ChangeCoverArtAsync(
+        HttpMethod method, IReadOnlyList<string> ids, byte[] bytes, string? mimeType, ArtworkPlacement placement,
+        IProgress<int>? progress, CancellationToken ct)
     {
-        var response = await SendAsync(
-            HttpMethod.Delete, $"/api/admin/cover-art?id={Uri.EscapeDataString(id)}{PlacementQuery(placement)}", [], null, ct);
-        return await ReadJsonAsync<CoverArtWriteDto>(response, "DELETE", "/api/admin/cover-art", ct);
+        const string path = "/api/admin/cover-art";
+        using var response = await SendAsync(
+            method, $"{path}?ids={Uri.EscapeDataString(string.Join(',', ids))}{PlacementQuery(placement)}",
+            bytes, mimeType, ct, HttpCompletionOption.ResponseHeadersRead);
+
+        var mediaType = response.Content.Headers.ContentType?.MediaType;
+        if (!string.Equals(mediaType, "application/x-ndjson", StringComparison.OrdinalIgnoreCase))
+            throw new ServerAdminException(response.StatusCode, NotTheApi(method.Method, path, response.StatusCode, mediaType ?? "no content type"));
+
+        using var reader = new System.IO.StreamReader(await response.Content.ReadAsStreamAsync(ct));
+        while (true)
+        {
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            idle.CancelAfter(CoverArtLineTimeout);
+            if (await reader.ReadLineAsync(idle.Token) is not { } line)
+                break;
+            if (line.Length == 0)
+                continue;
+
+            CoverArtWriteDto? dto;
+            try
+            {
+                dto = JsonSerializer.Deserialize(line, TypeInfo<CoverArtWriteDto>());
+            }
+            catch (JsonException ex)
+            {
+                throw new ServerAdminException(response.StatusCode, NotTheApi(method.Method, path, response.StatusCode, mediaType), ex);
+            }
+
+            if (dto?.Written is not null)
+                return dto;
+            if (dto != null)
+                progress?.Report(dto.Done);
+        }
+
+        throw new ServerAdminException(response.StatusCode, "The server stopped before saying whether the artwork was changed.");
     }
 
     // The picture the server shows as (ServerIcon). Read from the sync
@@ -300,7 +340,8 @@ public sealed class ServerAdminClient(
     // empty one: the admin gate only buffers and hashes a body when there is a
     // Content-Length to read.
     private async Task<HttpResponseMessage> SendAsync(
-        HttpMethod method, string pathAndQuery, byte[] payload, string? contentType, CancellationToken ct)
+        HttpMethod method, string pathAndQuery, byte[] payload, string? contentType, CancellationToken ct,
+        HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
     {
         var request = new HttpRequestMessage(method, new Uri(BaseAddress, pathAndQuery));
         if (contentType != null)
@@ -308,7 +349,7 @@ public sealed class ServerAdminClient(
 
         await authorize(request, payload);
 
-        var response = await http.SendAsync(request, ct);
+        var response = await http.SendAsync(request, completion, ct);
         if (!response.IsSuccessStatusCode)
         {
             var problem = await ReadProblemAsync(response, ct);

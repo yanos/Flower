@@ -65,9 +65,9 @@ public sealed class AlbumArtEditor(
     // the route writes into that song's file alone - the server then names
     // that song's cover by its own id (AlbumCover), so it is drawn with it
     // rather than with the album's. An album picked whole goes as its album
-    // id instead: one call rather than one per song, and the only way to have
-    // the server keep it in the album's folder.
-    public List<(string Id, ArtworkPlacement Placement)> ServerArtIds()
+    // id instead, the only way to have the server keep it in the album's
+    // folder. All of them go in one request, so the picture is sent once.
+    public List<string> ServerArtIds()
     {
         if (tracks.Count == 0 || LocalTargets().Count > 0 || PairedServerSourceName(tracks, settings) == null)
             return [];
@@ -79,13 +79,13 @@ public sealed class AlbumArtEditor(
         if (peerTrackResolver?.Resolve(tracks[0]) == null || peerCredentials == null)
             return [];
 
-        var ids = new List<(string Id, ArtworkPlacement Placement)>();
+        var ids = new List<string>();
         foreach (var album in tracks.GroupBy(CatalogIdentity.AlbumIdFor, StringComparer.Ordinal))
         {
             if (!string.IsNullOrEmpty(album.First().Album)
                 && library.Snapshot.AlbumTracks(album.Key).All(tracks.Contains))
             {
-                ids.Add((album.Key, settings.ArtworkPlacement));
+                ids.Add(album.Key);
                 continue;
             }
 
@@ -93,8 +93,7 @@ public sealed class AlbumArtEditor(
                 .Select(t => t.OriginTrackId)
                 .OfType<string>()
                 .Where(id => id.Length > 0)
-                .Distinct(StringComparer.Ordinal)
-                .Select(id => (id, ArtworkPlacement.Files)));
+                .Distinct(StringComparer.Ordinal));
         }
 
         return ids;
@@ -126,7 +125,7 @@ public sealed class AlbumArtEditor(
     public Task<string?> WriteAsync(byte[] bytes, string mimeType, IProgress<int>? progress = null) =>
         ApplyAsync(
             new LocalAlbumArt(bytes, mimeType),
-            (client, artId, placement) => client.SetCoverArtAsync(artId, bytes, mimeType, placement),
+            (client, ids, placement, progress) => client.SetCoverArtAsync(ids, bytes, mimeType, placement, progress),
             ArtworkDimensions.Of(bytes),
             "The artwork couldn't be written to",
             progress);
@@ -135,7 +134,7 @@ public sealed class AlbumArtEditor(
     public Task<string?> RemoveAsync(IProgress<int>? progress = null) =>
         ApplyAsync(
             art: null,
-            (client, artId, placement) => client.RemoveCoverArtAsync(artId, placement),
+            (client, ids, placement, progress) => client.RemoveCoverArtAsync(ids, placement, progress),
             ArtworkDimensions.None,
             "The artwork couldn't be removed from",
             progress);
@@ -150,7 +149,7 @@ public sealed class AlbumArtEditor(
     // said it had none.
     private async Task<string?> ApplyAsync(
         LocalAlbumArt? art,
-        Func<ServerAdminClient, string, ArtworkPlacement, Task<CoverArtWriteDto>> writeServer,
+        Func<ServerAdminClient, IReadOnlyList<string>, ArtworkPlacement, IProgress<int>?, Task<CoverArtWriteDto>> writeServer,
         ArtworkDimensions serverArtwork,
         string failureVerb,
         IProgress<int>? progress)
@@ -194,8 +193,11 @@ public sealed class AlbumArtEditor(
         }
         else
         {
-            var (written, error) = await ApplyServerArtAsync(artIds, writeServer, progress);
-            message = error ?? (written == 0 ? "The server didn't change any files." : null);
+            var (written, total, error) = await ApplyServerArtAsync(artIds, writeServer, progress);
+            message = error
+                ?? (written == 0 ? "The server didn't change any files."
+                    : written < total ? $"{failureVerb} {total - written} of {total} files on the server."
+                    : null);
             if (written > 0)
             {
                 foreach (var track in tracks)
@@ -213,43 +215,45 @@ public sealed class AlbumArtEditor(
         return message;
     }
 
-    // Runs one admin call per album (or song) the change covers, and reports how many
+    // One admin call for everything the change covers, reporting how many
     // files the server said it rewrote. A ServerAdminException carries the
     // server's own words ("This device is paired, but is not an administrator
-    // of that server.") which is exactly what to show. An album sent whole
-    // moves progress on by all its songs at once.
-    private async Task<(int Written, string? Error)> ApplyServerArtAsync(
-        IReadOnlyList<(string Id, ArtworkPlacement Placement)> artIds, Func<ServerAdminClient, string, ArtworkPlacement, Task<CoverArtWriteDto>> apply,
+    // of that server.") which is exactly what to show.
+    private async Task<(int Written, int Total, string? Error)> ApplyServerArtAsync(
+        List<string> artIds,
+        Func<ServerAdminClient, IReadOnlyList<string>, ArtworkPlacement, IProgress<int>?, Task<CoverArtWriteDto>> apply,
         IProgress<int>? progress)
     {
         var device = peerTrackResolver?.Resolve(tracks[0]);
         var credentials = peerCredentials;
         if (device == null || credentials == null)
-            return (0, "That server isn't reachable right now.");
+            return (0, 0, "That server isn't reachable right now.");
 
         // PeerHttpClient rather than a bare one, for the same reason the art
         // fetch uses it: this is the same peer on the same origin, under the
-        // same accepted-certificate rule. Generous timeout - the server is
-        // rewriting whole audio files, one per track on the album.
+        // same accepted-certificate rule. The timeout is for the answer to
+        // start; the server streams a line per song after that.
         using var http = PeerHttpClient.Create(TimeSpan.FromMinutes(2));
         var client = new ServerAdminClient(http, device.BaseUri, ServerAdminClient.SignWith(credentials), logger: logger);
 
-        var written = 0;
-        foreach (var (artId, placement) in artIds)
+        try
         {
-            try
-            {
-                written += (await apply(client, artId, placement)).Written;
-                progress?.Report(Math.Min(written, tracks.Count));
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Could not change the album art for {ArtId} on {Server}", artId, device.BaseUri);
-                return (written, ex is ServerAdminException ? ex.Message : "Could not reach that server.");
-            }
+            // Capped: the server's album can hold a song this device has not
+            // heard of yet, and the count under the spinner is FileCount's.
+            var capped = progress == null ? null : new CappedProgress(progress, tracks.Count);
+            var result = await apply(client, artIds, settings.ArtworkPlacement, capped);
+            return (result.Written ?? 0, result.Total, null);
         }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not change the album art for {ArtIds} on {Server}", string.Join(',', artIds), device.BaseUri);
+            return (0, 0, ex is ServerAdminException ? ex.Message : "Could not reach that server.");
+        }
+    }
 
-        return (written, null);
+    private sealed class CappedProgress(IProgress<int> inner, int max) : IProgress<int>
+    {
+        public void Report(int value) => inner.Report(Math.Min(value, max));
     }
 
     // The paired server's name, when every one of these tracks is a placeholder

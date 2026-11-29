@@ -305,6 +305,31 @@ public class LibraryUploadEndpointTests(FlowerServerFixture server) : IClassFixt
         Assert.NotNull(LocalAlbumArtReader.EmbeddedIn(Path.Combine(MusicFolder, "Art", "song.wav")));
     }
 
+    // A cover changed from Track Info: the picture sent once for every song,
+    // and a line streamed back as each is written, so the device can count.
+    [Fact]
+    public async Task A_cover_sent_once_for_several_songs_streams_a_line_per_song()
+    {
+        using var admin = await DeviceAsync(isAdmin: true);
+        var first = await UploadAsync(admin, "Cover/one.wav", Wav(12));
+        var second = await UploadAsync(admin, "Cover/two.wav", Wav(13));
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+        var (status, body) = await SendAsync(admin, "PUT", "/api/admin/cover-art",
+            [("ids", $"{first.TrackId},{second.TrackId}")], png, "image/png");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var lines = body.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonSerializer.Deserialize<CoverArtWriteDto>(line, Json)!)
+            .ToList();
+        Assert.Equal([0, 1, 2, 2], lines.Select(l => l.Done));
+        Assert.All(lines, l => Assert.Equal(2, l.Total));
+        Assert.Equal(2, lines[^1].Written);
+        Assert.All(lines.SkipLast(1), l => Assert.Null(l.Written));
+        Assert.Equal(png, LocalAlbumArtReader.EmbeddedIn(Path.Combine(MusicFolder, "Cover", "one.wav"))?.Bytes);
+        Assert.Equal(png, LocalAlbumArtReader.EmbeddedIn(Path.Combine(MusicFolder, "Cover", "two.wav"))?.Bytes);
+    }
+
     // The library's clean-up: a song removed with its file kept, and then the
     // file deleted for good - and nothing that was not removed first.
     [Fact]

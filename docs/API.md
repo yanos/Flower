@@ -779,8 +779,8 @@ out; `Paused` means the owner paused it.
 | GET | `/library/removed` | — | `[{path, removedAt, stillOnDisk}]` |
 | POST | `/library/removed/restore` | `{paths}` | `{restored}`, and starts a rescan |
 | POST | `/library/removed/delete` | `{paths}` | `{deleted, notDeleted}` |
-| PUT | `/cover-art?id=` | image bytes | `{written, total}` |
-| DELETE | `/cover-art?id=` | — | `{written, total}` |
+| PUT | `/cover-art?ids=a,b,c` | image bytes | `{done, total}` lines, then `{done, total, written}` |
+| DELETE | `/cover-art?ids=a,b,c` | — | The same |
 
 `songsScanned` of `songsToScan` is how far the scan in flight has got: song
 files read, of all it found. Both are left out while no scan runs and while one
@@ -795,18 +795,24 @@ file on disk and excluded from scans. `/removed/delete` is the only route that
 deletes such a file afterwards, and only paths already on the removed list are
 touched: no route here accepts an arbitrary path to delete.
 
-`/cover-art` writes into every file the matching read would have consulted, so
-what you can see at an id and what you replace at it cannot come apart. The
-image type is sniffed from the bytes; the `Content-Type` header is not trusted.
-`404` for an unknown id, `500` if no file could be written, and a partial
-success is a `200` with `written < total`.
+`/cover-art` takes album ids and song ids together, so one request carries
+the image for every song a change covers. It writes into every file the
+matching read would have consulted, so what you can see at an id and what you
+replace at it cannot come apart. The image type is sniffed from the bytes; the
+`Content-Type` header is not trusted. `404` when no id matches a song.
 
-`&to=folder` on either puts the cover in the album's folder instead, as
-`cover.<type>` in place of any `cover.*` or `folder.*` there, and takes the
-pictures out of the songs' files, which would otherwise win over it; a removal
-there takes out both. A folder that also holds another album's songs gets no
-cover file, and its songs get the picture in their files as without it.
-`total` then counts every song in the folder, since the cover is theirs too.
+The answer is `application/x-ndjson`, streamed: a `{done, total}` line before
+the first song and after each one, then a last line that adds `written`, how
+many songs took the change. A `written` below `total` is a partial success, and
+`0` means nothing could be written. An answer without a `written` line was
+cut off.
+
+`&to=folder` on either puts each album id's cover in the album's folder
+instead, as `cover.<type>` in place of any `cover.*` or `folder.*` there, and
+takes the pictures out of the songs' files, which would otherwise win over it;
+a removal there takes out both. A folder that also holds another album's songs gets no
+cover file, and its songs get the picture in their files as without it. Song
+ids always get it in their files.
 
 ### Mirroring — an admin device's files, sent to the server
 

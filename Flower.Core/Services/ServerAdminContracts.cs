@@ -269,7 +269,8 @@ public sealed record AdminDeviceLogDto(
 // cursor other than "everything".
 public sealed record AdminLogSliceDto(long LastSequence, List<AdminLogEntryDto> Entries);
 
-// How many of the files behind an art id the server managed to rewrite, out of
-// how many it found. Written can be smaller than Total without the call having
-// failed - see AdminEndpoints.WriteCoverArt on why a partial success is a 200.
-public sealed record CoverArtWriteDto(int Written, int Total);
+// One line of a cover change's answer, which streams a line per song as the
+// server writes it (AdminEndpoints.WriteCoverArtAsync): Done of Total so far,
+// and on the last line Written, how many took. Written can be smaller than
+// Total without the call having failed.
+public sealed record CoverArtWriteDto(int Done, int Total, int? Written = null);
