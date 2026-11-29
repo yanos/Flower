@@ -420,6 +420,15 @@
         <!-- Clear of the scroll bar and room under the last row, as General. -->
         <ScrollViewer>
           <StackPanel Margin="0,0,20,24">
+            <!-- The one server this device pairs with, above the folders it
+                 decides about: pairing is what disables them. Built in
+                 code-behind (ServerPickerView takes MainViewModel), which is
+                 why it is a host - see RefreshServerPicker. -->
+            <StackPanel x:Name="ServerSection" Margin="0,12,0,8" IsVisible="False">
+              <TextBlock Text="Server" FontWeight="SemiBold"/>
+              <ContentControl x:Name="ServerPickerHost"/>
+            </StackPanel>
+
             <!-- The folder rows are disabled on a paired device
                  (CanManageLibrary) each on its own rather than the grid as a
                  whole, because the two Music.app imports above them stay live
@@ -670,17 +679,11 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem Header="{Binding DevicesTabHeader}" x:Name="DevicesTab">
+      <!-- Server-only: the devices allowed to use it. A device's own
+           settings pick their server on the Library tab instead. -->
+      <TabItem Header="Devices" x:Name="DevicesTab" IsVisible="{Binding Capabilities.TrustedDevices}">
         <Panel Margin="0,12,0,0">
-
-          <!-- A Client picks which one Server it bulk-syncs with; there is no
-               trusted-device list to show it, because a Client approves nobody.
-               Built in code-behind (ServerPickerView takes MainViewModel), which is
-               also why it is a host rather than a declared element. Exactly one of
-               these two is visible at a time - see RefreshDevicesTab. -->
-          <ContentControl x:Name="ServerPickerHost"/>
-
-          <Grid x:Name="TrustedDevicesSection" RowDefinitions="Auto,Auto,*">
+          <Grid RowDefinitions="Auto,Auto,*">
             <StackPanel Grid.Row="0" Spacing="0">
               <TextBlock Text="Devices that can use this server."
                          TextWrapping="Wrap" Opacity="0.75" FontSize="12" Margin="0,0,0,12"/>

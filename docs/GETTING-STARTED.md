@@ -55,7 +55,7 @@ If the link doesn't open the app, paste it here:
 
 | Device | Where |
 |---|---|
-| Computer | **Settings → Servers → Pairing code or link** → **Pair** |
+| Computer | **Settings → Library → Pairing code or link** → **Pair** |
 | Phone | **Settings → Add Server** → **Add** |
 
 **In a browser:** open the owner's HTTPS invite. The browser pairs automatically. Bookmark the server address; another browser or a cleared browser profile will need a new invite.

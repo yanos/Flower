@@ -33,7 +33,7 @@ Docker VM's bridged ports directly to the internet.
 On a Linux Docker host, install Tailscale on the host; no additional Compose
 file is needed. If the app was paired before Tailscale was installed, let it
 connect at home once to learn the new address, or add the Tailscale address
-manually in **Settings → Servers** (phone: **Add Server**).
+manually in **Settings → Library** (phone: **Add Server**).
 
 To invite a friend, use [Tailscale machine sharing](https://tailscale.com/kb/1084/sharing)
 as well as a Flower pairing invite. They still need Tailscale installed.

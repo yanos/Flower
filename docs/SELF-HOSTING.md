@@ -74,7 +74,7 @@ Choose a way to pair:
 
 | Where | What to open |
 |---|---|
-| **Flower app** | Open the `flower://pair` link, or paste it into **Settings → Servers → Pairing code or link** on desktop. |
+| **Flower app** | Open the `flower://pair` link, or paste it into **Settings → Library → Pairing code or link** on desktop. |
 | **Browser on the server** | The printed `http://localhost:4533` setup link. |
 | **Browser on another computer** | The printed HTTPS setup link, for example `https://192.168.1.40:4534/#pair=…&page=settings`. |
 

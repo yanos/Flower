@@ -84,7 +84,7 @@ public partial class SettingsPanel : UserControl
         DataContext = viewModel;
 
         viewModel.DeviceListChanged += OnDeviceListChanged;
-        RefreshDevicesTab();
+        RefreshServerPicker();
 
         // Back to the tab this screen was left on. Before anything else that
         // reacts to the selection, so the log poller and the rest see the tab
@@ -142,7 +142,7 @@ public partial class SettingsPanel : UserControl
             _ = _viewModel.LoadAsync();
     }
 
-    private void OnDeviceListChanged(object? sender, EventArgs e) => RefreshDevicesTab();
+    private void OnDeviceListChanged(object? sender, EventArgs e) => RefreshServerPicker();
 
     // Fires once during XAML load, before Initialize, with no ViewModel to tell
     // - hence the null checks rather than an assumption that this only runs
@@ -179,19 +179,14 @@ public partial class SettingsPanel : UserControl
         _viewModel?.AiFeatures.SetActive(ReferenceEquals(Tabs.SelectedItem, AiFeaturesTab));
     }
 
-    // Which half of the Devices tab this backend gets: a device configuring
-    // itself picks the one server it syncs with, and a server being configured
-    // shows the roster of devices allowed to sync with it. Never both, and -
-    // unlike when either end could be either thing - never a choice that can
-    // change while the panel is open.
-    private void RefreshDevicesTab()
+    // Only a device configuring itself picks a server; a server being
+    // configured lists its devices on their own tab instead.
+    private void RefreshServerPicker()
     {
         var showsPicker = _mainViewModel != null && _viewModel.Capabilities.PairedServerPicker;
 
-        ServerPickerHost.IsVisible = showsPicker;
+        ServerSection.IsVisible = showsPicker;
         ServerPickerHost.Content = showsPicker ? new ServerPickerView(_mainViewModel!) : null;
-
-        TrustedDevicesSection.IsVisible = _viewModel.Capabilities.TrustedDevices;
     }
 
     private async void AddFolderButton_Click(object? sender, RoutedEventArgs e)
