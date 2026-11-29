@@ -18,6 +18,15 @@ approval: show the diff, wait for a go-ahead. Fixes made to get CI **green**
 without asking, in the usual commit-message style, and list them in the final
 report. Invoking the skill also authorizes the tag pushes and moves below.
 
+**Which releases are audited.** The full audit (steps 2 and 3) runs once per
+version: on its first beta (`vX.Y.Z-beta.1`), or on the stable `vX.Y.Z` when
+no beta of it was tagged. Every other release (a later beta, or a stable
+release after its betas) skips it, so a build reaches devices quickly: steps 2
+and 3 shrink to one check, no P0 open in `docs/USER-FLOW-REVIEW.md`.
+Everything that proves the build itself still runs: CI green on master and on
+the tag (4, 6), the notes and the yes before tagging (5), the published files
+and the Mac install (7), the lambda deploy (8) and the close-out (9).
+
 ## 1. Baseline
 
 - On `master`, working tree clean, level with `origin/master`. A dirty tree
