@@ -488,10 +488,14 @@
                 <TextBlock Grid.Row="5" Grid.Column="1" x:Name="BitDepthValue" Text="{Binding BitDepthValue}" Classes="figure" />
                 <TextBlock Grid.Row="6" Classes="figureLabel" Text="Encoding" />
                 <TextBlock Grid.Row="6" Grid.Column="1" x:Name="EncodingValue" Text="{Binding EncodingValue}" Classes="figure" />
-                <!-- "Source" and the server's name for a song that lives on
-                     the paired server, which has no file here to name. -->
+                <!-- "Source", the server's name and the path there for a song
+                     that lives on the paired server, which has no file here
+                     to name. -->
                 <TextBlock Grid.Row="7" x:Name="FileLabel" Classes="figureLabel" Text="{Binding SourceLabel}" />
-                <TextBlock Grid.Row="7" Grid.Column="1" x:Name="PathValue" Text="{Binding SourceValue}" Classes="figure" FontSize="11" />
+                <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2">
+                  <TextBlock x:Name="PathValue" Text="{Binding SourceValue}" Classes="figure" FontSize="11" />
+                  <TextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" IsVisible="{Binding IsFromServer}" Classes="figure" FontSize="11" />
+                </StackPanel>
                 <TextBlock Grid.Row="8" Classes="figureLabel" Text="Date Added" />
                 <TextBlock Grid.Row="8" Grid.Column="1" x:Name="DateAddedValue" Text="{Binding DateAddedValue}" Classes="figure" />
               </Grid>

@@ -666,17 +666,26 @@
               </StackPanel>
             </Grid>
 
-            <!-- "File" and its path for a song on this device; "Source" and the
-                 paired server's name - the same Server glyph and alias the
-                 sidebar row uses - for one that only exists there. -->
+            <!-- "File", its path and a button to show it, for a song on this
+                 device; "Source", the paired server's name - the same Server
+                 glyph and alias the sidebar row uses - and the path there, for
+                 one that only exists there. -->
             <Border Classes="techRow">
               <Grid ColumnDefinitions="120,*" ColumnSpacing="12">
                 <TextBlock x:Name="FileLabel" Text="{Binding SourceLabel}" Classes="lbl" VerticalAlignment="Top"/>
-                <SelectableTextBlock Grid.Column="1" x:Name="PathValue" Text="{Binding PathValue}" IsVisible="{Binding !IsFromServer}" FontSize="13" TextWrapping="Wrap"/>
-                <StackPanel Grid.Column="1" x:Name="ServerSourcePanel"
-                            Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFromServer}">
-                  <materialIcons:MaterialIcon Kind="ServerOutline" Width="14" Height="14" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="ServerSourceName" Text="{Binding ServerSourceName}" FontSize="14" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Spacing="8" IsVisible="{Binding !IsFromServer}">
+                  <SelectableTextBlock x:Name="PathValue" Text="{Binding PathValue}" FontSize="13" TextWrapping="Wrap"/>
+                  <Button x:Name="RevealFileButton" Classes="standard small secondary"
+                          Content="{Binding RevealFileLabel}"
+                          IsVisible="{Binding CanRevealFile}"
+                          Click="RevealFileButton_Click"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding IsFromServer}">
+                  <StackPanel x:Name="ServerSourcePanel" Orientation="Horizontal" Spacing="6">
+                    <materialIcons:MaterialIcon Kind="ServerOutline" Width="14" Height="14" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ServerSourceName" Text="{Binding ServerSourceName}" FontSize="14" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <SelectableTextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" FontSize="13" TextWrapping="Wrap"/>
                 </StackPanel>
               </Grid>
             </Border>

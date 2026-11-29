@@ -250,6 +250,11 @@ public partial class TrackInfoWindow : Window
         Close();
     }
 
+    private void RevealFileButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _info.RevealFile();
+    }
+
     // ── Artwork tab ────────────────────────────────────────────────────────
     //
     // Like every other field in this window, a new cover waits for Save:

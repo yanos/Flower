@@ -37,6 +37,12 @@ public static class PlatformShell
         return false;
     }
 
+    // What Reveal is called here, after the file manager it opens.
+    public static string RevealLabel =>
+        OperatingSystem.IsMacOS() ? "Show in Finder"
+        : OperatingSystem.IsWindows() ? "Show in Explorer"
+        : "Show in File Manager";
+
     // Opens a folder itself, rather than selecting it within its parent.
     public static bool OpenFolder(string path)
     {

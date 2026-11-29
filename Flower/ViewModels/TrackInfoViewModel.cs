@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 
 using Avalonia;
@@ -397,6 +398,23 @@ public sealed class TrackInfoViewModel : ViewModelBase
     public string SourceLabel => IsFromServer ? "Source" : "File";
     public string PathValue => Summary(t => t.Path ?? "—");
     public string SourceValue => ServerSourceName ?? PathValue;
+
+    // Where a server's song sits below the server's library folder: only that
+    // part of its path travels (TrackDto.RelativePath).
+    public string ServerPathValue => Summary(t => t.OriginRelativePath ?? "—");
+
+    // Show in Finder, Explorer or the file manager, for one song whose file
+    // is on this device; a selection's paths are not one place to show.
+    public bool CanRevealFile =>
+        PlatformShell.IsAvailable && !IsFromServer && Tracks is [{ Path: { } path }] && File.Exists(path);
+
+    public string RevealFileLabel => PlatformShell.RevealLabel;
+
+    public void RevealFile()
+    {
+        if (CanRevealFile)
+            PlatformShell.Reveal(Tracks[0].Path);
+    }
 
     // ── Saving ─────────────────────────────────────────────────────────────
 

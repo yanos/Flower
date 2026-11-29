@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,9 +23,10 @@ public class TrackInfoViewModelTests : PinnedDataDirectory
     private static Track Song(string title, string album = "Doolittle", string? artist = "Pixies") =>
         new() { Title = title, Album = album, Artists = artist, Duration = TimeSpan.FromMinutes(3) };
 
-    private static TrackInfoViewModel Open(Library library, IReadOnlyList<Track> tracks, Func<Track, bool>? mayEdit = null)
+    private static TrackInfoViewModel Open(
+        Library library, IReadOnlyList<Track> tracks, Func<Track, bool>? mayEdit = null, string? serverName = null)
     {
-        var info = new TrackInfoViewModel(library, mayEdit ?? (_ => true), _ => null, NullLogger.Instance);
+        var info = new TrackInfoViewModel(library, mayEdit ?? (_ => true), _ => serverName, NullLogger.Instance);
         info.Load(tracks);
         return info;
     }
@@ -246,5 +248,39 @@ public class TrackInfoViewModelTests : PinnedDataDirectory
         info.Save();
 
         Assert.Equal(Flower.Services.TrackTagFieldSet.Title, song.TagFieldsToSend);
+    }
+
+    // A server's song has no file here: what it shows is where the server
+    // keeps it, and nothing to reveal.
+    [Fact]
+    public void A_server_song_shows_its_path_there_and_offers_no_reveal()
+    {
+        var song = Song("Debaser");
+        song.OriginRelativePath = "Pixies/Doolittle/01 Debaser.flac";
+        var info = Open(new Library([song]), [song], serverName: "lambda");
+
+        Assert.Equal("Pixies/Doolittle/01 Debaser.flac", info.ServerPathValue);
+        Assert.False(info.CanRevealFile);
+    }
+
+    // Reveal is for one file that is on this device; a missing file or a
+    // selection of several has no one place to show.
+    [Fact]
+    public void Only_one_song_with_a_file_here_offers_a_reveal()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var debaser = Song("Debaser");
+        debaser.Path = Path.Combine(folder, "01 Debaser.flac");
+        File.WriteAllBytes(debaser.Path, []);
+        var tame = Song("Tame");
+        tame.Path = Path.Combine(folder, "02 Tame.flac");
+        File.WriteAllBytes(tame.Path, []);
+        var missing = Song("Wave of Mutilation");
+        missing.Path = Path.Combine(folder, "03 Wave of Mutilation.flac");
+        var library = new Library([debaser, tame, missing]);
+
+        Assert.True(Open(library, [debaser]).CanRevealFile);
+        Assert.False(Open(library, [missing]).CanRevealFile);
+        Assert.False(Open(library, [debaser, tame]).CanRevealFile);
     }
 }
