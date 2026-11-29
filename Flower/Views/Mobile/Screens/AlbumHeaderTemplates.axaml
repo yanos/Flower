@@ -44,9 +44,8 @@
 
   <!-- Under the name and artist, a row of the album's own actions: play,
        shuffle, add to playlist (a pencil instead, on a playlist's screen),
-       download - each a round button of its own,
-       the same circle play always was, rather than the last three grouped in
-       a pill beside it. The download is the same button download-all always
+       download - each a round button of its own in the same thin ring, Play
+       included. The download is the same button download-all always
        was - the screen-wide indicator and command, so it spins while the
        batch runs and leaves once there is nothing left to fetch - and the
        other three act on the same rows it does. Play comes first: it is what
@@ -111,13 +110,12 @@
            also in the screen's header menu. -->
       <StackPanel Classes="albumActions" Orientation="Horizontal" Spacing="10" Margin="0,12,0,0"
                   IsVisible="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).ShowAlbumButtons, FallbackValue=True}">
-        <!-- Play filled in the accent (Button.play), the rest in the floating
-             oval: Play is the one of these that starts the music. -->
-        <Button Classes="play" Width="48" Height="48" CornerRadius="24" Padding="0"
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).PlayAlbumCommand}">
-          <materialIcons:MaterialIcon Kind="Play" Width="24" Height="24" />
-        </Button>
+        <Border Classes="floating" Width="48" Height="48" CornerRadius="24">
+          <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).PlayAlbumCommand}">
+            <materialIcons:MaterialIcon Kind="Play" Width="24" Height="24" />
+          </Button>
+        </Border>
         <Border Classes="floating" Width="48" Height="48" CornerRadius="24">
           <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).ShuffleAlbumCommand}">

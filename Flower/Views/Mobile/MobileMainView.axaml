@@ -319,9 +319,8 @@
     <Style Selector="Grid#MiniPlayerHost.onArt Button.pill:pressed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
-    <!-- Play, on the cover's colour, is white like every other control
-         here: a white ring and glyph (PlayPauseButton), the page's colour
-         showing through, dimming as the other whites do while pressed. -->
+    <!-- Play/Pause, on the cover's colour, is white like Next beside it,
+         dimming as the other whites do while pressed. -->
     <Style Selector="Grid#MiniPlayerHost.onArt Button.playPause, Grid#MiniPlayerHost.onArt Button.playPause:pointerover">
       <Setter Property="Background" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
@@ -694,13 +693,14 @@
             </StackPanel>
           </Grid>
         </Button>
-        <!-- The round Play/Pause Now Playing has too: a ring round the
-             glyph in the bar's ink, as Next is (Button.playPause). -->
+        <!-- Play/Pause as a bare glyph, no ring, the size and ink of Next
+             beside it (Button.playPause). -->
         <controls:PlayPauseButton Grid.Column="1"
                                   Command="{Binding ToggleMiniPlayerCommand}"
                                   IsPlaying="{Binding PlaylistControl.IsPlaying}"
                                   Width="44" Height="44"
-                                  GlyphSize="24"
+                                  GlyphSize="28"
+                                  RingThickness="0"
                                   VerticalAlignment="Center" />
         <Button Grid.Column="2"
                 Classes="pill"

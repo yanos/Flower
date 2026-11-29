@@ -34,7 +34,8 @@ public sealed class PlayPauseButton : Button
         AvaloniaProperty.Register<PlayPauseButton, double>(nameof(GlyphSize), 24);
 
     /// <summary>
-    /// How thick the ring round the glyph is, in pixels.
+    /// How thick the ring round the glyph is, in pixels; 0 for the glyph
+    /// alone (the mini player's).
     /// </summary>
     public static readonly StyledProperty<double> RingThicknessProperty =
         AvaloniaProperty.Register<PlayPauseButton, double>(nameof(RingThickness), 2);
@@ -99,7 +100,7 @@ public sealed class PlayPauseButton : Button
             return;
 
         var radius = Math.Min(Bounds.Width, Bounds.Height) / 2;
-        var inner = radius - RingThickness;
+        var inner = radius - Math.Max(RingThickness, 0);
         if (inner <= 0)
             return;
 
@@ -114,8 +115,11 @@ public sealed class PlayPauseButton : Button
             // ring, and the glyph inside that hole is solid again.
             ctx.SetFillRule(FillRule.EvenOdd);
 
-            AddCircle(ctx, centre, radius);
-            AddCircle(ctx, centre, inner);
+            if (RingThickness > 0)
+            {
+                AddCircle(ctx, centre, radius);
+                AddCircle(ctx, centre, inner);
+            }
 
             foreach (var figure in IsPlaying ? PauseGlyph : PlayGlyph)
             {
