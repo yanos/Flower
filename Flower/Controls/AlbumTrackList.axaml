@@ -62,10 +62,19 @@
                  list marks it (TrackRowControl's own .playing style). The
                  download button trails the title, as there: the title's star
                  column keeps every icon at the same x, and a row with nothing
-                 to fetch gives the title that room back. -->
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="8,14,4,14"
+                 to fetch gives the title that room back. The time column is
+                 as wide as the album's longest time, so "3:31" and "14:52"
+                 leave the download icon at the same x. -->
+            <Grid Margin="8,14,4,14"
                   Classes.dimmedTrack="{Binding IsUnavailable}"
                   Classes.playingTrack="{Binding IsCurrentlyPlaying}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="TrackTime"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
               <TextBlock Grid.Column="0"
                          Text="{Binding TrackNumberText}"
                          IsVisible="{Binding #Root.ShowsNumbers}"
@@ -97,6 +106,7 @@
               <TextBlock Grid.Column="3" Text="{Binding Track.Duration, Converter={StaticResource DurationConverter}}"
                          Classes="trackTime"
                          FontSize="14" Margin="8,0,0,0"
+                         HorizontalAlignment="Right"
                          VerticalAlignment="Center"/>
               <!-- The song menu, for anyone who does not know to right-click -
                    the phone's rows end in the same "..." (TrackRowTemplate). -->
@@ -170,5 +180,6 @@
   </UserControl.Styles>
 
   <ItemsControl ItemsSource="{Binding TrackRows}"
+                Grid.IsSharedSizeScope="True"
                 ItemTemplate="{StaticResource TrackRowTemplate}"/>
 </UserControl>
