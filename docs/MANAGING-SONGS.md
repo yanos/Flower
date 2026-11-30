@@ -97,7 +97,7 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 | Listener's device | Your own files only |
 
 - Artwork is stored in songs by default. Turn on **Save covers in the album's folder** to save a separate image instead.
-- **Find online** looks for artwork. You can adjust search words without changing song information.
+- **Find online** looks for artwork. You can adjust search words without changing song information. Step through the covers with the arrows, a swipe or the `←` `→` keys; `Enter` takes one.
 - **Paste** takes a copied image, a copied image file, or the path or web link of one.
 - On desktop, you can drop an image onto the cover at the top of Track Info or onto the **Artwork** tab.
 - A new or removed cover is written when you save, like the other fields. Closing Track Info without saving leaves the files unchanged.

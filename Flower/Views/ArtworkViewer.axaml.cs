@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using Flower.Services;
 
@@ -26,10 +27,11 @@ namespace Flower.Views;
 public partial class ArtworkViewer : UserControl
 {
     private OverlayLayer? _layer;
+    private TopLevel? _keySource;
     private Bitmap? _picture;
 
-    // Use This Cover, and the cover either side of this one - only offered
-    // with OffersChoice.
+    // Use This Cover, and the cover either side of this one, the last being
+    // beside the first - only offered with OffersChoice.
     public event EventHandler? Accepted;
     public event EventHandler? PreviousRequested;
     public event EventHandler? NextRequested;
@@ -39,7 +41,6 @@ public partial class ArtworkViewer : UserControl
     // to be a swipe to the next cover rather than a tap or a wobble.
     private const double SwipeDistance = 50;
 
-    private int _index;
     private int _count;
     private bool _busy;
     private Point? _swipeStart;
@@ -51,7 +52,6 @@ public partial class ArtworkViewer : UserControl
         // Handled ones too: a swipe that starts on a button is still a swipe.
         AddHandler(PointerPressedEvent, Viewer_PointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, Viewer_PointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-        KeyDown += Viewer_KeyDown;
     }
 
     // A picture for the full screen: its own size, or 2048 wide where it is
@@ -97,25 +97,18 @@ public partial class ArtworkViewer : UserControl
         set => Choices.IsVisible = value;
     }
 
-    // Which of how many covers is showing. The arrows only when there is more
-    // than one, each greyed at its end - Use This Cover takes the row on its
-    // own otherwise.
-    public void SetPosition(int index, int count)
+    // How many covers there are to step through. The arrows only when there
+    // is more than one - Use This Cover takes the row on its own otherwise.
+    public void SetCount(int count)
     {
-        _index = index;
         _count = count;
         PreviousButton.IsVisible = NextButton.IsVisible = count > 1;
         UpdateArrows();
     }
 
-    private bool CanGoBack => !_busy && _index > 0;
-    private bool CanGoForward => !_busy && _index < _count - 1;
+    private bool CanStep => !_busy && _count > 1;
 
-    private void UpdateArrows()
-    {
-        PreviousButton.IsEnabled = CanGoBack;
-        NextButton.IsEnabled = CanGoForward;
-    }
+    private void UpdateArrows() => PreviousButton.IsEnabled = NextButton.IsEnabled = CanStep;
 
     // The picture, which this now owns and disposes when it is replaced or
     // the viewer closes - always a decode of its own, never a bitmap the
@@ -167,14 +160,17 @@ public partial class ArtworkViewer : UserControl
         layer.PropertyChanged += Layer_PropertyChanged;
         layer.Children.Add(this);
 
-        if (TopLevel.GetTopLevel(anchor)?.InsetsManager?.SafeAreaPadding is { } safeArea)
+        // A desktop's arrows step, Return takes the cover and Escape closes, as
+        // a phone's hardware keyboard does too. Heard from the window, since
+        // the focus leaves the viewer with any of its buttons that is disabled.
+        _keySource = TopLevel.GetTopLevel(anchor);
+        _keySource?.AddHandler(KeyDownEvent, Viewer_KeyDown, RoutingStrategies.Tunnel);
+        if (_keySource?.InsetsManager?.SafeAreaPadding is { } safeArea)
             Frame.Margin = safeArea;
 
         Dispatcher.UIThread.Post(() =>
         {
             Opacity = 1;
-            // For the keys: a desktop's arrows step, Return takes the cover
-            // and Escape closes, as a phone's hardware keyboard does too.
             Focus();
         });
     }
@@ -186,6 +182,8 @@ public partial class ArtworkViewer : UserControl
 
         _layer = null;
         layer.PropertyChanged -= Layer_PropertyChanged;
+        _keySource?.RemoveHandler(KeyDownEvent, Viewer_KeyDown);
+        _keySource = null;
         layer.Children.Remove(this);
         ReplacePicture(null);
         Opacity = 0;
@@ -233,18 +231,21 @@ public partial class ArtworkViewer : UserControl
 
     private void GoBack()
     {
-        if (CanGoBack)
+        if (CanStep)
             PreviousRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void GoForward()
     {
-        if (CanGoForward)
+        if (CanStep)
             NextRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void Viewer_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.KeyModifiers != KeyModifiers.None)
+            return;
+
         switch (e.Key)
         {
             case Key.Escape:
@@ -256,7 +257,9 @@ public partial class ArtworkViewer : UserControl
             case Key.Right when OffersChoice:
                 GoForward();
                 break;
-            case Key.Enter when OffersChoice && UseButton.IsEnabled:
+            // A button reached with Tab takes its own Return.
+            case Key.Enter when OffersChoice && UseButton.IsEnabled
+                                && !(e.Source is Button button && this.IsVisualAncestorOf(button)):
                 Accepted?.Invoke(this, EventArgs.Empty);
                 break;
             default:

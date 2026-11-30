@@ -52,7 +52,7 @@ internal static class OnlineCoverPicker
         Func<string> busyText,
         CancellationToken ct)
     {
-        viewer.SetPosition(0, 1);
+        viewer.SetCount(1);
         viewer.ShowStatus("Downloading…", busy: true);
 
         IReadOnlyList<OnlineCoverArt.Download> downloads;
@@ -72,6 +72,7 @@ internal static class OnlineCoverPicker
             return "The covers found online couldn't be downloaded. Try again in a moment.";
         }
 
+        viewer.SetCount(downloads.Count);
         var index = 0;
         var shown = 0;
         byte[]? picked = null;
@@ -81,7 +82,6 @@ internal static class OnlineCoverPicker
             var showing = ++shown;
             var (candidate, bytes) = downloads[index];
             picked = null;
-            viewer.SetPosition(index, downloads.Count);
             viewer.ShowStatus("Loading…", busy: true);
 
             var decoded = await Task.Run(() => ArtworkViewer.DecodeForScreen(bytes));
@@ -106,12 +106,12 @@ internal static class OnlineCoverPicker
 
         viewer.PreviousRequested += async (_, _) =>
         {
-            index--;
+            index = (index + downloads.Count - 1) % downloads.Count;
             await ShowCandidateAsync();
         };
         viewer.NextRequested += async (_, _) =>
         {
-            index++;
+            index = (index + 1) % downloads.Count;
             await ShowCandidateAsync();
         };
         viewer.Accepted += async (_, _) =>
