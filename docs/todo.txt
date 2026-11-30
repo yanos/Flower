@@ -1,4 +1,3 @@
-localisation
 visualizers
 themes
 Explain how to pair to a server or add music in the server web page
@@ -7,4 +6,3 @@ replacing files
 extract ios gesture emulation to a nuget
 choose jpg for playlist icon, or emoji
 fine tune cover art edge, crop and rotation
-
