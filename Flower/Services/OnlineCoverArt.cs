@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -30,13 +29,6 @@ namespace Flower.Services;
 //     cover. That is where the albums the stores lack were found: asked for
 //     forty albums from a real library, iTunes alone came back empty for
 //     eleven, and MusicBrainz had a cover for most of those.
-//   - Bandcamp, which is where an independent label keeps its catalogue -
-//     often its whole website, and otherwise the store it links to - and
-//     where a self-released record is sold when it is sold anywhere. Its
-//     search is the one the site's own search box uses, and finds an album
-//     whether it sits on the label's page or the artist's. A label's own
-//     website is not searched: there is no knowing where it is from the
-//     Publisher tag, nor where on it an album's cover would be.
 //   - Deezer, whose catalogue comes from the labels and distributors much as
 //     Apple's does but is not the same one: it had "Oil & Blood", whose
 //     MusicBrainz entry has no picture, and Mellon Collie's own covers, which
@@ -74,12 +66,12 @@ public sealed partial class OnlineCoverArt(ILogger logger)
     private const int MaxCandidates = 5;
 
     // Year is the release's, when the source says (iTunes and MusicBrainz do,
-    // Bandcamp's search does not).
+    // Deezer's search does not).
     public sealed record Candidate(string Album, string Artist, string ArtworkUrl, int? Year = null);
 
     // Searched as an album when there is an album name, and otherwise as the
     // song - whose result still carries its album's art. MusicBrainz and
-    // Bandcamp are asked only for an album: their covers belong to releases,
+    // Deezer are asked only for an album: their covers belong to releases,
     // not songs. Each store is also asked for the name alone, since its
     // search wants every word and a tag's album artist is not always the
     // store's: "Alastor" is John Zorn's in the tags and Eyvind Kang's at
@@ -100,7 +92,6 @@ public sealed partial class OnlineCoverArt(ILogger logger)
         if (byAlbum)
         {
             searches.Add(SearchMusicBrainzAsync(name, artist, ct));
-            searches.Add(SearchBandcampAsync(name, artist, ct));
             searches.Add(SearchDeezerAsync(name, artist, ct));
             if (!string.IsNullOrWhiteSpace(artist))
                 searches.Add(SearchDeezerAsync(name, "", ct));
@@ -209,31 +200,11 @@ public sealed partial class OnlineCoverArt(ILogger logger)
         });
     }
 
-    // Albums only, by the words a person would type into Bandcamp's own
-    // search box - which is what this asks, through the endpoint that box
-    // calls. It answers a POST of JSON, with its best few matches.
-    private async Task<IReadOnlyList<Candidate>?> SearchBandcampAsync(string album, string artist, CancellationToken ct)
-    {
-        var term = $"{MetadataNames.LeadArtist(artist)} {MetadataNames.BareName(album)}".Trim();
-        var body = BandcampSearchBody(term);
-        return await FetchAsync("Bandcamp", term, album, artist, ct, async token =>
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, BandcampSearchUrl)
-            {
-                Content = new StringContent(body, Encoding.UTF8, "application/json"),
-            };
-            request.Headers.UserAgent.TryParseAdd(UserAgent);
-            using var response = await Http.SendAsync(request, token);
-            response.EnsureSuccessStatusCode();
-            return ParseBandcamp(await response.Content.ReadAsStringAsync(token));
-        });
-    }
-
-    // Albums, by the words a person would type, as Bandcamp is asked; like
-    // Apple's, its search finds little when the credit it is given is not
-    // the one it has ("Jamie Saft Trio" for what it credits to John Zorn), so
-    // the name alone is asked too. Its own query syntax (album:"...") wants
-    // the name exactly as it has it, which is what failed elsewhere.
+    // Albums, by the words a person would type. Like Apple's, its search
+    // finds little when the credit it is given is not the one it has ("Jamie
+    // Saft Trio" for what it credits to John Zorn), so the name alone is asked
+    // too. Its own query syntax (album:"...") wants the name exactly as it has
+    // it, which is what failed elsewhere.
     private async Task<IReadOnlyList<Candidate>?> SearchDeezerAsync(string album, string artist, CancellationToken ct)
     {
         var term = $"{MetadataNames.LeadArtist(artist)} {MetadataNames.BareName(album)}".Trim();
@@ -241,26 +212,6 @@ public sealed partial class OnlineCoverArt(ILogger logger)
         return await FetchAsync("Deezer", term, album, artist, ct,
             async token => ParseDeezer(await GetStringAsync(url, token)));
     }
-
-    // What Bandcamp's search box sends: "a" for albums only, and no signed-in
-    // fan whose purchases would otherwise come first. Written by hand, as the
-    // answers are read, so the trimmed NativeAOT build needs no contract.
-    private static string BandcampSearchBody(string term)
-    {
-        using var buffer = new MemoryStream();
-        using (var json = new Utf8JsonWriter(buffer))
-        {
-            json.WriteStartObject();
-            json.WriteString("search_text", term);
-            json.WriteString("search_filter", "a");
-            json.WriteBoolean("full_page", false);
-            json.WriteNull("fan_id");
-            json.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(buffer.ToArray());
-    }
-
-    private const string BandcampSearchUrl = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
 
     // Each listing on its own: one the archive is slow to answer, or fails,
     // costs that candidate and not the albums MusicBrainz found beside it.
@@ -378,32 +329,6 @@ public sealed partial class OnlineCoverArt(ILogger logger)
             }
             found.Add(new Candidate(name, artist.ToString(), $"https://coverartarchive.org/release-group/{id}",
                 YearOf(StringOf(group, "first-release-date"))));
-        }
-        return found;
-    }
-
-    // A Bandcamp search: each album's name, who it is by, and its cover at
-    // 1200 pixels (the "_10" rendition). The "img" it answers with is a
-    // 100-pixel thumbnail of the same picture, so the cover is addressed by
-    // its art_id instead; the original ("_0") can be a large scan, as at the
-    // Cover Art Archive.
-    public static IReadOnlyList<Candidate> ParseBandcamp(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("auto", out var auto)
-            || !auto.TryGetProperty("results", out var results)
-            || results.ValueKind != JsonValueKind.Array)
-            return [];
-
-        var found = new List<Candidate>();
-        foreach (var result in results.EnumerateArray())
-        {
-            var name = StringOf(result, "name");
-            if (StringOf(result, "type") != "a" || name is null
-                || !result.TryGetProperty("art_id", out var art) || art.ValueKind != JsonValueKind.Number
-                || !art.TryGetInt64(out var artId))
-                continue;
-            found.Add(new Candidate(name, StringOf(result, "band_name") ?? "", $"https://f4.bcbits.com/img/a{artId}_10.jpg"));
         }
         return found;
     }
@@ -604,7 +529,7 @@ public sealed partial class OnlineCoverArt(ILogger logger)
             part == whole || (part.Length >= 4 && whole.Contains(part, StringComparison.Ordinal));
     }
 
-    // Bandcamp credits a compilation to its label and names it "V/A - ...".
+    // A compilation credited to its label and named "V/A - ...".
     [GeneratedRegex(@"^\s*(?:V/A|VA|Various Artists)\s*[-–:]", RegexOptions.IgnoreCase)]
     private static partial Regex CompilationName();
 }

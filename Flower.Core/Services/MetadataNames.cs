@@ -128,7 +128,7 @@ public static partial class MetadataNames
     [GeneratedRegex(@"[\s,:\-]*\b(?:Disc|Disk|CD)\s*\d+(?:\s*(?:of|/)\s*\d+)?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex DiscSuffix();
 
-    // Bandcamp's way of naming a compilation: "V/A - mono no aware".
+    // How a label may name a compilation: "V/A - mono no aware".
     [GeneratedRegex(@"^\s*(?:V/A|VA|Various Artists)\s*[-–:]\s+", RegexOptions.IgnoreCase)]
     private static partial Regex VariousPrefix();
 

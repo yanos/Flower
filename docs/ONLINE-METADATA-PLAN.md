@@ -6,7 +6,7 @@
 Lyrics, a picture of each artist, and which songs on an album are the popular
 ones — looked up on the internet for a library that does not carry them. It
 builds beside `Flower/Services/OnlineCoverArt.cs` (Track Info's Find Online,
-keyless iTunes, MusicBrainz and Bandcamp searches), and `Track.Lyrics`, read
+keyless iTunes, MusicBrainz and Deezer searches), and `Track.Lyrics`, read
 from the file's own tag by `Importer` and edited in Track Info's Lyrics tab.
 
 **Status (October 2026): phase 1, artist pictures, is built** in both

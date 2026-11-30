@@ -8,7 +8,7 @@ using Xunit;
 namespace Flower.Tests.MusicLibrary.Art;
 
 // Find Online's half that is not the network: reading what the iTunes search,
-// MusicBrainz, the Cover Art Archive and Bandcamp answer with, what is asked of them,
+// MusicBrainz, the Cover Art Archive and Deezer answer with, what is asked of them,
 // and deciding which of the results are the album being looked for. A search
 // by name answers with everything sharing a word with it, so what this leaves
 // out matters as much as the order.
@@ -156,7 +156,7 @@ public class OnlineCoverArtTests
         Assert.Equal("John Zorn, Masada Quintet & Joe Lovano", ranked[0].Artist);
     }
 
-    // Bandcamp lists a compilation under its label, as "V/A - ...".
+    // A compilation may be listed under its label, as "V/A - ...".
     [Fact]
     public void A_compilation_is_found_under_its_label()
     {
@@ -283,28 +283,6 @@ public class OnlineCoverArtTests
 
         Assert.Equal("https://a.test/front-1200.jpg", OnlineCoverArt.ParseCoverArtListing(json));
         Assert.Null(OnlineCoverArt.ParseCoverArtListing("""{"images":[{"front":false,"image":"https://a.test/b.jpg"}]}"""));
-    }
-
-    // Bandcamp's answer carries a 100-pixel thumbnail; the cover is asked for
-    // by its art id at 1200 instead. Its search also lists artists, labels
-    // and tracks when not told otherwise, none of which is an album's cover.
-    [Fact]
-    public void Reads_bandcamp_albums_at_their_large_size()
-    {
-        const string json = """
-            {"auto":{"results":[
-              {"type":"a","art_id":1319487325,"name":"Transit Of Venus","band_name":"Hangedup & Tony Conrad",
-               "img":"https://f4.bcbits.com/img/1319487325_3.jpg"},
-              {"type":"b","art_id":42,"name":"Constellation"},
-              {"type":"a","art_id":null,"name":"No art"}
-            ]}}
-            """;
-
-        var album = Assert.Single(OnlineCoverArt.ParseBandcamp(json));
-        Assert.Equal("Transit Of Venus", album.Album);
-        Assert.Equal("Hangedup & Tony Conrad", album.Artist);
-        Assert.Equal("https://f4.bcbits.com/img/a1319487325_10.jpg", album.ArtworkUrl);
-        Assert.Equal("bcbits.com", OnlineCoverArt.SourceDomain(album.ArtworkUrl));
     }
 
     // Deezer's search answers with albums only, each with its cover at 1000
