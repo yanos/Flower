@@ -282,7 +282,7 @@
                       Click="PasteArt_Click">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <materialIcons:MaterialIcon Kind="ContentPaste" />
-                  <TextBlock Text="Paste" VerticalAlignment="Center" />
+                  <TextBlock x:Name="PasteArtLabel" Text="Paste" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Button x:Name="FindArtButton"

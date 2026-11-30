@@ -54,6 +54,7 @@ public partial class TrackInfoView : UserControl
     private ArtworkViewer? _viewer;
     // A Find Online still searching or downloading, dropped with the sheet.
     private CancellationTokenSource? _findArt;
+    private CancellationTokenSource? _pasteArt;
     // A cover chosen but not yet saved, and whether Save is writing it.
     private StagedArt? _staged;
     private bool _writingArt;
@@ -93,6 +94,7 @@ public partial class TrackInfoView : UserControl
             if (!vm.IsShowingTrackInfo)
             {
                 _findArt?.Cancel();
+                StopPastingArt();
                 CloseArtwork();
                 _populatedFrom = null;
             }
@@ -129,6 +131,7 @@ public partial class TrackInfoView : UserControl
         // song of the paired server's - an admin's right to have the server
         // write it (AlbumArtEditor.CanWrite).
         _findArt?.Cancel();
+        StopPastingArt();
         CloseArtwork();
         _staged = null;
         ArtButtons.IsVisible = ArtEditor() is { CanWrite: true };
@@ -191,31 +194,52 @@ public partial class TrackInfoView : UserControl
             file.Dispose();
         }
 
-        // A format the tags have a name for goes in as it is; anything else
-        // Skia can still decode goes in as PNG.
-        if (LocalAlbumArtReader.MimeTypeForBytes(bytes) is { } mimeType)
-            await StageArtAsync(bytes, mimeType);
-        else if (await Task.Run(() => ReencodeAsPng(bytes)) is { } png)
-            await StageArtAsync(png, ClipboardArt.MimeType);
+        if (await Task.Run(() => ClipboardArt.AsCover(bytes)) is var (cover, mimeType))
+            await StageArtAsync(cover, mimeType);
         else
             ShowArtMessage("That photo isn't in a format Flower can read.");
     }
 
-    // The clipboard's image, as the cover.
+    // The clipboard's image, or the one its link leads to, as the cover. A
+    // link's download is dropped once the cover is chosen some other way
+    // (StageArtAsync) or the sheet is left.
     private async void PasteArt_Click(object? sender, RoutedEventArgs e)
     {
         if (_track is null)
             return;
 
+        StopPastingArt();
+        var paste = _pasteArt = new CancellationTokenSource();
         ArtMessage.IsVisible = false;
-        var png = await ClipboardArt.TryReadPngAsync(TopLevel.GetTopLevel(this)?.Clipboard);
-        if (png is null)
+        PasteArtButton.IsEnabled = false;
+
+        ClipboardArt.Pasted? pasted;
+        try
         {
-            ShowArtMessage("There's no image on the clipboard. Copy one, then tap Paste again.");
+            pasted = await ClipboardArt.ReadAsync(TopLevel.GetTopLevel(this)?.Clipboard, _logger,
+                () => PasteArtLabel.Text = "Downloading…", paste.Token);
+        }
+        catch (OperationCanceledException)
+        {
             return;
         }
 
-        await StageArtAsync(png, ClipboardArt.MimeType);
+        if (paste.IsCancellationRequested)
+            return;
+        StopPastingArt();
+        if (pasted?.Bytes is { } bytes)
+            await StageArtAsync(bytes, pasted.MimeType);
+        else
+            ShowArtMessage(pasted?.Problem
+                ?? "There's no image on the clipboard, nor a link to one. Copy one, then tap Paste again.");
+    }
+
+    private void StopPastingArt()
+    {
+        _pasteArt?.Cancel();
+        _pasteArt = null;
+        PasteArtLabel.Text = "Paste";
+        PasteArtButton.IsEnabled = !_writingArt;
     }
 
     // A cover found online for the album the boxes name (OnlineCoverArt),
@@ -316,8 +340,10 @@ public partial class TrackInfoView : UserControl
         if (_writingArt || ArtEditor() is not { CanWrite: true })
             return;
 
-        // A cover chosen some other way leaves nothing to search for again.
+        // A cover chosen some other way leaves nothing to search for again,
+        // and outranks one still downloading.
         ArtSearchRow.IsVisible = false;
+        StopPastingArt();
         var requestId = ++_artRequestId;
         var decoded = bytes is null ? null : await Task.Run(() => ArtworkViewer.DecodeForScreen(bytes));
         if (requestId != _artRequestId)
@@ -474,22 +500,6 @@ public partial class TrackInfoView : UserControl
     {
         MultipleArtLabel.IsVisible = multiple;
         ArtView.Classes.Set("multipleArt", multiple);
-    }
-
-    private static byte[]? ReencodeAsPng(byte[] bytes)
-    {
-        try
-        {
-            using var stream = new MemoryStream(bytes);
-            using var bitmap = new Bitmap(stream);
-            using var png = new MemoryStream();
-            bitmap.Save(png, PngBitmapEncoderOptions.Default);
-            return png.ToArray();
-        }
-        catch
-        {
-            return null;
-        }
     }
 
     // Tapping the cover shows it on the whole screen, at its own size.

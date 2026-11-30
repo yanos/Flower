@@ -12,6 +12,7 @@ Some features connect to external services. Release builds also send crash repor
 | Device diagnostics | Your own Flower server | On by default when paired; can be disabled |
 | Artist photos | Deezer | Automatically, when looking up artist images |
 | Online artwork search | Apple iTunes Search, MusicBrainz / Cover Art Archive, Bandcamp, Deezer | Only when you select **Find online** |
+| Pasted artwork link | The site the link names | Only when you select **Paste** with an image's web link copied |
 | Update checks | GitHub | On by default on desktop; can be disabled |
 | AI model download | GitHub | Only if server AI features are enabled |
 | Public IP lookup | ipify and Cloudflare | When public access is enabled or the server Network page is open |
@@ -129,6 +130,9 @@ There is currently no setting to disable artist lookups.
 search words to Apple's iTunes Search, MusicBrainz / Cover Art Archive,
 Bandcamp and Deezer. Apple and Deezer are also sent the album name on its own.
 This happens only when you start an artwork search.
+
+**Paste** with a web link copied downloads the image from that site, which sees
+your IP address.
 
 ### Updates
 

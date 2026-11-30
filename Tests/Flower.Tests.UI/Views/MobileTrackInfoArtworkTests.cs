@@ -11,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -60,6 +61,46 @@ public class MobileTrackInfoArtworkTests : PinnedDataDirectory
         Assert.Equal((0, 0), (h.Song.ArtWidth, h.Song.ArtHeight));
     }
 
+    [AvaloniaFact]
+    public async Task A_copied_path_is_pasted_as_the_image_it_names()
+    {
+        using var h = new Harness(DataDirectory, "hey.wav");
+        await h.Clipboard.SetTextAsync(DownloadedCover());
+        await h.ClickPasteAsync();
+
+        h.Click("SaveButton");
+        await UiWait.Until(() => h.Vm.ActiveSheet == MobileSheet.None, "Save closes the sheet once the cover is written");
+        Assert.Equal((32, 24), (h.Song.ArtWidth, h.Song.ArtHeight));
+    }
+
+    // A file manager offers the file's icon and its bare name beside the file.
+    [AvaloniaFact]
+    public async Task A_copied_file_is_pasted_rather_than_the_icon_beside_it()
+    {
+        using var h = new Harness(DataDirectory, "tame.wav");
+        using var icon = new Bitmap(new MemoryStream(SyntheticPng.Build(64, 48)));
+        var file = await h.StorageProvider.TryGetFileFromPathAsync(new Uri(DownloadedCover()));
+        var copied = new DataTransfer();
+        copied.Add(DataTransferItem.Create(DataFormat.Bitmap, icon));
+        copied.Add(DataTransferItem.CreateFile(file!));
+        copied.Add(DataTransferItem.CreateText("cover.png"));
+        await h.Clipboard.SetDataAsync(copied);
+        await h.ClickPasteAsync();
+
+        h.Click("SaveButton");
+        await UiWait.Until(() => h.Vm.ActiveSheet == MobileSheet.None, "Save closes the sheet once the cover is written");
+        Assert.Equal((32, 24), (h.Song.ArtWidth, h.Song.ArtHeight));
+    }
+
+    // Not beside the song, where a cover.png is its folder's cover.
+    private string DownloadedCover()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(DataDirectory, "Downloads")).FullName;
+        var path = Path.Combine(folder, "cover.png");
+        File.WriteAllBytes(path, SyntheticPng.Build(32, 24));
+        return path;
+    }
+
     private sealed class Harness : IDisposable
     {
         private readonly Window _window;
@@ -90,11 +131,19 @@ public class MobileTrackInfoArtworkTests : PinnedDataDirectory
             Dispatcher.UIThread.RunJobs();
         }
 
-        // The picture is decoded off the UI thread before it is taken.
+        public IClipboard Clipboard => _window.Clipboard!;
+        public IStorageProvider StorageProvider => _window.StorageProvider;
+
         public async Task PasteAsync(byte[] png)
         {
             using var bitmap = new Bitmap(new MemoryStream(png));
-            await _window.Clipboard!.SetBitmapAsync(bitmap);
+            await Clipboard.SetBitmapAsync(bitmap);
+            await ClickPasteAsync();
+        }
+
+        // The picture is decoded off the UI thread before it is taken.
+        public async Task ClickPasteAsync()
+        {
             Click("PasteArtButton");
             await UiWait.Until(() => Sheet.FindControl<Border>("RemoveArtPill")!.IsVisible,
                 "the pasted cover is taken, to be written on Save");

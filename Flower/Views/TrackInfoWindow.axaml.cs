@@ -64,6 +64,7 @@ public partial class TrackInfoWindow : Window
     // A Find Online still searching or downloading, and the covers it found
     // while they are on show - both dropped on Prev/Next and on closing.
     private CancellationTokenSource? _findArt;
+    private CancellationTokenSource? _pasteArt;
     private ArtworkViewer? _viewer;
 
     private Track _track => _tracks[_index];
@@ -155,6 +156,7 @@ public partial class TrackInfoWindow : Window
     private void Populate(IReadOnlyList<Track> tracks)
     {
         StopFindingArt();
+        StopPastingArt();
         ArtSearchRow.IsVisible = false;
         _staged = null;
         _info.Load(tracks);
@@ -279,7 +281,11 @@ public partial class TrackInfoWindow : Window
     // header's thumbnail, which is there whichever tab is showing.
     private void SetUpArtworkDropTarget()
     {
-        Closed += (_, _) => StopFindingArt();
+        Closed += (_, _) =>
+        {
+            StopFindingArt();
+            StopPastingArt();
+        };
         foreach (var target in new Control[] { ArtDropTarget, HeaderArtDropTarget })
         {
             DragDrop.SetAllowDrop(target, true);
@@ -410,8 +416,10 @@ public partial class TrackInfoWindow : Window
         if (_writingArt || !ArtEditor().CanWrite)
             return false;
 
-        // A cover chosen some other way leaves nothing to search for again.
+        // A cover chosen some other way leaves nothing to search for again,
+        // and outranks one still downloading.
         ArtSearchRow.IsVisible = false;
+        StopPastingArt();
         var requestId = ++_artRequestId;
         var decoded = bytes is null ? null : await Task.Run(() => ArtworkViewer.DecodeForScreen(bytes));
         if (requestId != _artRequestId)
@@ -494,16 +502,41 @@ public partial class TrackInfoWindow : Window
     private async void RemoveArtButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
         await RemoveArtAsync();
 
-    // The clipboard's image - a screenshot, one copied from a browser - as
-    // the cover, staged like Change. See ClipboardArt.
+    // The clipboard's image, or the one its path or link leads to, as the
+    // cover, staged like Change. See ClipboardArt. A link's download is dropped
+    // once the cover is chosen some other way (StageArtAsync) or the song left.
     private async void PasteArtButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (await ClipboardArt.TryReadPngAsync(Clipboard) is not { } png)
+        StopPastingArt();
+        var paste = _pasteArt = new CancellationTokenSource();
+        UpdateArtworkTab();
+
+        ClipboardArt.Pasted? pasted;
+        try
         {
-            ArtworkInfoText.Text = "There's no image on the clipboard.";
+            pasted = await ClipboardArt.ReadAsync(Clipboard, _logger,
+                () => PasteArtButton.Content = "Downloading…", paste.Token);
+        }
+        catch (OperationCanceledException)
+        {
             return;
         }
-        await StageArtAsync(png, ClipboardArt.MimeType);
+
+        if (paste.IsCancellationRequested)
+            return;
+        StopPastingArt();
+        UpdateArtworkTab();
+        if (pasted?.Bytes is { } bytes)
+            await StageArtAsync(bytes, pasted.MimeType);
+        else
+            ArtworkInfoText.Text = pasted?.Problem ?? "There's no image on the clipboard, nor a path or link to one.";
+    }
+
+    private void StopPastingArt()
+    {
+        _pasteArt?.Cancel();
+        _pasteArt = null;
+        PasteArtButton.Content = "Paste";
     }
 
     // A cover found online for the album the Details tab's boxes name - the
@@ -776,7 +809,7 @@ public partial class TrackInfoWindow : Window
         MultipleArtLargeLabel.IsVisible = _multipleArt;
         AlbumArtView.Classes.Set("multipleArt", _multipleArt);
         ChangeArtButton.IsEnabled = changeable;
-        PasteArtButton.IsEnabled = changeable;
+        PasteArtButton.IsEnabled = changeable && _pasteArt is null;
         FindArtButton.IsEnabled = changeable;
         RemoveArtButton.IsEnabled = changeable && (hasArt || _multipleArt);
         OpenArtButton.IsEnabled = hasArt;

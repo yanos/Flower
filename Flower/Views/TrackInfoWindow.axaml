@@ -535,7 +535,7 @@
               <Button x:Name="FindArtButton" Classes="standard secondary"    Content="Find online…"   Click="FindArtButton_Click"
                       ToolTip.Tip="Search online for the cover of the album named on the Details tab."/>
               <Button x:Name="PasteArtButton" Classes="standard secondary"   Content="Paste"          Click="PasteArtButton_Click"
-                      ToolTip.Tip="Use the image on the clipboard as the cover."/>
+                      ToolTip.Tip="Use the image on the clipboard as the cover. A copied file, path or link to an image works too."/>
               <Button x:Name="OpenArtButton" Classes="standard secondary"    Content="Open full size" Click="OpenArtButton_Click"/>
               <Button x:Name="RemoveArtButton" Classes="standard secondary"  Content="Remove"         Click="RemoveArtButton_Click"/>
             </StackPanel>
