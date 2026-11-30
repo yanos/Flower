@@ -53,7 +53,8 @@
       <Grid ColumnDefinitions="300,*" ColumnSpacing="40">
         <StackPanel Grid.Column="0" Spacing="16">
           <controls:AlbumArtView AlbumArt="{Binding ExpandedTile.AlbumArt}"
-                                 Width="300" Height="300"/>
+                                 Width="300" Height="300"
+                                 ContextRequested="Art_ContextRequested"/>
           <StackPanel Spacing="6">
             <!-- The name selects; the artist link copies by right click (CopyText). -->
             <SelectableTextBlock Classes="pageTitle"

@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
@@ -16,6 +17,11 @@ namespace Flower.Controls;
 // each time to avoid leaking one per recycle.
 public partial class AlbumExpansionCard : UserControl
 {
+    // The open album's cover was right-clicked. Bubbles to MainView, which
+    // builds the menu, as AlbumCard.MenuRequested does.
+    public static readonly RoutedEvent<RoutedEventArgs> MenuRequestedEvent =
+        RoutedEvent.Register<AlbumExpansionCard, RoutedEventArgs>("MenuRequested", RoutingStrategies.Bubble);
+
     private AlbumGridRowViewModel? _row;
 
     public AlbumExpansionCard()
@@ -88,6 +94,12 @@ public partial class AlbumExpansionCard : UserControl
     // tell the user opening it from a rebuild or a recycle, and used to
     // scroll on all three - see ExpansionReveal.
     private void ShowExpansion() => Expansion.Reveal = _row?.IsExpanded == true ? 1 : 0;
+
+    private void Art_ContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        RaiseEvent(new RoutedEventArgs(MenuRequestedEvent, this));
+    }
 
     private void Play_Click(object? sender, RoutedEventArgs e) => Play(shuffle: false);
 

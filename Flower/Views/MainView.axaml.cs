@@ -173,6 +173,9 @@ public partial class MainView : UserControl
         // The "..." on every album tile - the grid's and Home's (AlbumCard).
         AddHandler(AlbumCard.MenuRequestedEvent, AlbumCard_MenuRequested);
 
+        // A right-click on an open album's cover - the grid's and Home's.
+        AddHandler(AlbumExpansionCard.MenuRequestedEvent, AlbumExpansionCard_MenuRequested);
+
         // Home's covers: a right-click opens the tile's menu, as the "..."
         // does, and a drag carries the album to the sidebar. Each cover is a
         // Button, which takes the press and captures the pointer for its
@@ -664,6 +667,16 @@ public partial class MainView : UserControl
         OpenHomeTileMenu(card, tile);
     }
 
+    // An open album's cover: the album menu over that album alone, whatever
+    // tiles or songs are selected.
+    private void AlbumExpansionCard_MenuRequested(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not AlbumExpansionCard { DataContext: AlbumGridRowViewModel { ExpandedTile: { } tile } row } card)
+            return;
+        e.Handled = true;
+        PlatformContextMenu.Open(BuildAlbumContextMenu(row.ExpandedTracks.ToList(), tile), card);
+    }
+
     private void OpenHomeTileMenu(AlbumCard card, AlbumTileViewModel tile)
     {
         // The tile's own menu, declared on its Button (Home's Continue
@@ -675,7 +688,7 @@ public partial class MainView : UserControl
         }
 
         var tracks = LibraryBrowserViewModel.ExpandedTracksFor(tile).ToList();
-        PlatformContextMenu.Open(BuildAlbumContextMenu(tracks, tile, () => OpenTrackInfo(tracks)), card);
+        PlatformContextMenu.Open(BuildAlbumContextMenu(tracks, tile), card);
     }
 
     // The cover a pointer event on Home landed on: the shelf's Button round
@@ -809,7 +822,7 @@ public partial class MainView : UserControl
         if (sender is not Control button || button.DataContext is not ArtistAlbumSectionViewModel album)
             return;
         var tracks = album.ExpandedTracks.ToList();
-        PlatformContextMenu.Open(BuildAlbumContextMenu(tracks, album.Tile, () => OpenTrackInfo(tracks)), button);
+        PlatformContextMenu.Open(BuildAlbumContextMenu(tracks, album.Tile), button);
     }
 
     // ── Per-view scroll position + selection ────────────────────────────────────
@@ -1845,14 +1858,12 @@ public partial class MainView : UserControl
         return ShownRows.Where(selected.Contains).Select(r => r.Track).ToList();
     }
 
-    // The album menu for a right-clicked album tile - see
+    // The album menu for a right-clicked album - see
     // AlbumGrid_ContextRequested. Built fresh per request. Play and Shuffle
-    // play just the tile clicked; everything else acts on the full current
-    // album selection, via tracks.
-    //
-    // getInfo is what Get Info opens: the grid's album selection unless the
-    // caller says otherwise (a Home tile, which has none).
-    private ContextMenu BuildAlbumContextMenu(IReadOnlyList<Track> tracks, AlbumTileViewModel clickedTile, Action? getInfo = null)
+    // play just the tile clicked; everything else acts on tracks - the full
+    // album selection in the grid. Get Info included: a song selected in the
+    // open album is the Cmd/Ctrl+I target, not what was right-clicked here.
+    private ContextMenu BuildAlbumContextMenu(IReadOnlyList<Track> tracks, AlbumTileViewModel clickedTile)
     {
         var vm = _viewModel!;
         // Never Remove from Continue Playing: that shelf's tiles open their
@@ -1877,10 +1888,7 @@ public partial class MainView : UserControl
                     vm.AddToQueue(tracks);
                     break;
                 case MenuAction.GetInfo:
-                    if (getInfo != null)
-                        getInfo();
-                    else
-                        OpenTrackInfoForSelectedAlbums();
+                    OpenTrackInfo(tracks);
                     break;
                 case MenuAction.Download:
                     StartDownload(tracks);
@@ -2536,7 +2544,7 @@ public partial class MainView : UserControl
             infoWindow.Show();
     }
 
-    // Get Info over a given set of songs - a Home tile's album.
+    // Get Info over a given set of songs - an album menu's.
     private void OpenTrackInfo(IReadOnlyList<Track> tracks)
     {
         if (_viewModel is not MainViewModel vm || tracks.Count == 0)
