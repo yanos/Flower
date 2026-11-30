@@ -74,12 +74,8 @@ public sealed partial class OnlineCoverArt(ILogger logger)
     private const int MaxCandidates = 5;
 
     // Year is the release's, when the source says (iTunes and MusicBrainz do,
-    // Bandcamp's search does not). Confidence is what Rank made of it, and
-    // orders the downloads ahead of their size.
-    public sealed record Candidate(string Album, string Artist, string ArtworkUrl, int? Year = null)
-    {
-        public int Confidence { get; init; }
-    }
+    // Bandcamp's search does not).
+    public sealed record Candidate(string Album, string Artist, string ArtworkUrl, int? Year = null);
 
     // Searched as an album when there is an album name, and otherwise as the
     // song - whose result still carries its album's art. MusicBrainz and
@@ -150,14 +146,12 @@ public sealed partial class OnlineCoverArt(ILogger logger)
         }
     }
 
-    // The best match first, and among equally good ones the most pixels, by
-    // the image header alone; equal ones keep Rank's order, and a picture
-    // whose size cannot be read goes last. Size alone put five albums that
-    // merely shared "Mono No Aware"'s name ahead of the one it was.
+    // The most pixels first, by the image header alone, however well each
+    // matches: Rank has already chosen which covers are offered. Equal sizes
+    // keep Rank's order, and a picture whose size cannot be read goes last.
     public static IReadOnlyList<Download> Largest(IReadOnlyList<Download> downloads) =>
         downloads
-            .OrderByDescending(download => download.Candidate.Confidence)
-            .ThenByDescending(download => PixelsIn(download.Bytes))
+            .OrderByDescending(download => PixelsIn(download.Bytes))
             .ToList();
 
     private static long PixelsIn(byte[] bytes) =>
@@ -544,7 +538,7 @@ public sealed partial class OnlineCoverArt(ILogger logger)
             .Select(c => (c.candidate, c.order, confidence: c.score * 3 + YearScore(c.candidate.Year, year)))
             .OrderByDescending(c => c.confidence)
             .ThenBy(c => c.order)
-            .Select(c => c.candidate with { Confidence = c.confidence })
+            .Select(c => c.candidate)
             .DistinctBy(c => c.ArtworkUrl)
             .Take(MaxCandidates)
             .ToList();

@@ -219,10 +219,8 @@ public class OnlineCoverArtTests
         Assert.Equal(["square", "also square", "wide", "small", "unreadable"], largest.Select(d => d.Candidate.Album));
     }
 
-    // Largest first only among equally good matches: a bigger picture of
-    // another album of the same name is not the one looked for.
     [Fact]
-    public void A_better_match_is_offered_before_a_larger_cover()
+    public void A_larger_cover_is_offered_before_a_better_match()
     {
         var ranked = OnlineCoverArt.Rank(
             [Album("Mono No Aware", "Ryan Camus", year: 2019), Album("V/A - mono no aware", "PAN")],
@@ -234,7 +232,7 @@ public class OnlineCoverArtTests
             new OnlineCoverArt.Download(ranked.Single(c => c.Artist == "PAN"), SyntheticPng.Build(10, 10)),
         ]);
 
-        Assert.Equal(["PAN", "Ryan Camus"], largest.Select(d => d.Candidate.Artist));
+        Assert.Equal(["Ryan Camus", "PAN"], largest.Select(d => d.Candidate.Artist));
     }
 
     [Fact]
