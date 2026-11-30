@@ -6,6 +6,5 @@ setting for directory structure
 replacing files
 extract ios gesture emulation to a nuget
 choose jpg for playlist icon, or emoji
-appletv app
 fine tune cover art edge, crop and rotation
 

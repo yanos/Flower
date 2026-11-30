@@ -60,6 +60,7 @@ is left. Read the relevant one before touching that area.
 - `ONLINE-METADATA-PLAN.md` — lyrics, artist pictures, popularity (`OnlineMetadataEngine`).
 - `NATIVE-SECURITY-PLAN.md` — completed memory-safety review of `libflowerbridge` and the iOS CoreAudio diagnostics; all five findings fixed.
 - `CAR-PLAN.md` — CarPlay and Android Auto, not started: one shared `CarLibrary`, Android's missing background playback, the CarPlay entitlement.
+- `APPLE-TV-PLAN.md` — Apple TV, not started: an Avalonia head and TV views, with a spike on a real Apple TV first; purgeable storage, pairing by remote.
 - `AIRPLAY-BLUETOOTH-PLAN.md`, `MEDIA-KEYS-PLAN.md`, `STORE-DEPLOYMENT-PLAN.md`, `PERFORMANCE-TRACKING-PLAN.md`, `STREAMING-SERVICES-PLAN.md`.
 
 Issues: GitHub Issues on `yanos/Flower` via `gh`. Domain docs: `CONTEXT.md` and
