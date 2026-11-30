@@ -31,11 +31,11 @@ and the Mac install (7), the lambda deploy (8) and the close-out (9).
 
 - On `master`, working tree clean, level with `origin/master`. A dirty tree
   is unfinished work, never part of a release: stop and ask what to do with it.
-- `PREV=$(git describe --tags --abbrev=0)`; the release covers `$PREV..HEAD`.
+- `PREV=$(git describe --tags --match 'v*' --abbrev=0)`; the release covers `$PREV..HEAD`.
 - Version: the argument if given, else propose one from the commits (0.x:
   minor for any feature, patch for fixes only). A pre-release label makes a
   GitHub pre-release and keeps the image off `latest`. `-beta.N` reaches the
-  beta channel (desktops with "Get beta releases" on, the `beta` image); any
+  beta and dev channels (and the `beta` image); any
   other label (`-alpha.1`, `-rc.1`) reaches no one's updates.
 
 Done when you hold `PREV`, the head sha and a proposed version.
@@ -172,11 +172,11 @@ Then put the notes on the release: `gh release edit vX.Y.Z --notes-file <notes>`
 ## 7. Verify what was published
 
 - **Update feeds**: `gh release view vX.Y.Z` lists the dmg, the AppImage, the
-  Setup.exe, both `-full.nupkg` and both `releases.*.json`; each
+  Setup.exe, the `-server.tar.gz`, both `-full.nupkg` and both `releases.*.json`; each
   `releases.*.json` names X.Y.Z; for a stable tag,
   `gh api repos/yanos/Flower/releases/latest --jq .tag_name` is vX.Y.Z (what
   GETTING-STARTED's download link opens). Both updaters read the release list
-  and take the newest their channel offers (`GitHubReleaseUpdater.Newest`).
+  and take the newest their channel offers (`ReleaseFeed.Newest`).
   For a stable or beta tag, the image job's "Work out the channels" step
   printed `beta=true` (and `latest=true` for a stable one), unless a newer tag
   of that channel already exists.

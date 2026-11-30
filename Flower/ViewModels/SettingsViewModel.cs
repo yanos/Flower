@@ -59,7 +59,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _appSettingsStore = appSettingsStore;
         LogViewer = new LogViewerViewModel(_appSettings, appSettingsStore);
         AiFeatures = new AiFeaturesSettingsViewModel(backend);
+        ServerUpdate = new ServerUpdateViewModel(backend);
     }
+
+    // The server's version, updates and restart (Capabilities.ServerUpdates).
+    public ServerUpdateViewModel ServerUpdate { get; }
 
     // The AI Features tab (Capabilities.AiFeatures).
     public AiFeaturesSettingsViewModel AiFeatures { get; }
@@ -616,6 +620,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
             await RefreshRemovedFilesAsync(ct);
             await AiFeatures.RefreshAsync(ct);
+            _ = ServerUpdate.LoadAsync(ct);
 
             IsLoaded = true;
             DeviceListChanged?.Invoke(this, EventArgs.Empty);

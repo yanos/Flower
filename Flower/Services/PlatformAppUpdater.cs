@@ -2,6 +2,10 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+
 namespace Flower.Services
 {
     // Where a newer Flower comes from, for a desktop installed from a release.
@@ -13,8 +17,7 @@ namespace Flower.Services
     //   downloads the new version in the background and swaps it in on a
     //   restart (Flower.Desktop's VelopackUpdater).
     // - Flower.MacOS ships as a plain dmg, because Velopack's macOS updates
-    //   need a signed app. It can only say a newer one exists and fetch the
-    //   dmg (GitHubReleaseUpdater).
+    //   need a signed app, and replaces its own bundle (MacAppUpdater).
     //
     // Null on the phones, which the stores update, in the browser, and on any
     // build that was not installed from a release - a run from the IDE or from
@@ -22,10 +25,10 @@ namespace Flower.Services
     // release would be telling a developer to downgrade.
     public interface IAppUpdater
     {
-        // The newest release `channel` offers, ready to install, if it is
-        // newer than this build; null when it is not. Never a downgrade, so
-        // a beta moved back to Stable waits for the next release. Throws
-        // when it cannot tell - offline, GitHub refusing.
+        // The newest build `channel` offers, if it is newer than this one;
+        // null when it is not. Never a downgrade, so a beta moved back to
+        // Stable waits for the next release. Throws when it cannot tell -
+        // offline, GitHub refusing.
         Task<AppUpdate?> FindAsync(UpdateChannel channel, CancellationToken ct = default);
     }
 
@@ -34,16 +37,13 @@ namespace Flower.Services
         // As the release names it - "0.5.0".
         public string Version { get; } = version;
 
-        // The button that installs it: "Restart to Update" where it is already
-        // downloaded, "Download" where a person has to take it from there.
-        public abstract string InstallLabel { get; }
-
         // What the banner says about it.
-        public abstract string Description { get; }
+        public virtual string Description => $"Flower {Version} is available. Installing it restarts Flower.";
 
-        // Restarts into the new version, or starts its download. May not
-        // return, in the first case.
-        public abstract void Install();
+        // Downloads whatever is not here yet, puts it in place and restarts
+        // into it: once this returns, the app is on its way out. Throws when
+        // it could not, with the running Flower untouched.
+        public abstract Task InstallAsync(IProgress<double>? progress, CancellationToken ct = default);
     }
 
     // Set by the platform entry point before Avalonia starts - same
@@ -51,5 +51,11 @@ namespace Flower.Services
     public static class PlatformAppUpdater
     {
         public static IAppUpdater? Current { get; set; }
+
+        // Out through the windows' Closing, like a Quit from the menu, so
+        // everything saved on the way out is. An update's helper is waiting
+        // for this process to end.
+        public static void QuitForUpdate() => Dispatcher.UIThread.Post(() =>
+            (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown());
     }
 }

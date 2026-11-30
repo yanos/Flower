@@ -52,7 +52,9 @@ jobs:
           done
 
       - name: Check image release policy
-        run: python3 scripts/test-image-channels.py
+        run: |
+          python3 scripts/test-image-channels.py
+          python3 scripts/test-publish-dev-build.py
 
       # Build the shared test graph once. Browser publishing has its own job.
       - name: Build test suites
@@ -105,17 +107,18 @@ jobs:
 
       # Velopack needs mksquashfs to build an AppImage; hosted runners lack it.
       - name: Install packaging tools
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         run: sudo apt-get update && sudo apt-get install -y squashfs-tools
 
-      # Packaging stays tag-only, and publication waits for all platform jobs.
+      # Packaged for a release tag and for the dev channel (master); publication
+      # waits for all platform jobs.
       - name: Package desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         shell: bash
         run: scripts/package-desktop.sh appimage
 
       - name: Upload desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         uses: actions/upload-artifact@v4
         with:
           name: installer-appimage
@@ -169,14 +172,15 @@ jobs:
       - name: Run server tests
         run: dotnet test Tests/Flower.Server.Tests/Flower.Server.Tests.csproj --configuration Release --no-build
 
-      # Packaging stays tag-only, and publication waits for all platform jobs.
+      # Packaged for a release tag and for the dev channel (master); publication
+      # waits for all platform jobs.
       - name: Package desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         shell: bash
         run: scripts/package-desktop.sh setup
 
       - name: Upload desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         uses: actions/upload-artifact@v4
         with:
           name: installer-setup
@@ -248,14 +252,15 @@ jobs:
       - name: Run server tests
         run: dotnet test Tests/Flower.Server.Tests/Flower.Server.Tests.csproj --configuration Release --no-build
 
-      # Packaging stays tag-only, and publication waits for all platform jobs.
+      # Packaged for a release tag and for the dev channel (master); publication
+      # waits for all platform jobs.
       - name: Package desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         shell: bash
         run: scripts/package-desktop.sh dmg
 
       - name: Upload desktop installer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
         uses: actions/upload-artifact@v4
         with:
           name: installer-dmg
@@ -463,12 +468,26 @@ jobs:
       - name: Build Flower.Web
         run: dotnet build Flower.Web/Flower.Web.csproj --configuration Release
 
+      # What an administrator's app installs on a server (ServerUpdates). Here
+      # because this job has the toolchain for the browser UI it carries.
+      - name: Package the server
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
+        run: scripts/package-server.sh
+
+      - name: Upload the server package
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-server
+          path: artifacts/installers/*
+          if-no-files-found: error
+
   # The tag's GitHub release, with the three installers attached, and the
   # Windows and Linux update feeds that installed copies read from the newest
   # release their update channel offers (Flower.Desktop's ChannelGithubSource;
-  # the Mac reads the release itself, GitHubReleaseUpdater). Only once the suite is green and
-  # all three installers were built, for the reason the image job below gives: a tag is
-  # a claim about the whole commit.
+  # the Mac and the server read the release itself, ReleaseFeed). Only once the
+  # suite is green and everything was built, for the reason the image job below
+  # gives: a tag is a claim about the whole commit.
   release:
     name: Publish the desktop installers
     needs:
@@ -525,8 +544,52 @@ jobs:
               --notes "None of the installers is signed yet. On a Mac, open Flower once, then allow it in System Settings > Privacy & Security > Open Anyway (Apple Silicon only). On Windows, SmartScreen asks first: More info > Run anyway."
           fi
 
-  # The server image, built and pushed to GHCR - on a `v*` tag only, and only
-  # once everything above it is green.
+  # The dev channel: every green master, for the desktops and servers that ask
+  # for it (UpdateChannel.Dev). Gated as a release is, so it never offers a
+  # commit that fails anywhere.
+  dev:
+    name: Publish the dev build
+    needs:
+      - linux
+      - windows
+      - macos
+      - ios-tests
+      - ios-nativeaot
+      - android
+      - web
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: built
+
+      - name: Gather the files
+        run: |
+          mkdir installers
+          duplicates=$(find built -type f -printf '%f\n' | sort | uniq -d)
+          if [ -n "$duplicates" ]; then
+            echo "::error::two runners built a file of the same name: $duplicates"
+            exit 1
+          fi
+          find built -type f -exec mv {} installers/ \;
+          ls -l installers
+
+      - name: Publish to the dev release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/publish-dev-build.py installers "$GITHUB_SHA"
+
+  # The server image, built and pushed to GHCR - on a `v*` tag, and from master
+  # as the `dev` image, and only once everything above it is green.
   #
   # It lives in this workflow rather than one of its own because that is the
   # only way it can wait. Tag pushes fire every `on: push` workflow at once, so
@@ -541,11 +604,6 @@ jobs:
   # not contain. A tag is a claim about the whole commit - if the phone heads
   # do not build or a test fails on a simulator, that is not a commit anyone
   # should be able to `docker pull`.
-  #
-  # The image used to be built on every push as well, by a job of its own, so
-  # that a change breaking the Dockerfile surfaced then rather than as "the
-  # release produced no image". That was dropped as not worth a job on every
-  # push: a broken image now shows up here, at the tag.
   image:
     name: Build and publish Docker image
     needs:
@@ -556,7 +614,7 @@ jobs:
       - ios-nativeaot
       - android
       - web
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
 
     # Scoped to this job rather than the workflow: every other job here needs
@@ -569,8 +627,8 @@ jobs:
     steps:
       # Full history, for the same reason as every other job here: the
       # Dockerfile deliberately keeps .git in the build context so MinVer can
-      # stamp the image from the tags. VERSION below overrides it with the tag
-      # itself, so the image's version matches the release exactly.
+      # stamp the image from the tags. On a tag, VERSION below overrides it
+      # with the tag itself, so the image's version matches the release exactly.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -588,7 +646,8 @@ jobs:
       # Whether this tag is the newest of the `latest` and `beta` channels,
       # the same rule as the desktops' UpdateChannel: a fix to an older line
       # tagged after a newer one takes neither, and a pre-release other than
-      # a beta takes no channel at all.
+      # a beta takes no channel at all. Nor does master, which is no tag: it is
+      # the `dev` image, and only that.
       - name: Work out the channels
         id: channels
         env:
@@ -610,6 +669,7 @@ jobs:
             type=semver,pattern={{major}},priority=800,enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
             type=raw,value=latest,priority=700,enable=${{ steps.channels.outputs.latest == 'true' }}
             type=raw,value=beta,priority=600,enable=${{ steps.channels.outputs.beta == 'true' }}
+            type=raw,value=dev,priority=500,enable=${{ github.ref == 'refs/heads/master' }}
           flavor: |
             latest=false
 
@@ -626,7 +686,7 @@ jobs:
           load: true
           tags: flower-server:ci
           build-args: |
-            VERSION=${{ steps.meta.outputs.version }}
+            VERSION=${{ startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.version || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -664,6 +724,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VERSION=${{ steps.meta.outputs.version }}
+            VERSION=${{ startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.version || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

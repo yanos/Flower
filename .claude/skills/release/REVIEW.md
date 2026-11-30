@@ -80,7 +80,7 @@ a change elsewhere can feed it new input.
 - **Can't start, can't play**: startup on each head, first launch with no
   data, the decoder and `libflowerbridge` load, an iOS NativeAOT trimming or
   reflection change.
-- **Can't update**: `GitHubReleaseUpdater` (macOS) and `VelopackUpdater`
+- **Can't update**: `MacAppUpdater` (macOS), `ServerUpdates` (server) and `VelopackUpdater`
   (Windows, Linux) still find and apply the next release; installer packaging
   in `scripts/package-desktop.sh`.
 - **Test isolation**: a new test that writes app data without

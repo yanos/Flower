@@ -17,7 +17,16 @@ using Flower.Server.Endpoints;
 using Flower.Server.Services;
 using Flower.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+ContainerCrash.EndProcessOnUnhandledException();
+
+// Beside the binaries for a published build, whatever it was started from: an
+// update installed from the app runs out of the data directory while the
+// working directory stays the image's, and must not read that one's
+// appsettings.json.
+var updateSupport = ServerUpdateSupport.ForThisBuild();
+var builder = updateSupport.IsSupported
+    ? WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory })
+    : WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<FlowerServerOptions>(builder.Configuration.GetSection(FlowerServerOptions.SectionName));
 
@@ -65,6 +74,19 @@ builder.Configuration.AddJsonFile(
 // relative path against whatever the working directory happens to be.
 builder.Configuration.AddInMemoryCollection(
     [new KeyValuePair<string, string?>($"{FlowerServerOptions.SectionName}:DataDirectory", dataDirectory)]);
+
+// A newer build installed from the app takes over here, before this one has
+// opened anything - see InstalledUpdate. To the console: there is no logger
+// yet, and the build that runs starts its own.
+var serverProcess = new ServerProcess(args);
+var installedUpdate = new InstalledUpdate(dataDirectory, AppVersion.Display, AppContext.BaseDirectory);
+if (serverProcess.CanRelaunch
+    && builder.Configuration.GetValue($"{FlowerServerOptions.SectionName}:{nameof(FlowerServerOptions.InAppUpdates)}", true)
+    && updateSupport.IsSupported
+    && installedUpdate.DllToRun(Console.WriteLine) is { } installedServer)
+{
+    return serverProcess.Relaunch(installedServer);
+}
 
 // File logging, into <DataDirectory>/logs - the same Serilog bootstrap the app
 // uses (AppLogging.LogsDirectory resolves through the PlatformDataDirectory
@@ -325,6 +347,18 @@ builder.Services.AddSingleton(services =>
         services.GetRequiredService<ILogger<OnlineMetadataEngine>>());
 });
 builder.Services.AddSingleton<PlayReportService>();
+// Updating and restarting this server from an administrator's app.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IServerProcess>(serverProcess);
+builder.Services.AddSingleton<ServerRestart>();
+builder.Services.AddSingleton(updateSupport);
+builder.Services.AddSingleton(installedUpdate);
+builder.Services.AddSingleton(new ServerUpdateSource(ReleaseFeed.CreateClient()));
+builder.Services.AddSingleton<ServerUpdates>();
+builder.Services.AddHostedService<UpdateConfirmation>();
+// Half a minute by default, which is how long a restart would wait on every
+// listener's open stream.
+builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(5));
 // Vibe Playlists' engine (docs/VIBE-PLAYLIST-PLAN.md), for every device paired
 // here. Hosted, so it is started after the startup scan below and waits for it.
 builder.Services.AddSingleton(new SemanticAudioModelSource());
@@ -739,7 +773,13 @@ app.MapWebUi();
 // The logger is flushed and closed by the host as it stops (AddSerilog's
 // dispose: true, above), so there is nothing to shut down after this - and
 // nothing that could reach a logger some other host in this process is using.
+var restart = app.Services.GetRequiredService<ServerRestart>();
+var process = app.Services.GetRequiredService<IServerProcess>();
 app.Run();
+
+// A restart, asked for while it ran. Everything is closed by now, so the
+// replacement can take the ports and the database.
+return restart.IsRequested ? process.Relaunch(restart.ServerDll) : 0;
 
 // "localhost:4533" out of "http://0.0.0.0:4533" - the address to type into a
 // browser running on this machine. Null when there is nothing configured to

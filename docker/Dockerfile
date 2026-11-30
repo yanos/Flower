@@ -42,8 +42,9 @@ RUN dotnet restore Flower.Server/Flower.Server.csproj \
 COPY . .
 
 # Flower.Server's build publishes the browser UI itself when the workload is there.
+# FlowerReleaseBuild: an administrator may update it from the app (ServerUpdates).
 RUN set -e; \
-    args=""; \
+    args="-p:FlowerReleaseBuild=true"; \
     if [ -n "$VERSION" ]; then args="$args -p:MinVerVersionOverride=$VERSION"; fi; \
     if [ "$INCLUDE_WEB_UI" != "true" ]; then args="$args -p:IncludeWebUi=false"; fi; \
     dotnet publish Flower.Server/Flower.Server.csproj -c Release -o /app --nologo $args

@@ -20,7 +20,7 @@ namespace Flower.Services;
 // the body says where it is and that it names songs and folders.
 public static class IssueLink
 {
-    public const string NewIssuePage = "https://github.com/" + GitHubReleaseUpdater.Repository + "/issues/new";
+    public const string NewIssuePage = "https://github.com/" + ReleaseFeed.Repository + "/issues/new";
 
     // Not GitHub's own ceiling (it answers 500 from about 7 KB) but a lower
     // one: someone signed out is sent to log in first, carrying the link in

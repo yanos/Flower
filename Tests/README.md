@@ -182,8 +182,9 @@ dispatcher, so a shard takes about half as long;
 decoding runner on an x86_64 emulator; **Web** builds `Flower.Web` with
 `wasm-tools`.
 
-Tags additionally package and upload the desktop installer in each desktop job.
-Release and image publication wait for all seven platform jobs, so a failed
+Tags and `master` additionally package and upload the desktop installer in each
+desktop job, and the server in the web job.
+Release, dev-channel and image publication wait for all seven platform jobs, so a failed
 build, test, or installer prevents publication. There is no skipped installer
 matrix with an unresolved name on ordinary branch pushes.
 
@@ -198,9 +199,9 @@ because that is the only way it can wait: a tag push fires every `on: push`
 workflow at once and `needs` reaches only jobs in the same file, so a separate
 `publish-server-image.yml` once pushed `latest` for v0.2.0 off a tree whose
 macOS, Windows and Android jobs then failed. Keep every job in the publish
-step's `needs`. The image is built on tags only, so check a Dockerfile change
-with `docker compose build` from `docker/` before tagging; installers can be
-tried with `scripts/package-desktop.sh dmg|appimage|setup` on their own OS.
+step's `needs`. The image is built on tags and on `master` (as `dev`), so
+check a Dockerfile change with `docker compose build` from `docker/` before
+pushing; installers can be tried with `scripts/package-desktop.sh dmg|appimage|setup` on their own OS.
 A tag is not a private act: MinVer reads it, and every installed desktop is
 offered it as an update.
 

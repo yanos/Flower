@@ -103,6 +103,21 @@ public sealed class ServerAdminClient(
     public Task<VibeStatusDto> SetVibePausedAsync(bool paused, CancellationToken ct = default) =>
         SendAsync<VibeStatusDto>(HttpMethod.Post, paused ? "/api/admin/vibe/pause" : "/api/admin/vibe/resume", null, ct);
 
+    public Task<ServerUpdateDto> GetUpdateAsync(CancellationToken ct = default) =>
+        SendAsync<ServerUpdateDto>(HttpMethod.Get, "/api/admin/update", null, ct);
+
+    public Task<ServerUpdateDto> CheckUpdateAsync(bool force, CancellationToken ct = default) =>
+        SendAsync<ServerUpdateDto>(HttpMethod.Post, $"/api/admin/update/check?force={(force ? "true" : "false")}", null, ct);
+
+    public Task<ServerUpdateDto> SetUpdateChannelAsync(string channel, CancellationToken ct = default) =>
+        SendAsync<ServerUpdateDto>(HttpMethod.Post, $"/api/admin/update/channel?channel={Uri.EscapeDataString(channel)}", null, ct);
+
+    public Task<ServerUpdateDto> InstallUpdateAsync(CancellationToken ct = default) =>
+        SendAsync<ServerUpdateDto>(HttpMethod.Post, "/api/admin/update/install", null, ct);
+
+    public Task<ServerUpdateDto> RestartServerAsync(CancellationToken ct = default) =>
+        SendAsync<ServerUpdateDto>(HttpMethod.Post, "/api/admin/restart", null, ct);
+
     public Task<AdminLibraryStatusDto> GetLibraryStatusAsync(CancellationToken ct = default) =>
         SendAsync<AdminLibraryStatusDto>(HttpMethod.Get, "/api/admin/library", null, ct);
 

@@ -27,6 +27,16 @@
     <ProjectReference Include="..\Flower.SemanticAudio.Onnx\Flower.SemanticAudio.Onnx.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flower.Server.Tests" />
+  </ItemGroup>
+
+  <!-- Set by docker/Dockerfile and scripts/package-server.sh: the builds that
+       an administrator can update from the app (ServerUpdateSupport). -->
+  <ItemGroup Condition="'$(FlowerReleaseBuild)' == 'true'">
+    <AssemblyMetadata Include="FlowerReleaseBuild" Value="true" />
+  </ItemGroup>
+
   <!-- The licences as plain files beside Flower.Server.dll, where someone
        looking inside a Docker image or a copied publish folder will find
        them: the server ships FFmpeg (inside libffaudio.so) and TagLib#, both

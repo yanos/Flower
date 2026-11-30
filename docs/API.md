@@ -692,6 +692,23 @@ The invite's hosts are the origin the request arrived on (left out when
 reports to a paired device — the public one among them when public access is on. A revoked device learns of it from `trustsCaller: false` on its next
 `/info` poll, or a `401 device-unknown` on its next sync.
 
+### Updates and restart
+
+All answer with `ServerUpdateDto` (`ServerAdminContracts.cs`): `version`, `channel`,
+`available`, `canInstall`, `cannotInstallReason`, `state`, `progress`, `error`,
+`canRestart`, `instanceId`, `checkedAt`, `channelOverriddenBy`.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/update` | Nothing; for polling |
+| POST | `/update/check?force=false` | Asks GitHub, or answers from a check in the last 15 minutes |
+| POST | `/update/channel?channel=Stable` | `Stable`, `Beta` or `Dev`; then checks. `409` if set outside the settings file |
+| POST | `/update/install` | Starts installing the newest. `409` if it cannot or already is |
+| POST | `/restart` | Restarts the server. `409` while an update is being installed |
+
+`state` is `Idle`, `Downloading`, `Installing`, `Restarting` or `Failed`.
+`instanceId` is new at every start: poll until it changes.
+
 ### Settings
 
 `GET /settings` returns `ServerSettingsDto`; `PUT /settings` takes

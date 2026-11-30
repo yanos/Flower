@@ -194,7 +194,7 @@ names (`music_audioset_epoch_15_esc_90.14-text-fp16.onnx`, and so on). Not `larg
 goes by: that is Hugging Face's conversion, the broken one, and naming the
 release after it would point at the wrong file. The release is a pre-release,
 because the dmg's update check asks GitHub for `releases/latest`
-(`GitHubReleaseUpdater`), and a full release here could be the one it gets
+(`ReleaseFeed`), and a full release here could be the one it gets
 back. The tag doesn't start with `v`, so the suite runs on it as on any push
 but nothing is built or published. `SemanticAudioModelManifest` in
 `Flower.Core` names the release URL and each file's size and SHA-256, so the

@@ -5,7 +5,7 @@ using Xunit;
 namespace Flower.Tests.AppShell;
 
 // Whether a release is newer than the build running - the dmg's own check
-// (GitHubReleaseUpdater) compares a tag with AppVersion, and gets it wrong in
+// (ReleaseFeed) compares a tag with AppVersion, and gets it wrong in
 // the ways that matter if it compares strings, or treats a pre-release as the
 // release it leads up to.
 public class ReleaseVersionTests

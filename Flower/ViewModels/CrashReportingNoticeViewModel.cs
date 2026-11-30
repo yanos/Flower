@@ -19,7 +19,7 @@ namespace Flower.ViewModels;
 // does send is the one that asks.
 public sealed partial class CrashReportingNoticeViewModel : ViewModelBase
 {
-    public const string PrivacyPage = "https://github.com/" + GitHubReleaseUpdater.Repository + "/blob/master/docs/PRIVACY.md";
+    public const string PrivacyPage = "https://github.com/" + ReleaseFeed.Repository + "/blob/master/docs/PRIVACY.md";
 
     private readonly Action _turnOff;
     private readonly Action _seen;

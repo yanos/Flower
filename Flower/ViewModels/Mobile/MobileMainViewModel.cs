@@ -1001,6 +1001,9 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 Resources.Start();
             else
                 Resources.Stop();
+
+            if (value == MobileSheet.Settings)
+                Main.RefreshPairedServerUpdate();
         }
     }
 

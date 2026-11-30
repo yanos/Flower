@@ -517,6 +517,71 @@ public static class AdminEndpoints
             (HttpContext context, IOptionsMonitor<FlowerServerOptions> options, IConfiguration configuration, SemanticAudioService vibe) =>
                 SetPausedAsync(context, options, configuration, vibe, paused: false));
 
+        // This server's own version: what its channel offers, installing it,
+        // and restarting. Only /update/check and /update/install reach GitHub,
+        // so a page can poll /update.
+        static IResult UpdateStatus(ServerUpdates updates, IConfiguration configuration, JsonSerializerOptions json) =>
+            Results.Json(updates.Describe(
+                SettingsOverrides.OverriddenBy(configuration, nameof(FlowerServerOptions.UpdateChannel))), json);
+
+        authenticated.MapGet("/update", (ServerUpdates updates, IConfiguration configuration) =>
+            UpdateStatus(updates, configuration, jsonOptions));
+
+        authenticated.MapPost("/update/check", async (
+            HttpContext context, ServerUpdates updates, IConfiguration configuration, bool? force) =>
+        {
+            await updates.CheckAsync(force == true, context.RequestAborted);
+            return UpdateStatus(updates, configuration, jsonOptions);
+        });
+
+        // Applied at once, like a pause: it changes what is on offer, not
+        // what is running.
+        authenticated.MapPost("/update/channel", async (
+            HttpContext context, ServerUpdates updates, IOptionsMonitor<FlowerServerOptions> options,
+            IConfiguration configuration, string? channel) =>
+        {
+            if (!Enum.GetNames<UpdateChannel>().Contains(channel))
+                return Problems.BadRequest($"The update channel is one of {string.Join(", ", Enum.GetNames<UpdateChannel>())}.");
+            if (SettingsOverrides.OverriddenBy(configuration, nameof(FlowerServerOptions.UpdateChannel)) is { } overriddenBy)
+                return Problems.Of(StatusCodes.Status409Conflict, ProblemCodes.Conflict, $"{overriddenBy} sets the update channel.");
+
+            await ServerSettingsWriter.WriteAsync(options.CurrentValue.DataDirectory,
+                new Dictionary<string, JsonNode?> { [nameof(FlowerServerOptions.UpdateChannel)] = JsonValue.Create(channel) },
+                context.RequestAborted);
+            (configuration as IConfigurationRoot)?.Reload();
+            logger.LogInformation("{Fingerprint} set the update channel to {Channel}.", context.Items[AdminFingerprintKey], channel);
+
+            await updates.CheckAsync(force: true, context.RequestAborted);
+            return UpdateStatus(updates, configuration, jsonOptions);
+        });
+
+        // Answered as soon as it has started; GET /update follows it.
+        authenticated.MapPost("/update/install", (HttpContext context, ServerUpdates updates, IConfiguration configuration) =>
+        {
+            if (!updates.TryStartInstall())
+            {
+                var status = updates.Describe(null);
+                return Problems.Of(StatusCodes.Status409Conflict, ProblemCodes.Conflict,
+                    status.CannotInstallReason ?? "An update is already being installed.");
+            }
+
+            logger.LogInformation("{Fingerprint} started a server update.", context.Items[AdminFingerprintKey]);
+            return UpdateStatus(updates, configuration, jsonOptions);
+        });
+
+        authenticated.MapPost("/restart", (
+            HttpContext context, ServerUpdates updates, ServerRestart restart, IConfiguration configuration) =>
+        {
+            if (!restart.CanRestart)
+                return Problems.Of(StatusCodes.Status409Conflict, ProblemCodes.Conflict, "This server cannot restart itself.");
+            if (updates.IsInstalling)
+                return Problems.Of(StatusCodes.Status409Conflict, ProblemCodes.Conflict, "An update is being installed; the server restarts when it is done.");
+
+            logger.LogInformation("{Fingerprint} restarted the server.", context.Items[AdminFingerprintKey]);
+            restart.Request();
+            return UpdateStatus(updates, configuration, jsonOptions);
+        });
+
         authenticated.MapGet("/library", (LibraryRescanCoordinator rescans, LibraryWriteAccess writeAccess) =>
             Results.Json(DescribeLibrary(rescans, writeAccess), jsonOptions));
 

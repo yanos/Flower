@@ -110,6 +110,36 @@ public sealed record ServerSettingsUpdateDto(
     int? VibeClipsPerSong = null,
     bool? EndlessPlayEnabled = null);
 
+// GET /api/admin/update - the server's own version, what its update channel
+// (UpdateChannel's name) offers, and where installing it has got to. What the
+// POSTs beside it - check, channel, install - and /restart answer with, too.
+//
+// Available is null when nothing newer is known. CannotInstallReason says why
+// there is no installing it from here. InstanceId changes with every start, so
+// a client that polls across a restart knows which side of it answered.
+public sealed record ServerUpdateDto(
+    string Version,
+    string Channel,
+    string? Available,
+    bool CanInstall,
+    string? CannotInstallReason,
+    string State,
+    double? Progress,
+    string? Error,
+    bool CanRestart,
+    string InstanceId,
+    DateTimeOffset? CheckedAt = null,
+    string? ChannelOverriddenBy = null);
+
+public static class ServerUpdateStates
+{
+    public const string Idle = "Idle";
+    public const string Downloading = "Downloading";
+    public const string Installing = "Installing";
+    public const string Restarting = "Restarting";
+    public const string Failed = "Failed";
+}
+
 // GET /api/admin/vibe/status - where Vibe Playlists stand on the server, for
 // the settings page to poll while it shows them (docs/VIBE-PLAYLIST-PLAN.md,
 // "The settings page"). State is SemanticAudioState's name, a string for the

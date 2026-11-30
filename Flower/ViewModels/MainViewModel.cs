@@ -1571,6 +1571,43 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         return PairingCodes.IssueAsync(http => CreateServerAdminClient(http, device), device.BaseUri, _logger);
     }
 
+    // The paired server's version and restart, on mobile's Settings sheet for
+    // an administrator's phone; desktop has the same on the server's own page.
+    // Made, and asked, when the sheet opens (RefreshPairedServerUpdate). Kept
+    // while the server is away, since a restart is followed by it.
+    private ServerUpdateViewModel? _pairedServerUpdate;
+    public ServerUpdateViewModel? PairedServerUpdate
+    {
+        get => _pairedServerUpdate;
+        private set => SetProperty(ref _pairedServerUpdate, value);
+    }
+
+    private (string Fingerprint, Uri BaseUri)? _pairedServerUpdateFor;
+    private HttpClient? _pairedServerUpdateHttp;
+
+    public void RefreshPairedServerUpdate()
+    {
+        if (PairedServerUpdate is { IsBusy: true } && _pairedServerUpdateFor?.Fingerprint == PairedServerFingerprint)
+            return;
+
+        if (!CanInviteDeviceToPairedServer || _reachability?.PairedServerDevice is not { } device)
+        {
+            if (_pairedServerUpdateFor?.Fingerprint != PairedServerFingerprint)
+                PairedServerUpdate = null;
+            return;
+        }
+
+        if (PairedServerUpdate is null || _pairedServerUpdateFor != (device.Fingerprint, device.BaseUri))
+        {
+            _pairedServerUpdateFor = (device.Fingerprint, device.BaseUri);
+            _pairedServerUpdateHttp ??= PeerHttpClient.Create(TimeSpan.FromSeconds(15));
+            PairedServerUpdate = new ServerUpdateViewModel(
+                new RemoteServerSettingsBackend(CreateServerAdminClient(_pairedServerUpdateHttp, device)));
+        }
+
+        _ = PairedServerUpdate.LoadAsync();
+    }
+
     // Every admin call this ViewModel and ServerAdmin make signs as this
     // device with the same identity; only the route differs.
     private ServerAdminClient CreateServerAdminClient(HttpClient http, DiscoveredDevice device) =>
@@ -2287,6 +2324,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         _subscriptions.Dispose();
         _busyStatus?.Dispose();
         Resources.Dispose();
+        _pairedServerUpdateHttp?.Dispose();
         _playbackNoticeTimer?.Stop();
         Home.Dispose();
         Queue.Dispose();

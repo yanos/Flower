@@ -30,9 +30,13 @@ public class AppUpdatesTests
     private sealed class FakeUpdate(string version) : AppUpdate(version)
     {
         public int Installs { get; private set; }
-        public override string InstallLabel => "Restart to Update";
-        public override string Description => $"Flower {Version} is ready.";
-        public override void Install() => Installs++;
+        public Exception? Failure { get; set; }
+
+        public override Task InstallAsync(IProgress<double>? progress, CancellationToken ct = default)
+        {
+            Installs++;
+            return Failure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
+        }
     }
 
     private sealed class FakeUpdater : IAppUpdater
@@ -52,6 +56,9 @@ public class AppUpdatesTests
 
     private static AppUpdatesViewModel Updates(FakeUpdater updater, AppSettings settings) =>
         new(updater, settings, () => Task.CompletedTask, NullLogger<AppUpdatesViewModel>.Instance, new FixedClock());
+
+    private static Task InstallAsync(AppUpdatesViewModel updates) =>
+        ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)updates.InstallCommand).ExecuteAsync(null);
 
     [Fact]
     public async Task A_first_launch_checks_and_remembers_when()
@@ -138,7 +145,7 @@ public class AppUpdatesTests
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)updates.CheckNowCommand).ExecuteAsync(null);
         Assert.Equal(1, updater.Checks);
 
-        updates.InstallCommand.Execute(null);
+        await InstallAsync(updates);
         Assert.Equal(1, update.Installs);
     }
 
@@ -174,7 +181,7 @@ public class AppUpdatesTests
 
         // The switch starts its check without waiting on it; the fake answers
         // at once, so it is over by the next line.
-        updates.GetsBetaReleases = true;
+        updates.Channel = UpdateChannel.Beta;
 
         Assert.Equal(UpdateChannel.Beta, settings.UpdateChannel);
         Assert.Equal(1, updater.Checks);
@@ -193,9 +200,93 @@ public class AppUpdatesTests
         var settings = new AppSettings { UpdateChannel = UpdateChannel.Beta, LastUpdateCheck = Now.AddHours(-1) };
         var updates = Updates(updater, settings);
 
-        updates.GetsBetaReleases = false;
+        updates.Channel = UpdateChannel.Stable;
 
         Assert.Equal(UpdateChannel.Stable, settings.UpdateChannel);
         Assert.Equal(UpdateChannel.Stable, updater.LastChannel);
+    }
+
+    [Fact]
+    public async Task A_failed_install_says_why_and_can_be_tried_again()
+    {
+        var update = new FakeUpdate("0.5.0") { Failure = new UpdateFailedException("the disk is full") };
+        var updates = Updates(new FakeUpdater { Next = update }, new AppSettings());
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+
+        await InstallAsync(updates);
+
+        Assert.Contains("the disk is full", updates.BannerText);
+        Assert.False(updates.IsInstalling);
+        Assert.True(updates.InstallCommand.CanExecute(null));
+
+        update.Failure = null;
+        await InstallAsync(updates);
+        Assert.Equal(2, update.Installs);
+        Assert.True(updates.IsInstalling);
+    }
+
+    [Fact]
+    public async Task Changing_the_channel_drops_an_update_the_old_one_offered()
+    {
+        var updater = new FakeUpdater { Next = new FakeUpdate("0.6.0-beta.1") };
+        var settings = new AppSettings { UpdateChannel = UpdateChannel.Beta };
+        var updates = Updates(updater, settings);
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+
+        updater.Next = null;
+        updates.Channel = UpdateChannel.Stable;
+
+        Assert.Null(updates.Available);
+        Assert.Equal(UpdateChannel.Stable, updater.LastChannel);
+    }
+
+    [Fact]
+    public async Task The_dev_channel_looks_hourly_and_moves_on_to_the_newer_build()
+    {
+        var updater = new FakeUpdater { Next = new FakeUpdate("0.6.0-alpha.0.1") };
+        var settings = new AppSettings { UpdateChannel = UpdateChannel.Dev, LastUpdateCheck = Now.AddMinutes(-59) };
+        var updates = Updates(updater, settings);
+
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, updater.Checks);
+
+        settings.LastUpdateCheck = Now.AddHours(-1);
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("0.6.0-alpha.0.1", updates.Available?.Version);
+
+        settings.LastUpdateCheck = Now.AddHours(-1);
+        updater.Next = new FakeUpdate("0.6.0-alpha.0.2");
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("0.6.0-alpha.0.2", updates.Available?.Version);
+    }
+
+    [Fact]
+    public async Task Installing_a_dev_build_takes_the_newest_there_is_by_then()
+    {
+        var found = new FakeUpdate("0.6.0-alpha.0.1");
+        var updater = new FakeUpdater { Next = found };
+        var updates = Updates(updater, new AppSettings { UpdateChannel = UpdateChannel.Dev });
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+
+        var newer = new FakeUpdate("0.6.0-alpha.0.2");
+        updater.Next = newer;
+        await InstallAsync(updates);
+
+        Assert.Equal(0, found.Installs);
+        Assert.Equal(1, newer.Installs);
+    }
+
+    [Fact]
+    public async Task A_dev_build_already_found_still_installs_when_looking_again_fails()
+    {
+        var found = new FakeUpdate("0.6.0-alpha.0.1");
+        var updater = new FakeUpdater { Next = found };
+        var updates = Updates(updater, new AppSettings { UpdateChannel = UpdateChannel.Dev });
+        await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
+
+        updater.Failure = new System.Net.Http.HttpRequestException("rate limited");
+        await InstallAsync(updates);
+
+        Assert.Equal(1, found.Installs);
     }
 }

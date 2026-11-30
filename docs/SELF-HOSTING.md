@@ -162,14 +162,18 @@ Use a fresh backup destination each time. Backups contain private keys and diagn
 
 ## Updating
 
-Back up first, then run:
+The simplest way is from an administrator's app: **Server updates**, in **Server Settings → General** or the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart server** is beside it and needs no update. Both interrupt whoever is listening.
+
+The server keeps the update in its data folder and goes on running it after a container restart. If the new version can't start, the server goes back to the previous one. Servers running from source are updated with Git instead, but can be restarted from the app.
+
+To update the Docker image itself, back up first, then run:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-Keep the same Compose overrides used during installation. The `latest` image follows stable releases and changes when pulled. For betas or pinned versions, see [Image versions](SERVER-REFERENCE.md#image-versions).
+Keep the same Compose overrides used during installation. The `latest` image follows stable releases and changes when pulled. The newer of the image and an update installed from the app is the one that runs. For betas or pinned versions, see [Image versions](SERVER-REFERENCE.md#image-versions).
 
 While Flower is in early development, keep apps and server versions close together: protocols and stored data can change between releases.
 

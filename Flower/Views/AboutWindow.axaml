@@ -46,7 +46,7 @@
               IsVisible="{Binding Available, Converter={x:Static avc:ObjectConverters.IsNull}}"
               HorizontalAlignment="Center"/>
       <Button Classes="standard primary"
-              Content="{Binding Available.InstallLabel, FallbackValue=''}"
+              Content="Install"
               Command="{Binding InstallCommand}"
               IsVisible="{Binding Available, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
               HorizontalAlignment="Center"/>

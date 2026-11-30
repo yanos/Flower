@@ -158,8 +158,8 @@ namespace Flower.Persistence
         public double  LastScrollOffsetY  { get; set; }
 
         // Whether a desktop installed from a release looks for a newer one on
-        // its own, when it last did, and which releases it takes (betas as
-        // well, or not) - see AppUpdatesViewModel, which is the only thing
+        // its own, when it last did, and which builds it takes
+        // (releases, betas, dev builds) - see AppUpdatesViewModel, which is the only thing
         // that reads them. The date is what keeps a check to one a day across
         // launches as well as within one.
         public bool            CheckForUpdatesAutomatically { get; set; } = true;

@@ -6,8 +6,8 @@ namespace Flower.Services
 {
     // Semantic-version precedence (semver.org, section 11), for telling
     // whether a release is newer than the build that is running. Velopack
-    // does its own on Windows and Linux; this is for GitHubReleaseUpdater,
-    // which compares a tag with AppVersion itself.
+    // does its own on Windows and Linux; this is for ReleaseFeed, which picks
+    // the release, and for the server's own updates (ServerUpdates).
     public static class ReleaseVersion
     {
         // Whether `candidate` comes after `current`. A leading "v" (a tag)

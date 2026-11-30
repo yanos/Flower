@@ -28,6 +28,8 @@ services:
     #   dockerfile: docker/Dockerfile
     container_name: flower
     restart: unless-stopped
+    # A process 1 that can be ended by a crash, so the line above applies to one.
+    init: true
 
     # Required for LAN discovery: a bridge drops mDNS multicast. Linux only.
     # Elsewhere, use docker-compose.non-linux.yml instead of editing this.

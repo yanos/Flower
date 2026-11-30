@@ -54,6 +54,7 @@ is left. Read the relevant one before touching that area.
 - `CITED-DECISIONS.md` — resolves source comments citing a retired review's tier or finding number, including every finding of the September and October 2026 code reviews (all closed).
 - `USER-FLOW-REVIEW.md` — open findings of the `user-flow-review` skill: data loss, wrong actions, dead ends. An open P0 blocks `/release`. Exists only while a finding is open.
 - `SYNC-PLAN.md` — device↔server sync, ingest (admin devices mirroring files, edits, moves and removals to the server), Music.app history, Flower's own folder.
+- `UPDATES-PLAN.md` — update channels (Stable, Beta, Dev), Install on the desktops, updating and restarting the server from an administrator's app.
 - `PLAYLIST-SYNC-PLAN.md` — lasting playlist entries, server revisions and three-way merge; fixes UF-18 to UF-24. All three phases are built.
 - `AUDIO-QUALITY-PLAN.md` — render-path defects and PCM-level tests, the float pipeline and output stage, and the audiophile features (EQ, gapless, hi-res, DSD, low latency); what is left is at the top.
 - `VIBE-PLAYLIST-PLAN.md` — Vibe Playlists and Endless Play (CLAP via ONNX Runtime in `Flower.SemanticAudio.Onnx`, engine in `Flower.Core/SemanticAudio/`).
@@ -141,9 +142,10 @@ Everything is `.github/workflows/tests.yml`. A `v*` tag also publishes the
 server image to GHCR and the desktop installers to a GitHub release, gated on
 every other job; keep the publish jobs in that file with every job in their
 `needs`. A tag is what every installed desktop is offered as an update: a
-release to everyone, a `-beta.N` tag only to the beta channel (Settings' "Get
-beta releases", the `beta` image), and any other pre-release label to no one
-(`UpdateChannel`, `scripts/image-channels.py`).
+release to everyone, a `-beta.N` tag only to the beta and dev channels, and any
+other pre-release label to no one (`UpdateChannel`, `scripts/image-channels.py`).
+A push to `master` publishes to the dev channel the same way: the fixed `dev`
+release and the `dev` image (`docs/UPDATES-PLAN.md`).
 Details: Tests/README.md, "CI".
 
 ## Git & Style

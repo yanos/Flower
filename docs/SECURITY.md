@@ -203,6 +203,17 @@ clicking privileged actions. Device aliases are cleaned of control and
 bidirectional-override characters and limited to 64 characters before storage
 or logging.
 
+## Updates from the app
+
+An administrator can have the server download and run a newer build of itself.
+The build comes only from this project's GitHub releases over HTTPS and is
+refused unless it matches the size and SHA-256 GitHub lists. No request names a
+version, file or address: a caller picks only between three channels. The server
+never holds the Docker socket.
+
+The build runs from the data directory, which the server can write to. Set
+`InAppUpdates` to `false` to run only what the image contains.
+
 ## Security limitations
 
 - An administrator is trusted as the owner. Revoke a compromised administrator

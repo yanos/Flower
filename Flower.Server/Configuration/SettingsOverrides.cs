@@ -35,6 +35,7 @@ public static class SettingsOverrides
         nameof(FlowerServerOptions.EndlessPlayEnabled),
         nameof(FlowerServerOptions.VibeClipsPerSong),
         nameof(FlowerServerOptions.SemanticAudioPaused),
+        nameof(FlowerServerOptions.UpdateChannel),
     ];
 
     // Each of PageSettings that something above flower-server.json sets, with

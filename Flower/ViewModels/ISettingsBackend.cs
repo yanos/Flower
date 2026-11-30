@@ -81,6 +81,11 @@ public sealed record SettingsCapabilities
     // the server's answer.
     public bool AiFeatures { get; init; }
 
+    // The server's version: its update channel, installing an update and
+    // restarting it (ServerUpdateViewModel). Server-only - a device's own
+    // updates are AppUpdatesViewModel's.
+    public bool ServerUpdates { get; init; }
+
     // A Rescan files button: a server's, scanned from afar. The app has
     // none - its folder watcher keeps the library in step on its own.
     public bool RescanButton { get; init; }
@@ -274,6 +279,19 @@ public interface ISettingsBackend
     // restart (MusicLibrarySettings.SemanticAudioPaused).
     Task<VibeStatusDto> SetVibePausedAsync(bool paused, CancellationToken ct = default) =>
         throw new NotSupportedException("Vibe Playlists aren't made here.");
+
+    // The server's own version and restart (Capabilities.ServerUpdates), all
+    // applied at once and each answering with where things then stand.
+    Task<ServerUpdateDto> LoadServerUpdateAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server is updated from here.");
+    Task<ServerUpdateDto> CheckServerUpdateAsync(bool force, CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server is updated from here.");
+    Task<ServerUpdateDto> SetServerUpdateChannelAsync(UpdateChannel channel, CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server is updated from here.");
+    Task<ServerUpdateDto> InstallServerUpdateAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server is updated from here.");
+    Task<ServerUpdateDto> RestartServerAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server is restarted from here.");
 
     // How many of the library's tracks live under this folder, or -1 for "cannot
     // say cheaply" (see LibraryPathRow.SongCount).

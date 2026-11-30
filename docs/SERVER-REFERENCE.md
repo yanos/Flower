@@ -56,6 +56,8 @@ Names below belong inside the `Flower` object.
 | `TrustTailscaleRange` | `true` | Allow addresses in `100.64.0.0/10` |
 | `AllowedCidrs` | Empty | Additional allowed networks, such as `10.8.0.0/24` |
 | `TrustedProxies` | Empty | Proxies allowed to supply the caller's IP address |
+| `UpdateChannel` | `Stable` | Builds the app offers to update this server with: `Stable`, `Beta` or `Dev` |
+| `InAppUpdates` | `true` | Let administrators update this server from the app; [details](#image-versions) |
 | `SendCrashReports` | `true` | Send crash and sampled performance reports; [details](PRIVACY.md) |
 | `AiFeaturesEnabled` | `false` | Enable server AI analysis and features |
 | `VibeEnabled` | `true` | Offer Vibe Playlists when AI features are enabled |
@@ -227,11 +229,19 @@ Port changes don't bypass a network that intercepts TLS certificates.
 |---|---|
 | `latest` | Newest stable release |
 | `beta` | Newest stable release or beta, whichever is newer |
+| `dev` | Latest `master` that passed its tests; can be broken |
 | Full version, such as `1.2.3` | That version only |
 
 Set `FLOWER_IMAGE=ghcr.io/yanos/flower-server:beta` in `.env`, or use a full
 version to pin it. Then pull and recreate with your deployment's Compose files.
 Alpha and release-candidate tags don't update `latest` or `beta`.
+
+An update installed from the app is kept in `updates` in the data folder and runs
+when it is newer than the image. To make the image run whatever its version, as
+when pinning an older one, set `Flower__InAppUpdates=false`; this also turns off
+updating from the app. `UpdateChannel` (`Stable`, `Beta` or `Dev`) is what the app
+offers, and is set from the app.
+
 Images are published for Linux amd64 and arm64.
 
 Keep a backup before trying a beta. Turning betas off doesn't make an older

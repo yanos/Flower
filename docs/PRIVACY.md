@@ -14,6 +14,7 @@ Some features connect to external services. Release builds also send crash repor
 | Online artwork search | Apple iTunes Search, MusicBrainz / Cover Art Archive, Deezer | Only when you select **Find online** |
 | Pasted artwork link | The site the link names | Only when you select **Paste** with an image's web link copied |
 | Update checks | GitHub | On by default on desktop; can be disabled |
+| Server update checks | GitHub | Only when an administrator opens the server's settings, checks, or installs an update |
 | AI model download | GitHub | Only if server AI features are enabled |
 | Public IP lookup | ipify and Cloudflare | When public access is enabled or the server Network page is open |
 
@@ -136,10 +137,15 @@ your IP address.
 
 ### Updates
 
-Desktop release installations check GitHub's release list once a day.
+Desktop release installations check GitHub's release list once a day, or
+once an hour on the Dev channel.
 **Settings → General → Check for updates automatically** disables automatic
-checks. **Get beta releases** changes which release is offered, not the
+checks. **Update channel** changes which build is offered, not the
 information sent.
+
+A server checks when an administrator opens its settings, presses **Check now**
+or changes its update channel, and downloads an update only when one presses
+**Install**.
 
 ### Vibe Playlists and Endless Play
 

@@ -13,6 +13,7 @@ using Flower.Persistence;
 using Flower.Persistence.Sql;
 using Flower.SemanticAudio;
 using Flower.Server.Services;
+using Flower.Services;
 
 namespace Flower.Server.Tests.TestSupport;
 
@@ -85,8 +86,42 @@ public sealed class FlowerServerFixture : WebApplicationFactory<Program>, IAsync
             services.AddSingleton(sp => new PublicAddressProbe(
                 sp.GetRequiredService<ILogger<PublicAddressProbe>>(), new OfflineHandler()));
             services.AddSingleton(new SemanticAudioModelSource(new OfflineHandler()));
+
+            // Nor GitHub, and never this process replaced.
+            services.AddSingleton(new ServerUpdateSource(ReleaseFeed.CreateClient(new UpdateHandler(this))));
+            services.AddSingleton<IServerProcess>(Process);
+            services.AddSingleton(UpdateSupport);
+            services.AddSingleton(new InstalledUpdate(_dataDirectory, OwnVersion, AppContext.BaseDirectory));
         });
         SemanticAudioModelStore.ReconnectDelay = TimeSpan.Zero;
+    }
+
+    // What a server update finds (ServerUpdateEndpointTests); offline when null.
+    public Func<HttpRequestMessage, HttpResponseMessage>? Online { get; set; }
+    public ServerUpdateSupport UpdateSupport { get; init; } = new(true, null);
+    public string OwnVersion { get; init; } = AppVersion.Display;
+    public RecordedProcess Process { get; } = new();
+
+    // Says it was replaced, and by which build (null: the same one).
+    public sealed class RecordedProcess : IServerProcess
+    {
+        private readonly TaskCompletionSource<string?> _relaunched = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<string?> Relaunched => _relaunched.Task;
+        public bool CanRelaunch => true;
+
+        public int Relaunch(string? serverDll = null)
+        {
+            _relaunched.TrySetResult(serverDll);
+            return 0;
+        }
+    }
+
+    private sealed class UpdateHandler(FlowerServerFixture fixture) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            fixture.Online is { } answer
+                ? Task.FromResult(answer(request))
+                : throw new HttpRequestException("Tests do not reach the internet.");
     }
 
     private sealed class OfflineHandler : HttpMessageHandler

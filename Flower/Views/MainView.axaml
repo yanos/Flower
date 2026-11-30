@@ -514,18 +514,19 @@
                                       Margin="0,0,8,0"
                                       VerticalAlignment="Center"/>
           <TextBlock Grid.Column="1"
-                     Text="{Binding Available.Description, FallbackValue=''}"
+                     Text="{Binding BannerText}"
                      FontSize="12"
                      TextWrapping="Wrap"
                      VerticalAlignment="Center"/>
           <Button Grid.Column="2"
                   Classes="standard primary small"
-                  Content="{Binding Available.InstallLabel, FallbackValue=''}"
+                  Content="Install"
                   Command="{Binding InstallCommand}"
                   Margin="8,0,0,0"
                   VerticalAlignment="Center"/>
           <Button Grid.Column="3"
                   Command="{Binding DismissCommand}"
+                  IsEnabled="{Binding !IsInstalling}"
                   ToolTip.Tip="Dismiss"
                   Background="Transparent"
                   BorderThickness="0"

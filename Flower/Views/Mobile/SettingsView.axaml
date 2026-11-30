@@ -534,6 +534,37 @@
         </StackPanel>
       </Border>
 
+      <!-- The server's version, for its administrators: the same as the
+           server's page has on desktop - see ServerUpdateViewModel. -->
+      <Border Classes="card" DataContext="{Binding Main.PairedServerUpdate}"
+              x:DataType="fvm:ServerUpdateViewModel"
+              IsVisible="{Binding IsOffered, FallbackValue=False}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section-header" Text="SERVER UPDATES" Margin="0,0,0,4" />
+          <StackPanel IsEnabled="{Binding CanChangeChannel}">
+            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsStable}" Content="Stable" />
+            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsBeta}" Content="Beta" />
+            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsDev}" Content="Dev" />
+          </StackPanel>
+          <TextBlock Classes="note" Text="{Binding ChannelNote}" />
+          <TextBlock Classes="note" Text="{Binding ChannelLockMessage}"
+                     IsVisible="{Binding ChannelLockMessage, Converter={x:Static avc:ObjectConverters.IsNotNull}}" />
+          <WrapPanel ItemSpacing="10" LineSpacing="8">
+            <Button Classes="primary action" Content="Install"
+                    Command="{Binding InstallCommand}"
+                    IsEnabled="{Binding CanInstall}"
+                    IsVisible="{Binding ShowsInstall}" />
+            <Button Classes="secondary soft" Content="Check now"
+                    Command="{Binding CheckNowCommand}"
+                    IsEnabled="{Binding CanCheck}" />
+            <Button Classes="secondary soft" Content="{Binding RestartLabel}"
+                    Command="{Binding RestartCommand}"
+                    IsEnabled="{Binding CanRestart}" />
+          </WrapPanel>
+          <TextBlock Classes="note" Text="{Binding StatusText}" />
+        </StackPanel>
+      </Border>
+
       <!-- Adding another phone or laptop to this server, without needing a
            desktop or a browser to do it - shown only if this device is paired
            with a Flower.Server that is reachable right now *and* that server

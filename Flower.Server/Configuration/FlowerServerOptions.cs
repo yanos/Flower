@@ -176,6 +176,15 @@ public sealed class FlowerServerOptions : MusicLibrarySettings
     // before the container exists, so a change needs a restart.
     public bool SendCrashReports { get; set; } = true;
 
+    // Which builds an administrator is offered to update this server with -
+    // see ServerUpdates. Set from the settings page.
+    public Flower.Services.UpdateChannel UpdateChannel { get; set; } = Flower.Services.UpdateChannel.Stable;
+
+    // Whether the app may update this server at all. Off, no update is
+    // offered and one already installed is not run: the image is. Not
+    // editable from the page, being a fact about how the server is deployed.
+    public bool InAppUpdates { get; set; } = true;
+
     // Widens LanGuard's built-in private/loopback/CGNAT allow-list (see
     // Program.cs's LanGuard middleware) for a trusted tunnel/proxy whose
     // source range isn't already covered - e.g. a reverse proxy on its own

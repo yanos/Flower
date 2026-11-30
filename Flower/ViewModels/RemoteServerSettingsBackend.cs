@@ -44,6 +44,7 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
         RevealInFileManager = false,
         RescanButton = true,
         AiFeatures = true,
+        ServerUpdates = true,
     };
 
     public async Task<SettingsSnapshot> LoadAsync(CancellationToken ct = default)
@@ -127,6 +128,12 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
     public Task<VibeStatusDto> LoadVibeStatusAsync(CancellationToken ct = default) => client.GetVibeStatusAsync(ct);
     public Task<VibeStatusDto> RetryVibeAsync(CancellationToken ct = default) => client.RetryVibeAsync(ct);
     public Task<VibeStatusDto> SetVibePausedAsync(bool paused, CancellationToken ct = default) => client.SetVibePausedAsync(paused, ct);
+
+    public Task<ServerUpdateDto> LoadServerUpdateAsync(CancellationToken ct = default) => client.GetUpdateAsync(ct);
+    public Task<ServerUpdateDto> CheckServerUpdateAsync(bool force, CancellationToken ct = default) => client.CheckUpdateAsync(force, ct);
+    public Task<ServerUpdateDto> SetServerUpdateChannelAsync(UpdateChannel channel, CancellationToken ct = default) => client.SetUpdateChannelAsync(channel.ToString(), ct);
+    public Task<ServerUpdateDto> InstallServerUpdateAsync(CancellationToken ct = default) => client.InstallUpdateAsync(ct);
+    public Task<ServerUpdateDto> RestartServerAsync(CancellationToken ct = default) => client.RestartServerAsync(ct);
 
     public Task<byte[]?> LoadServerIconAsync(CancellationToken ct = default) => client.GetServerIconAsync(ct);
     public Task SetServerIconAsync(byte[] png, CancellationToken ct = default) => client.SetServerIconAsync(png, ct);

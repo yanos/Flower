@@ -28,6 +28,7 @@ These files contain design notes, plans and completed reviews. Use the guides ab
 - [CarPlay and Android Auto](CAR-PLAN.md)
 - [Apple TV](APPLE-TV-PLAN.md)
 - [Localization](LOCALIZATION-PLAN.md)
+- [Updates](UPDATES-PLAN.md)
 - [Library sync](SYNC-PLAN.md)
 - [Playlist sync](PLAYLIST-SYNC-PLAN.md)
 - [Vibe Playlists and Endless Play](VIBE-PLAYLIST-PLAN.md)

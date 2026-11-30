@@ -18,7 +18,7 @@ Download the [latest Flower release](https://github.com/yanos/Flower/releases/la
 
 **Installer warnings:** Desktop releases aren't yet signed with a publisher certificate. On macOS, try **System Settings → Privacy & Security → Open Anyway** after attempting to open Flower. On Windows, you may see **More info → Run anyway**. Only bypass a warning if you downloaded Flower from the official release page. See [Apple's instructions](https://support.apple.com/en-us/102445).
 
-Desktop versions check for updates automatically. To receive betas, enable **Settings → General → Get beta releases**.
+Desktop versions check for updates automatically. **Install** in the update banner downloads the new version, installs it and restarts Flower. To receive betas, or the latest development builds, change **Settings → General → Update channel**. Development builds can be broken.
 
 ### Supported files
 

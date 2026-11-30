@@ -1,8 +1,11 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 
 using AppKit;
+
+using Foundation;
 
 using Avalonia;
 
@@ -67,14 +70,16 @@ class Program
         // construction.
         PlatformNowPlaying.Current = new AppleNowPlaying();
 
-        // A newer dmg, looked for on GitHub (a release, or a beta when
-        // Settings asks for them) - only in the dmg itself (see
-        // FlowerReleaseBuild in the csproj). Velopack updates the other two
-        // desktops in place; here it would need the app signed.
+        // A newer dmg, looked for on GitHub and installed over this bundle -
+        // only in the dmg itself (see FlowerReleaseBuild in the csproj).
+        // Velopack updates the other two desktops; here it would need the app
+        // signed.
         if (IsReleaseBuild())
         {
-            PlatformAppUpdater.Current = new GitHubReleaseUpdater(
-                GitHubReleaseUpdater.CreateClient(), GitHubReleaseUpdater.Repository, "-macos-arm64.dmg");
+            PlatformAppUpdater.Current = new MacAppUpdater(
+                ReleaseFeed.CreateClient(),
+                new MacBundleInstaller(NSBundle.MainBundle.BundlePath, Path.Combine(AppLogging.LogsDirectory, "update.txt")),
+                PlatformAppUpdater.QuitForUpdate);
         }
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
