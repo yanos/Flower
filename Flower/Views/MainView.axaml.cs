@@ -1869,12 +1869,17 @@ public partial class MainView : UserControl
         // Never Remove from Continue Playing: that shelf's tiles open their
         // own menu (OpenHomeTileMenu), and an album met anywhere else is not
         // the shelf's to take off.
-        var groups = ActionMenus.ForAlbum(vm.MenuFactsFor(tracks, LibraryRemovalDialog.Service));
+        var groups = ActionMenus.ForAlbum(
+            vm.MenuFactsFor(tracks, LibraryRemovalDialog.Service),
+            canGoToArtist: !vm.IsShowingArtistPage && MainViewModel.ShareArtist(tracks));
 
         return DesktopActionMenu.Build(groups, async action =>
         {
             switch (action)
             {
+                case MenuAction.GoToArtist:
+                    vm.GoToArtistAsync(tracks[0]).Forget(Logger, "Going to an album's artist");
+                    break;
                 case MenuAction.Play:
                     vm.PlayAlbum(clickedTile);
                     break;

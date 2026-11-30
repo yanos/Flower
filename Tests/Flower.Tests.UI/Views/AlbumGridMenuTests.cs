@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -46,8 +47,7 @@ public class AlbumGridMenuTests : PinnedDataDirectory
     {
         var (window, _) = OpenAlbumWithASongSelected();
 
-        RightClick(window, window.GetVisualDescendants().OfType<AlbumTileControl>()
-            .First(t => (t.DataContext as AlbumTileViewModel)?.Name == "Blue" && t.IsEffectivelyVisible));
+        RightClick(window, Tile(window, "Blue"));
 
         Assert.Equal(3, InfoTrackCount(window));
         window.Close();
@@ -64,11 +64,42 @@ public class AlbumGridMenuTests : PinnedDataDirectory
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task Go_to_Artist_on_a_tile_opens_the_artist_s_page()
+    {
+        var (window, _) = OpenAlbumWithASongSelected();
+        var main = (MainViewModel)((MainView)window.Content!).DataContext!;
+
+        RightClick(window, Tile(window, "Blue"));
+        Assert.Single(_menus.Shown).First(e => e.Title == "Go to Artist").Activate!();
+
+        await UiWait.Until(() => main.IsShowingArtistPage && main.SelectedSubItem == "Artist",
+            "the Artists page opens on the album's artist");
+        window.Close();
+    }
+
+    // A compilation's songs have no one artist's page to go to.
+    [AvaloniaFact]
+    public void Go_to_Artist_is_not_offered_over_several_artists()
+    {
+        var (window, _) = OpenAlbumWithASongSelected();
+
+        RightClick(window, Tile(window, "Mixed"));
+
+        Assert.DoesNotContain(Assert.Single(_menus.Shown), e => e.Title == "Go to Artist");
+        window.Close();
+    }
+
+    private static AlbumTileControl Tile(Window window, string album) =>
+        window.GetVisualDescendants().OfType<AlbumTileControl>()
+            .First(t => (t.DataContext as AlbumTileViewModel)?.Name == album && t.IsEffectivelyVisible);
+
     private (Window, AlbumExpansionCard) OpenAlbumWithASongSelected()
     {
         var library = new Library(new List<Track>
         {
             T("One", "Blue", 1), T("Two", "Blue", 2), T("Three", "Blue", 3), T("Other", "Red", 1),
+            T("First", "Mixed", 1, "Someone", "Various Artists"), T("Second", "Mixed", 2, "Someone Else", "Various Artists"),
         });
         var main = Own(MainViewModelHarness.Build(library, new MainPlaylist(library.Tracks))).Main;
         main.Browser.Repopulate();
@@ -115,9 +146,9 @@ public class AlbumGridMenuTests : PinnedDataDirectory
         return ((TrackInfoViewModel)info.DataContext!).Tracks.Count;
     }
 
-    private static Track T(string title, string album, uint number) => new()
+    private static Track T(string title, string album, uint number, string artist = "Artist", string? albumArtist = null) => new()
     {
-        Title = title, Album = album, Artists = "Artist", TrackNumber = number,
+        Title = title, Album = album, Artists = artist, AlbumArtists = albumArtist, TrackNumber = number,
         Path = $"/music/{album}/{title}.mp3", Duration = TimeSpan.FromMinutes(3),
     };
 
