@@ -38,6 +38,7 @@ These files contain design notes, plans and completed reviews. Use the guides ab
 - [Audio quality](AUDIO-QUALITY-PLAN.md)
 - [AirPlay and Bluetooth](AIRPLAY-BLUETOOTH-PLAN.md)
 - [Media keys](MEDIA-KEYS-PLAN.md)
+- [CarPlay and Android Auto](CAR-PLAN.md)
 - [Library sync](SYNC-PLAN.md)
 - [Playlist sync](PLAYLIST-SYNC-PLAN.md)
 - [Vibe Playlists and Endless Play](VIBE-PLAYLIST-PLAN.md)

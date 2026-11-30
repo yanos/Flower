@@ -7,6 +7,5 @@ replacing files
 extract ios gesture emulation to a nuget
 choose jpg for playlist icon, or emoji
 appletv app
-car play / android car
 fine tune cover art edge, crop and rotation
 
