@@ -1,8 +1,10 @@
 # Flower
 
-Flower is a free music player for files you already own. Play music on your device, or run Flower Server to stream your collection from a computer or NAS. Neither requires an account, subscription, or hosted music service.
+Flower is a free music player for files you already own, for Windows, macOS, Linux, iOS and Android. Play music on your device, or run Flower Server to stream your collection from a computer or NAS to the apps or a web browser. Neither requires an account, subscription, or hosted music service.
 
-[Download Flower](https://github.com/yanos/Flower/releases/latest) · [Installation instructions](GETTING-STARTED.md#get-the-app)
+[Download Flower](https://github.com/yanos/Flower/releases/latest) · [Installation instructions](docs/GETTING-STARTED.md#get-the-app) · [Documentation](docs/README.md)
+
+Desktop installers are on the releases page. The phone apps aren't in the app stores yet and have to be [built from source](docs/BUILDING.md#phone-apps).
 
 ## Features
 
@@ -17,38 +19,20 @@ Flower is a free music player for files you already own. Play music on your devi
 
 | Task | Guide |
 |---|---|
-| Install Flower and play local files | [Getting started](GETTING-STARTED.md) |
-| Connect to someone else's server | [Connect to a server](GETTING-STARTED.md#listening-to-a-server) |
-| Add, edit, move, or remove songs | [Managing songs](MANAGING-SONGS.md) |
-| Run a server and invite listeners | [Self-hosting](SELF-HOSTING.md) |
-| Stream away from home | [Remote access](REMOTE-SETUP.md) |
-| Check external connections and data reporting | [Privacy](PRIVACY.md) |
+| Install Flower, play local files, or join a server | [Getting started](docs/GETTING-STARTED.md) |
+| Run a server and invite listeners | [Self-hosting](docs/SELF-HOSTING.md) |
+| Build Flower from source | [Building](docs/BUILDING.md) |
 
-Local playback and self-hosted streaming don't need an outside music provider. Flower does contact external services for some features, including artist images and update checks. Crash reporting is enabled by default in release builds and can be turned off. See [Privacy](PRIVACY.md).
+The [documentation index](docs/README.md) lists the other guides, the technical reference and the design notes.
 
-## Technical reference
+## Privacy
 
-[Server settings](SERVER-REFERENCE.md) · [Security](SECURITY.md) · [Build from source](BUILDING.md) · [HTTP API](API.md) · [Tests](../Tests/README.md) · [Architecture](../CLAUDE.md)
+Local playback and self-hosted streaming don't need an outside music provider. Flower does contact external services for some features, including artist images and update checks. Crash reporting is enabled by default in release builds and can be turned off. See [Privacy](docs/PRIVACY.md).
 
-<details>
-<summary>Design notes and implementation history</summary>
+## Development
 
-These files contain design notes, plans and completed reviews. Use the guides above for current setup instructions.
+[Building](docs/BUILDING.md) covers the prerequisites and commands for each platform. [Tests/README.md](Tests/README.md) describes the test suites and CI, and [CLAUDE.md](CLAUDE.md) describes the architecture.
 
-- [Audio quality](AUDIO-QUALITY-PLAN.md)
-- [AirPlay and Bluetooth](AIRPLAY-BLUETOOTH-PLAN.md)
-- [Media keys](MEDIA-KEYS-PLAN.md)
-- [Library sync](SYNC-PLAN.md)
-- [Playlist sync](PLAYLIST-SYNC-PLAN.md)
-- [Vibe Playlists and Endless Play](VIBE-PLAYLIST-PLAN.md)
-- [Online metadata](ONLINE-METADATA-PLAN.md)
-- [Remote-access implementation](REMOTE-ACCESS.md)
-- [Remote transport options](REMOTE-TRANSPORT-PLAN.md)
-- [Native security review](NATIVE-SECURITY-PLAN.md)
-- [Server security review](SECURITY-REVIEW.md)
-- [Store deployment](STORE-DEPLOYMENT-PLAN.md)
-- [Performance tracking](PERFORMANCE-TRACKING-PLAN.md)
-- [Streaming-service research](STREAMING-SERVICES-PLAN.md)
-- [Archived review references](CITED-DECISIONS.md)
+## License
 
-</details>
+Flower is licensed under the [Apache License 2.0](LICENSE). Third-party components are listed in [NOTICE](NOTICE).

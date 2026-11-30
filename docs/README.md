@@ -1,17 +1,6 @@
-# Flower
+# Flower documentation
 
-Flower is a free music player for files you already own. Play music on your device, or run Flower Server to stream your collection from a computer or NAS. Neither requires an account, subscription, or hosted music service.
-
-[Download Flower](https://github.com/yanos/Flower/releases/latest) · [Installation instructions](GETTING-STARTED.md#get-the-app)
-
-## Features
-
-- Play local music files, including MP3, FLAC, ALAC, Ogg Vorbis, Opus, and more.
-- Browse albums, edit song information and artwork, and create playlists.
-- Use gapless playback and an equalizer in the installed apps.
-- Stream music from your own server to Flower apps or a browser, including for people you invite.
-- Download songs from your server for offline listening in the installed apps.
-- Optionally enable Vibe Playlists and Endless Play. Song analysis runs on your server.
+For what Flower is and where to download it, see the [project README](../README.md).
 
 ## Guides
 
@@ -23,8 +12,6 @@ Flower is a free music player for files you already own. Play music on your devi
 | Run a server and invite listeners | [Self-hosting](SELF-HOSTING.md) |
 | Stream away from home | [Remote access](REMOTE-SETUP.md) |
 | Check external connections and data reporting | [Privacy](PRIVACY.md) |
-
-Local playback and self-hosted streaming don't need an outside music provider. Flower does contact external services for some features, including artist images and update checks. Crash reporting is enabled by default in release builds and can be turned off. See [Privacy](PRIVACY.md).
 
 ## Technical reference
 
