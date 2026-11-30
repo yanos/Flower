@@ -103,6 +103,26 @@ public static class TagFileSave
             return (true, 0);
         });
 
+    // Whether TagLib takes the song for corrupt and so refuses every save of
+    // it ("File not writeable", whatever its permissions): stray bytes after
+    // the audio of an m4a, most often. Nothing here repairs one.
+    public static bool IsDamaged(string path)
+    {
+        try
+        {
+            using var tagFile = TagLib.File.Create(path);
+            return tagFile.PossiblyCorrupt;
+        }
+        catch (TagLib.CorruptFileException)
+        {
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     // A hidden name beside this file for a whole file on its way to replacing
     // it, which no scan or watcher takes for a song, and which the same sweep
     // clears up if a crash leaves it behind.

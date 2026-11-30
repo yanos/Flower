@@ -330,6 +330,26 @@ public class LibraryUploadEndpointTests(FlowerServerFixture server) : IClassFixt
         Assert.Equal(png, LocalAlbumArtReader.EmbeddedIn(Path.Combine(MusicFolder, "Cover", "two.wav"))?.Bytes);
     }
 
+    // Counted like the rest, and named on the last line.
+    [Fact]
+    public async Task A_cover_the_server_could_not_write_names_the_song()
+    {
+        using var admin = await DeviceAsync(isAdmin: true);
+        var sound = await UploadAsync(admin, "Refused/one.wav", Wav(14));
+        var refused = await UploadAsync(admin, "Refused/two.wav", Wav(15));
+        File.WriteAllText(Path.Combine(MusicFolder, "Refused", "two.wav"), "not audio");
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+        var (status, body) = await SendAsync(admin, "PUT", "/api/admin/cover-art",
+            [("ids", $"{sound.TrackId},{refused.TrackId}")], png, "image/png");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var last = JsonSerializer.Deserialize<CoverArtWriteDto>(
+            body.Split('\n', StringSplitOptions.RemoveEmptyEntries)[^1], Json)!;
+        Assert.Equal((2, 2, 1), (last.Done, last.Total, last.Written!.Value));
+        Assert.Equal([refused.TrackId!], last.NotWritten!);
+    }
+
     // The library's clean-up: a song removed with its file kept, and then the
     // file deleted for good - and nothing that was not removed first.
     [Fact]

@@ -373,7 +373,7 @@ public partial class TrackInfoView : UserControl
             return false;
 
         info.Save();
-        if (info.SaveError != null || !await WriteStagedArtAsync())
+        if (info.SaveError != null || !await WriteStagedArtAsync(info))
         {
             Body.ScrollToHome();
             return false;
@@ -381,7 +381,7 @@ public partial class TrackInfoView : UserControl
         return true;
     }
 
-    private async Task<bool> WriteStagedArtAsync()
+    private async Task<bool> WriteStagedArtAsync(TrackInfoViewModel info)
     {
         if (_staged is not { } staged || ArtEditor() is not { CanWrite: true } editor)
             return true;
@@ -415,7 +415,7 @@ public partial class TrackInfoView : UserControl
 
         if (message != null)
         {
-            ShowArtMessage(message);
+            info.ReportArtFailure(message);
             return false;
         }
 

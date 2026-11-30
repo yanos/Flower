@@ -83,6 +83,7 @@ public sealed class AlbumArtEditor(
         foreach (var album in tracks.GroupBy(CatalogIdentity.AlbumIdFor, StringComparer.Ordinal))
         {
             if (!string.IsNullOrEmpty(album.First().Album)
+                && !album.Any(OwesAlbumIdentity)
                 && library.Snapshot.AlbumTracks(album.Key).All(tracks.Contains))
             {
                 ids.Add(album.Key);
@@ -98,6 +99,16 @@ public sealed class AlbumArtEditor(
 
         return ids;
     }
+
+    // Renamed here and not on the server yet - a cover changed in the same Save
+    // as the album's name, say. The server still knows the album by its old
+    // id, so its songs go by their own.
+    private static bool OwesAlbumIdentity(Track track) =>
+        (track.TagFieldsToSend & AlbumIdentityFields) != TrackTagFieldSet.None;
+
+    // What CatalogIdentity.AlbumIdFor is made of.
+    private const TrackTagFieldSet AlbumIdentityFields =
+        TrackTagFieldSet.Album | TrackTagFieldSet.AlbumArtists | TrackTagFieldSet.Artists | TrackTagFieldSet.IsCompilation;
 
     // How many files a change rewrites, for Track Info to say while it does:
     // one per song picked, here or on the server.
@@ -162,8 +173,8 @@ public sealed class AlbumArtEditor(
         // Into the files, or the folder of an album picked whole (ToFolder) -
         // which AlbumArtWriter.Apply still declines for a folder holding
         // songs of other albums, putting those in their files instead.
-        string? message = null;
-        IReadOnlyList<Track> changed = tracks;
+        string? message;
+        IReadOnlyList<Track> changed;
         if (targets.Count > 0)
         {
             var results = await Task.Run(() =>
@@ -182,29 +193,38 @@ public sealed class AlbumArtEditor(
                     .ToList();
                 foreach (var (track, _) in applied)
                     ArtworkDimensions.OfFile(track.Path!).ApplyTo(track);
-                return applied;
+                return applied.Select(r => (r.Track, r.Written, Damaged: !r.Written && TagFileSave.IsDamaged(r.Track.Path!))).ToList();
             });
-            changed = [.. tracks.Concat(results.Select(r => r.Track)).Distinct()];
-            var failed = results.Count(r => !r.Written);
-            if (failed > 0)
-                message = failed == results.Count
-                    ? $"{failureVerb} the file."
-                    : $"{failureVerb} {failed} of {results.Count} files.";
+            changed = [.. results.Where(r => r.Written).Select(r => r.Track).Distinct()];
+            var failed = results.Where(r => !r.Written).Select(r => new FailedFile(r.Track.Title, r.Damaged)).ToList();
+            message = FileWriteFailure.Describe(failureVerb, results.Count, failed.Count, failed);
         }
         else
         {
-            var (written, total, error) = await ApplyServerArtAsync(artIds, writeServer, progress);
-            message = error
-                ?? (written == 0 ? "The server didn't change any files."
-                    : written < total ? $"{failureVerb} {total - written} of {total} files on the server."
-                    : null);
-            if (written > 0)
-            {
-                foreach (var track in tracks)
-                    (serverArtwork with { Hash = null }).ApplyTo(track);
-            }
+            var (answer, error) = await ApplyServerArtAsync(artIds, writeServer, progress);
+            if (answer == null)
+                return error;
+
+            var notWritten = (answer.NotWritten ?? []).ToHashSet(StringComparer.Ordinal);
+            var damaged = (answer.Damaged ?? []).ToHashSet(StringComparer.Ordinal);
+            changed = answer.Written is > 0
+                ? [.. tracks.Where(t => t.OriginTrackId is not { } id || !notWritten.Contains(id))]
+                : [];
+            foreach (var track in changed)
+                (serverArtwork with { Hash = null }).ApplyTo(track);
+
+            // By the server's ids: it can hold a song of the album this device
+            // has not heard of, which then has no title to give.
+            var titles = tracks.Where(t => t.OriginTrackId is not null).ToLookup(t => t.OriginTrackId!, t => t.Title);
+            message = FileWriteFailure.Describe(
+                failureVerb, answer.Total, answer.Total - (answer.Written ?? 0),
+                [.. notWritten.Select(id => new FailedFile(titles[id].FirstOrDefault(), damaged.Contains(id)))],
+                onServer: true);
         }
 
+        // Only what was written is dated and announced: a song that kept its
+        // old cover, dated as edited, would be sent as the newest one.
+        //
         // The cached bitmap was decoded from bytes that are no longer what the
         // file (or the server) holds; without this every other view in the app
         // keeps painting the old cover until the process restarts.
@@ -215,11 +235,11 @@ public sealed class AlbumArtEditor(
         return message;
     }
 
-    // One admin call for everything the change covers, reporting how many
-    // files the server said it rewrote. A ServerAdminException carries the
+    // One admin call for everything the change covers, and the server's answer
+    // to it. A ServerAdminException carries the
     // server's own words ("This device is paired, but is not an administrator
     // of that server.") which is exactly what to show.
-    private async Task<(int Written, int Total, string? Error)> ApplyServerArtAsync(
+    private async Task<(CoverArtWriteDto? Answer, string? Error)> ApplyServerArtAsync(
         List<string> artIds,
         Func<ServerAdminClient, IReadOnlyList<string>, ArtworkPlacement, IProgress<int>?, Task<CoverArtWriteDto>> apply,
         IProgress<int>? progress)
@@ -227,7 +247,7 @@ public sealed class AlbumArtEditor(
         var device = peerTrackResolver?.Resolve(tracks[0]);
         var credentials = peerCredentials;
         if (device == null || credentials == null)
-            return (0, 0, "That server isn't reachable right now.");
+            return (null, "That server isn't reachable right now.");
 
         // PeerHttpClient rather than a bare one, for the same reason the art
         // fetch uses it: this is the same peer on the same origin, under the
@@ -242,12 +262,12 @@ public sealed class AlbumArtEditor(
             // heard of yet, and the count under the spinner is FileCount's.
             var capped = progress == null ? null : new CappedProgress(progress, tracks.Count);
             var result = await apply(client, artIds, settings.ArtworkPlacement, capped);
-            return (result.Written ?? 0, result.Total, null);
+            return (result, null);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not change the album art for {ArtIds} on {Server}", string.Join(',', artIds), device.BaseUri);
-            return (0, 0, ex is ServerAdminException ? ex.Message : "Could not reach that server.");
+            return (null, ex is ServerAdminException ? ex.Message : "Could not reach that server.");
         }
     }
 

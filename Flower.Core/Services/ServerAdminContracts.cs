@@ -272,5 +272,10 @@ public sealed record AdminLogSliceDto(long LastSequence, List<AdminLogEntryDto> 
 // One line of a cover change's answer, which streams a line per song as the
 // server writes it (AdminEndpoints.WriteCoverArtAsync): Done of Total so far,
 // and on the last line Written, how many took. Written can be smaller than
-// Total without the call having failed.
-public sealed record CoverArtWriteDto(int Done, int Total, int? Written = null);
+// Total without the call having failed: NotWritten are then the songs that did
+// not take it, and Damaged those of them whose file is damaged
+// (TagFileSave.IsDamaged), which sending again will not help.
+public sealed record CoverArtWriteDto(
+    int Done, int Total, int? Written = null,
+    System.Collections.Generic.List<string>? NotWritten = null,
+    System.Collections.Generic.List<string>? Damaged = null);

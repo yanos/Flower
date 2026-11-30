@@ -1027,7 +1027,10 @@ public static class AdminEndpoints
         var written = results.Count(r => r.Written && picked.Contains(r.Track));
         logger.LogInformation("Album art for {Ids} changed on {Written} of {Total} song(s).",
             string.Join(',', ids), written, total);
-        await LineAsync(new CoverArtWriteDto(total, total, written));
+        var failed = results.Where(r => !r.Written && picked.Contains(r.Track)).Select(r => r.Track).Distinct().ToList();
+        await LineAsync(new CoverArtWriteDto(total, total, written,
+            [.. failed.Select(t => t.Id.ToKey())],
+            [.. failed.Where(t => TagFileSave.IsDamaged(t.Path!)).Select(t => t.Id.ToKey())]));
         return Results.Empty;
     }
 

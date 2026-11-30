@@ -159,6 +159,7 @@
     <Border DockPanel.Dock="Bottom" Padding="24,14,24,18">
       <StackPanel Spacing="10">
       <TextBlock Text="{Binding SaveError}"
+                 Foreground="{DynamicResource AppErrorBrush}"
                  IsVisible="{Binding SaveError, Converter={x:Static ObjectConverters.IsNotNull}}"
                  TextWrapping="Wrap"/>
       <Grid ColumnDefinitions="Auto,*,Auto">

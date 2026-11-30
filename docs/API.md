@@ -779,7 +779,7 @@ out; `Paused` means the owner paused it.
 | GET | `/library/removed` | — | `[{path, removedAt, stillOnDisk}]` |
 | POST | `/library/removed/restore` | `{paths}` | `{restored}`, and starts a rescan |
 | POST | `/library/removed/delete` | `{paths}` | `{deleted, notDeleted}` |
-| PUT | `/cover-art?ids=a,b,c` | image bytes | `{done, total}` lines, then `{done, total, written}` |
+| PUT | `/cover-art?ids=a,b,c` | image bytes | `{done, total}` lines, then `{done, total, written, notWritten, damaged}` |
 | DELETE | `/cover-art?ids=a,b,c` | — | The same |
 
 `songsScanned` of `songsToScan` is how far the scan in flight has got: song
@@ -802,9 +802,11 @@ replace at it cannot come apart. The image type is sniffed from the bytes; the
 `Content-Type` header is not trusted. `404` when no id matches a song.
 
 The answer is `application/x-ndjson`, streamed: a `{done, total}` line before
-the first song and after each one, then a last line that adds `written`, how
-many songs took the change. A `written` below `total` is a partial success, and
-`0` means nothing could be written. An answer without a `written` line was
+the first song and after each one, written or not, then a last line that adds
+`written`, how many songs took the change. A `written` below `total` is a
+partial success, and `0` means nothing could be written. `notWritten` is the ids
+of the songs that did not take it, and `damaged` those of them whose file is
+damaged, which a retry will not fix. An answer without a `written` line was
 cut off.
 
 `&to=folder` on either puts each album id's cover in the album's folder

@@ -426,6 +426,10 @@ public sealed class TrackInfoViewModel : ViewModelBase
         private set => SetProperty(ref _saveError, value);
     }
 
+    // The cover half of a Save, which the views run after Save() here: shown in
+    // the same place, whatever tab is open.
+    public void ReportArtFailure(string message) => SaveError = message;
+
     // The boxes whose text changed since Load, and the compilation flag if it
     // was moved, applied to every song this device may edit, file first
     // (TrackTagEdits). A song this device only streams is edited on the song,
@@ -467,9 +471,8 @@ public sealed class TrackInfoViewModel : ViewModelBase
 
         if (failed.Count > 0)
         {
-            SaveError = failed.Count == 1
-                ? $"Couldn't save changes to \"{failed[0].Title}\". Check that its file isn't locked or read-only, then try again."
-                : $"Couldn't save changes to {failed.Count} songs. Check that their files aren't locked or read-only, then try again.";
+            SaveError = (failed.Count == 1 ? "Couldn't save changes to 1 song. " : $"Couldn't save changes to {failed.Count} songs. ")
+                + FileWriteFailure.Remedy([.. failed.Select(t => new FailedFile(t.Title, TagFileSave.IsDamaged(t.Path!)))]);
             return edited;
         }
 

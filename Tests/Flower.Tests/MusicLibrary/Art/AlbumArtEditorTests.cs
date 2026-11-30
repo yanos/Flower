@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -72,7 +74,112 @@ public class AlbumArtEditorTests
 
         var error = await editor.WriteAsync(Png, "image/png");
 
-        Assert.Equal("The artwork couldn't be written to the file.", error);
+        Assert.StartsWith("The artwork couldn't be written to the file.", error);
+        Assert.Null(track.ArtEditedAt);
+    }
+
+    // A file TagLib takes for corrupt is named, and left as it was. Nor is it
+    // dated as edited, which would send its old cover to the server as the
+    // newest one.
+    [Fact]
+    public async Task A_damaged_file_is_named_and_only_the_songs_written_are_dated()
+    {
+        var damaged = new Track { Title = "Wish & Wonder", Path = DamagedM4a.CreateFile(Path.GetDirectoryName(NewTrackFile())!) };
+        var sound = new Track { Title = "Free", Path = NewTrackFile() };
+        var before = File.ReadAllBytes(damaged.Path);
+        var library = new Library([damaged, sound]);
+        TrackChangedEventArgs? changed = null;
+        library.TrackChanged += (_, e) => changed = e;
+        var editor = new AlbumArtEditor([damaged, sound], library, new AppSettings(), null, null, NullLogger.Instance);
+        var reports = new List<int>();
+
+        var error = await editor.WriteAsync(Png, "image/png", new InlineProgress(reports.Add));
+
+        Assert.Contains("1 of 2 files", error);
+        Assert.Contains("Damaged", error);
+        Assert.Contains("Wish & Wonder", error);
+        Assert.Equal([1, 2], reports);
+        Assert.Equal(before, File.ReadAllBytes(damaged.Path));
+        Assert.Null(damaged.ArtEditedAt);
+        Assert.NotNull(sound.ArtEditedAt);
+        Assert.Same(sound, Assert.Single(changed!.Tracks));
+    }
+
+    // --- Songs of the paired server ----------------------------------------
+
+    private sealed class FixedResolver(int port) : PeerTrackResolver
+    {
+        public override DiscoveredDevice? Resolve(Track track) => new()
+        {
+            InstanceName = "fake-server",
+            BaseUri = NetworkDiscoveryService.HttpOrigin(new IPEndPoint(IPAddress.Loopback, port)),
+            WeAreAdmin = true,
+        };
+    }
+
+    private static List<Track> ServerAlbum(int count) =>
+        [.. Enumerable.Range(0, count).Select(i => new Track
+        {
+            Title = $"Song {i}", Album = "Moon Pix", AlbumArtists = "Cat Power",
+            OriginDeviceFingerprint = "server-fp", OriginTrackId = $"id{i}",
+        })];
+
+    private static AlbumArtEditor ServerEditor(List<Track> songs, int port) =>
+        new(songs, new Library(songs), new AppSettings { PairedServerFingerprint = "server-fp" },
+            new FixedResolver(port), new StaticPeerCredentials("X-Test", "1"), NullLogger.Instance);
+
+    private static FakePeerHttpServer AnsweringServer(string lastLine) =>
+        new(async context =>
+        {
+            context.Response.ContentType = "application/x-ndjson";
+            await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(lastLine + "\n"));
+            context.Response.Close();
+        });
+
+    [Fact]
+    public void An_album_picked_whole_goes_by_its_album_id_until_its_name_is_owed_to_the_server()
+    {
+        var songs = ServerAlbum(2);
+        var editor = ServerEditor(songs, 1);
+        Assert.Equal([CatalogIdentity.AlbumIdFor(songs[0])], editor.ServerArtIds());
+
+        songs[0].TagFieldsToSend = TrackTagFieldSet.Genre;
+        Assert.Equal([CatalogIdentity.AlbumIdFor(songs[0])], editor.ServerArtIds());
+
+        songs[0].TagFieldsToSend = TrackTagFieldSet.Album;
+        Assert.Equal(["id0", "id1"], editor.ServerArtIds());
+    }
+
+    [Fact]
+    public async Task Songs_the_server_could_not_write_are_named_and_not_dated()
+    {
+        using var server = AnsweringServer(
+            "{\"done\":2,\"total\":2,\"written\":1,\"notWritten\":[\"id1\"],\"damaged\":[\"id1\"]}");
+        var songs = ServerAlbum(2);
+
+        var error = await ServerEditor(songs, server.Port).WriteAsync(SyntheticPng.Build(640, 480), "image/png");
+
+        Assert.Contains("1 of 2 files on the server", error);
+        Assert.Contains("Damaged", error);
+        Assert.Contains("Song 1", error);
+        Assert.NotNull(songs[0].ArtEditedAt);
+        Assert.Equal(640, songs[0].ArtWidth);
+        Assert.Null(songs[1].ArtEditedAt);
+        Assert.Equal(0, songs[1].ArtWidth);
+    }
+
+    // However little the server says about which songs, a count short of the
+    // total is a failure.
+    [Fact]
+    public async Task A_server_that_wrote_nothing_is_a_failure_even_when_it_names_no_songs()
+    {
+        using var server = AnsweringServer("{\"done\":2,\"total\":2,\"written\":0}");
+        var songs = ServerAlbum(2);
+
+        var error = await ServerEditor(songs, server.Port).WriteAsync(Png, "image/png");
+
+        Assert.Contains("2 of 2 files on the server", error);
+        Assert.All(songs, song => Assert.Null(song.ArtEditedAt));
     }
 
     // --- Only the songs picked -------------------------------------------

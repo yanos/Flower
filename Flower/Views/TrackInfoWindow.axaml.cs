@@ -468,8 +468,7 @@ public partial class TrackInfoWindow : Window
 
         if (message != null)
         {
-            ArtworkInfoText.Text = message;
-            Tabs.SelectedIndex = Array.IndexOf(TabPagesInOrder, ArtworkPage);
+            _info.ReportArtFailure(message);
             return false;
         }
 
