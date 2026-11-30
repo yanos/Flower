@@ -4,7 +4,7 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-25 to UF-52 open, from an audit of `f0372e98` on 2026-11-29. It
+**Status:** UF-25 and UF-27 to UF-52 open, from an audit of `f0372e98` on 2026-11-29. It
 covered file sync, tag and cover editing, changes from several sources, local
 against downloaded songs, conflicts, and file corruption. The other flows were
 not walked.
@@ -27,9 +27,7 @@ the fix.
    (`Track.OriginFileStamp`, lending).
 3. **UF-29, UF-30, UF-31.** Keep unsent edits per tag. The largest change; UF-40
    belongs with it, since it changes how edits are dated.
-4. **UF-26.** Set replaced files aside (`SYNC-PLAN.md`, "Replacing a song's file
-   with a better one", step 5).
-5. The rest, which are mostly small and independent. UF-33 is easiest with
+4. The rest, which are mostly small and independent. UF-33 is easiest with
    UF-32, as both come from `ClearOrigin`. UF-34 and UF-35 also need
    `MANAGING-SONGS.md` checked against what they end up doing.
 
@@ -54,15 +52,10 @@ Each fix should bring its reproduction back as a regression test, most of them i
   Local File* deletes it outright without a warning. `LibraryDrop.cs:81` also
   copies straight to the final name. In an ordinary library folder the next round
   sends the full file. Fix: upload only a file whose size and date have been still
-  for a while; lend only if the file still has the stamp that was sent; copy drops
-  to a temporary name and rename.
-- **UF-26 — A damaged file on one device replaces the server's good copy for
-  good.** Reproduced. A song on an administrator's device is truncated by another
-  program. Its tags still read, so it uploads as a new version.
-  `LibraryIngest.Replace` deletes the server's old file and every device fetches
-  the damaged one. Nothing is kept to go back to. Fix: step 5 of `SYNC-PLAN.md`
-  ("the old file is set aside, not deleted"), plus refusing or asking about a
-  version much shorter than the one it replaces.
+  for a while; copy drops to a temporary name and rename. Since the audit a file
+  that no longer has the stamp that was sent is not lent and goes up again
+  (`LendImports`), which should leave only the window in which the cut-short file is
+  what everyone has; the reproduction has not been run again.
 
 ## Fix now: edits lost, or copies that never agree again
 

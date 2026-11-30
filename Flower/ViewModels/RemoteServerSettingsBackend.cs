@@ -178,7 +178,7 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
 
     public async Task<IReadOnlyList<RemovedFileRow>> LoadRemovedFilesAsync(CancellationToken ct = default) =>
         (await client.GetRemovedFilesAsync(ct))
-            .Select(f => new RemovedFileRow(f.Path, f.RemovedAt, f.StillOnDisk))
+            .Select(f => new RemovedFileRow(f.Path, f.RemovedAt, f.StillOnDisk, f.ReplacedTitle, f.ReplacedQuality))
             .ToList();
 
     // The server starts its own rescan once the list has changed - see
@@ -191,9 +191,9 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
 
     public async Task<string> RestoreRemovedFilesAsync(IReadOnlyList<string> paths, CancellationToken ct = default)
     {
-        var restored = (await client.RestoreRemovedFilesAsync(new RestoreRemovedFilesRequestDto(paths.ToList()), ct)).Restored;
+        var response = await client.RestoreRemovedFilesAsync(new RestoreRemovedFilesRequestDto(paths.ToList()), ct);
         Follow();
-        return LocalSettingsBackend.RestoredMessage(restored);
+        return response.Error ?? LocalSettingsBackend.RestoredMessage(response.Restored);
     }
 
     // A device on the roster that has never pushed answers 404, which is an

@@ -155,31 +155,19 @@ namespace Flower.Importer
         // to walk the rest of the library to find it.
         public Track? ImportFile(string file) => ImportFile(file, coverFiles: null);
 
-        // Whether a file under a temporary name reads as the kind of song
-        // namedAs is, before anything is replaced with it. TagLib picks its
-        // parser from the name, so it is told the name the file is going to
-        // have.
-        public static bool CanRead(string file, string namedAs)
-        {
-            try
-            {
-                using var tagFile = TagLib.File.Create(
-                    new TagLib.File.LocalFileAbstraction(file), TagFileSave.MimeTypeOf(namedAs), TagLib.ReadStyle.Average);
-                return true;
-            }
-            catch (Exception)
-            {
-                // TagLib throws more than its own types on a damaged file.
-                return false;
-            }
-        }
+        // A file under a temporary name, read as the kind of song namedAs is:
+        // TagLib picks its parser from the name. Null when it is not one.
+        public Track? ReadAs(string file, string namedAs) => ImportFile(file, coverFiles: null, namedAs);
 
-        private Track? ImportFile(string file, IDictionary<string, ArtworkDimensions>? coverFiles)
+        private Track? ImportFile(string file, IDictionary<string, ArtworkDimensions>? coverFiles, string? namedAs = null)
         {
             try
             {
-                var tagFile = TagLib.File.Create(file);
-                var tag = tagFile.Tag;
+                var tagFile = namedAs == null
+                    ? TagLib.File.Create(file)
+                    : TagLib.File.Create(
+                        new TagLib.File.LocalFileAbstraction(file), TagFileSave.MimeTypeOf(namedAs), TagLib.ReadStyle.Average);
+                var tag = SongTag.Of(tagFile);
                 var props = tagFile.Properties;
                 var technical = AudioTechnicalProperties.From(props);
                 var id3v23 = Id3v23(tagFile);
@@ -263,7 +251,7 @@ namespace Flower.Importer
         // Wrong in every list, and a name Music.app, which shows the field as
         // written, never matched. ID3v2.4 separates with a NUL and leaves "/"
         // alone; every other format has real multiple values.
-        private static TagLib.Id3v2.Tag? Id3v23(TagLib.File file) =>
+        internal static TagLib.Id3v2.Tag? Id3v23(TagLib.File file) =>
             file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag { Version: < 4 } id3 ? id3 : null;
 
         // A name frame of a v2.3 tag as the file holds it: the pieces put back
@@ -277,7 +265,7 @@ namespace Flower.Importer
         // really does list "Artist A/Artist B" now shows exactly that: it is
         // what the file says, and cannot be told apart from a band with a
         // slash in its name.
-        private static string? SlashSeparated(TagLib.Id3v2.Tag? id3v23, string frameId)
+        internal static string? SlashSeparated(TagLib.Id3v2.Tag? id3v23, string frameId)
         {
             if (id3v23 == null)
                 return null;

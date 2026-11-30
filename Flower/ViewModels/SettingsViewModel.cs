@@ -721,9 +721,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private Task RestoreRemovedFileAsync(RemovedFileRow? row) =>
         row == null ? Task.CompletedTask : RestoreRemovedFilesAsync([row.Path]);
 
+    // The removed songs only. A replaced file put back takes its song's new
+    // file out again, which is a choice about one song at a time.
     [RelayCommand]
     private Task RestoreAllRemovedFilesAsync() =>
-        RestoreRemovedFilesAsync(RemovedFiles.Select(r => r.Path).ToList());
+        RestoreRemovedFilesAsync(RemovedFiles.Where(r => !r.IsReplaced).Select(r => r.Path).ToList());
+
+    public bool CanRestoreAllRemovedFiles => RemovedFiles.Any(r => !r.IsReplaced);
 
     private Task RestoreRemovedFilesAsync(IReadOnlyList<string> paths) => RunAsync(async ct =>
     {
@@ -781,6 +785,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         foreach (var row in await _backend.LoadRemovedFilesAsync(ct))
             RemovedFiles.Add(row);
         OnPropertyChanged(nameof(HasRemovedFiles));
+        OnPropertyChanged(nameof(CanRestoreAllRemovedFiles));
         DisarmDeleteRemovedFiles();
     }
 

@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             x:Class="Flower.Views.ReplaceFilesView"
+             x:DataType="vm:ReplaceFilesViewModel">
+
+  <!-- Replace File… and Replace Album Files…, in the desktop's dialog
+       (ReplaceFilesWindow) and the phone's pushed screen alike: each song
+       with the file it has and the one chosen for it. -->
+  <Grid RowDefinitions="Auto,*,Auto">
+    <StackPanel Grid.Row="0" Margin="20,16,20,12" Spacing="10">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Text="{Binding Explanation}" FontSize="13" Foreground="{DynamicResource AppTextValueBrush}" TextWrapping="Wrap"/>
+      <Button x:Name="ChooseButton" Classes="standard secondary" Content="{Binding ChooseLabel}"
+              IsEnabled="{Binding IsIdle}" Click="ChooseButton_Click"/>
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+      <ItemsControl ItemsSource="{Binding Rows}" Margin="20,0" IsHitTestVisible="{Binding IsIdle}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReplaceFileRow">
+            <Border BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="1" Text="{Binding DoneText}" FontSize="13" IsVisible="{Binding IsDone}"
+                             Foreground="{DynamicResource AppSuccessTextBrush}"/>
+                </Grid>
+                <WrapPanel>
+                  <TextBlock Text="{Binding CurrentText}" FontSize="13" Foreground="{DynamicResource AppTextValueBrush}"/>
+                  <TextBlock Text="  →  " FontSize="13" IsVisible="{Binding IsReplacing}"
+                             Foreground="{DynamicResource AppTextValueBrush}"/>
+                  <TextBlock Text="{Binding NewText}" FontSize="13" FontWeight="SemiBold" IsVisible="{Binding IsReplacing}"/>
+                </WrapPanel>
+                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice, Mode=TwoWay}"
+                          IsVisible="{Binding IsWaiting}"
+                          HorizontalAlignment="Stretch" FontSize="13">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReplacementChoice">
+                      <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="{Binding MatchText}" FontSize="12" TextWrapping="Wrap"
+                           IsVisible="{Binding MatchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Foreground="{DynamicResource AppTextValueBrush}"/>
+                <TextBlock Text="{Binding TitleNote}" IsVisible="{Binding HasTitleNote}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource AppTextValueBrush}"/>
+                <TextBlock Text="{Binding Warning}" IsVisible="{Binding HasWarning}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource AppWarningBrush}"/>
+                <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource AppErrorBrush}"/>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel IsVisible="{Binding HasExtras}" Margin="20,12,20,0" Spacing="4" IsHitTestVisible="{Binding IsIdle}">
+        <TextBlock Text="Files not used" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding ExtrasHint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                   Foreground="{DynamicResource AppTextValueBrush}"/>
+        <ItemsControl ItemsSource="{Binding Extras}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ExtraFileRow">
+              <Border BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{DynamicResource AppTextValueBrush}"/>
+                      <TextBlock Text="{Binding File.Name}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                 Foreground="{DynamicResource AppTextValueBrush}"/>
+                    </StackPanel>
+                    <Panel Grid.Column="1" VerticalAlignment="Center">
+                      <CheckBox Content="Add to album" FontSize="13" IsChecked="{Binding Adds, Mode=TwoWay}" IsVisible="{Binding CanChoose}"/>
+                      <TextBlock Text="Added" FontSize="13" IsVisible="{Binding IsDone}"
+                                 Foreground="{DynamicResource AppSuccessTextBrush}"/>
+                    </Panel>
+                  </Grid>
+                  <TextBlock Text="{Binding MatchText}" FontSize="12" TextWrapping="Wrap"
+                             IsVisible="{Binding MatchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                             Foreground="{DynamicResource AppTextValueBrush}"/>
+                  <TextBlock Text="{Binding Warning}" IsVisible="{Binding HasWarning}" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource AppWarningBrush}"/>
+                  <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource AppErrorBrush}"/>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2" Margin="20,12,20,16" Spacing="10">
+      <TextBlock Text="{Binding Status}" FontSize="13" TextWrapping="Wrap"
+                 IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <CheckBox IsChecked="{Binding KeepTags, Mode=TwoWay}" IsEnabled="{Binding IsIdle}" FontSize="13">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding KeepTagsLabel}" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding KeepTagsHint}" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource AppTextValueBrush}"/>
+        </StackPanel>
+      </CheckBox>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="CancelButton" Classes="standard secondary" Content="Cancel" IsCancel="True" Click="CancelButton_Click"/>
+        <Button Classes="standard primary" Content="{Binding ReplaceLabel}" Command="{Binding ReplaceCommand}"/>
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

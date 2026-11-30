@@ -118,6 +118,8 @@ public partial class TrackInfoView : UserControl
         // Shown but not editable when the songs are not this phone's to edit,
         // rather than editable and ignored on Save.
         SaveButton.IsVisible = info.IsEditable;
+        ReplaceFileButton.IsVisible = vm.Main.CanReplaceFiles(info.Tracks);
+        ReplaceFileButton.Content = info.Tracks.Count == 1 ? "Replace File…" : "Replace Files…";
 
         _suggestions[0].Pool = info.ArtistSuggestions;
         _suggestions[1].Pool = info.AlbumSuggestions;
@@ -367,6 +369,12 @@ public partial class TrackInfoView : UserControl
 
     // The tags, then the staged cover. False, scrolled to the error, when
     // either fails; the cover stays staged so Save can retry.
+    private async void ReplaceFile_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_info is { } info && DataContext is MobileMainViewModel vm && await SaveAsync())
+            vm.OpenReplaceFiles(info.Tracks);
+    }
+
     private async Task<bool> SaveAsync()
     {
         if (_writingArt || _info is not { } info)

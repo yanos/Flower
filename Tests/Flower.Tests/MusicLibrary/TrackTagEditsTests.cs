@@ -55,7 +55,7 @@ public class TrackTagEditsTests : IDisposable
         using var a = TagLib.File.Create(local);
         using var b = TagLib.File.Create(remote);
         Assert.Equal("Song", a.Tag.Title);
-        Assert.Equal(new[] { "A", "B" }, a.Tag.Performers);
+        Assert.Equal("A, B", Assert.Single(a.Tag.Performers));
         Assert.Equal(0u, a.Tag.Year);
         Assert.Equal(2u, a.Tag.Track);
         Assert.Equal("Kept", a.Tag.Album);

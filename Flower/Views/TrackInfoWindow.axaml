@@ -690,6 +690,9 @@
                 </StackPanel>
               </Grid>
             </Border>
+            <!-- Saves and closes first, like stepping to the next song. -->
+            <Button x:Name="ReplaceFileButton" Classes="standard small secondary" Content="Replace File…"
+                    Margin="132,10,0,0" Click="ReplaceFileButton_Click"/>
           </StackPanel>
         </ScrollViewer>
       </Panel>

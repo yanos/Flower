@@ -500,6 +500,9 @@
                 <TextBlock Grid.Row="8" Classes="figureLabel" Text="Date Added" />
                 <TextBlock Grid.Row="8" Grid.Column="1" x:Name="DateAddedValue" Text="{Binding DateAddedValue}" Classes="figure" />
               </Grid>
+              <!-- Saves first, like stepping to the next song. -->
+              <Button x:Name="ReplaceFileButton" Classes="standard secondary" Content="Replace File…"
+                      Margin="0,10,0,0" Click="ReplaceFile_Click" />
             </StackPanel>
           </Border>
         </Grid>

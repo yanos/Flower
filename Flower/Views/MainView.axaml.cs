@@ -1154,6 +1154,9 @@ public partial class MainView : UserControl
             case MenuAction.Download:
                 StartDownload(tracks);
                 break;
+            case MenuAction.ReplaceFiles:
+                await ReplaceFilesWindow.ShowAsync(TopLevel.GetTopLevel(this), vm, tracks);
+                break;
             case MenuAction.DeleteLocalFiles:
                 await LocalFileDeletionDialog.DeleteAsync(TopLevel.GetTopLevel(this), vm, tracks);
                 break;
@@ -1385,6 +1388,9 @@ public partial class MainView : UserControl
                 break;
             case MenuAction.Download:
                 StartDownload(tracks);
+                break;
+            case MenuAction.ReplaceFiles:
+                await ReplaceFilesWindow.ShowAsync(TopLevel.GetTopLevel(this), vm, tracks);
                 break;
             case MenuAction.DeleteLocalFiles:
                 await LocalFileDeletionDialog.DeleteAsync(TopLevel.GetTopLevel(this), vm, tracks);
@@ -1898,6 +1904,9 @@ public partial class MainView : UserControl
                 case MenuAction.Download:
                     StartDownload(tracks);
                     break;
+                case MenuAction.ReplaceFiles:
+                    await ReplaceFilesWindow.ShowAsync(TopLevel.GetTopLevel(this), vm, tracks);
+                    break;
                 case MenuAction.DeleteLocalFiles:
                     await LocalFileDeletionDialog.DeleteAsync(TopLevel.GetTopLevel(this), vm, tracks);
                     break;
@@ -2172,6 +2181,9 @@ public partial class MainView : UserControl
                     break;
                 case MenuAction.HideFromRecentlyPlayed:
                     vm.Home.HideFromRecentlyPlayed(row.Track);
+                    break;
+                case MenuAction.ReplaceFiles:
+                    await ReplaceFilesWindow.ShowAsync(TopLevel.GetTopLevel(this), vm, tracks);
                     break;
                 case MenuAction.DeleteLocalFiles:
                     await LocalFileDeletionDialog.DeleteAsync(TopLevel.GetTopLevel(this), vm, tracks);

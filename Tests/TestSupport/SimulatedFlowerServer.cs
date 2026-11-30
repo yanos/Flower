@@ -104,6 +104,9 @@ public sealed class SimulatedFlowerServer : IDisposable
 
     private readonly LibraryIngest? _ingest;
 
+    // What POST /library/removed/restore does for a replaced file.
+    public Task<ReplacementResult> RestoreReplacedAsync(string path) => _ingest!.RestoreReplacedAsync(path);
+
     public SimulatedFlowerServer(IEnumerable<Track> tracks, string fingerprint = "server-fp", string? musicFolder = null)
     {
         Library = new Library(tracks.ToList());
@@ -118,7 +121,7 @@ public sealed class SimulatedFlowerServer : IDisposable
             _ingest = new LibraryIngest(
                 Library, () => [musicFolder], musicFolder + "-staging",
                 new Flower.Importer.Importer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Flower.Importer.Importer>.Instance),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+                Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, new FakeAudioProbe());
         }
 
         _http = new FakePeerHttpServer(HandleAsync);

@@ -891,6 +891,12 @@
       <views:VibePlaylistEditorSheetView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
+                            Margin="{DynamicResource SheetSideBleed}"
+                            IsOpen="{Binding IsShowingReplaceFiles}"
+                            DismissCommand="{Binding CloseSheetCommand}">
+      <views:ReplaceFilesSheetView />
+    </controls:SlidingSheet>
+    <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
                             IsOpen="{Binding IsShowingConfirmPairServer}">

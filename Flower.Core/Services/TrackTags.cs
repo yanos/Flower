@@ -227,15 +227,15 @@ public static class TrackTags
 
     public static void Write(TagLib.File file, TrackTagsDto tags, TrackTagFieldSet fields)
     {
-        var tag = file.Tag;
+        var tag = SongTag.Of(file);
         if (fields.HasFlag(TrackTagFieldSet.Title))
             tag.Title = tags.Title;
         if (fields.HasFlag(TrackTagFieldSet.Artists))
-            tag.Performers = Split(tags.Artists);
+            tag.Performers = Names(file, "TPE1", tag.Performers, tags.Artists);
         if (fields.HasFlag(TrackTagFieldSet.Album))
             tag.Album = tags.Album;
         if (fields.HasFlag(TrackTagFieldSet.AlbumArtists))
-            tag.AlbumArtists = Split(tags.AlbumArtists);
+            tag.AlbumArtists = Names(file, "TPE2", tag.AlbumArtists, tags.AlbumArtists);
         if (fields.HasFlag(TrackTagFieldSet.TrackNumber))
             tag.Track = tags.TrackNumber;
         if (fields.HasFlag(TrackTagFieldSet.TrackCount))
@@ -256,7 +256,7 @@ public static class TrackTags
         if (fields.HasFlag(TrackTagFieldSet.Grouping))
             tag.Grouping = tags.Grouping;
         if (fields.HasFlag(TrackTagFieldSet.Composers))
-            tag.Composers = Split(tags.Composers);
+            tag.Composers = Names(file, "TCOM", tag.Composers, tags.Composers);
         if (fields.HasFlag(TrackTagFieldSet.Conductor))
             tag.Conductor = tags.Conductor;
         if (fields.HasFlag(TrackTagFieldSet.RemixedBy))
@@ -278,11 +278,11 @@ public static class TrackTags
         if (fields.HasFlag(TrackTagFieldSet.TitleSort))
             tag.TitleSort = tags.TitleSort;
         if (fields.HasFlag(TrackTagFieldSet.ArtistsSort))
-            tag.PerformersSort = Split(tags.ArtistsSort);
+            tag.PerformersSort = Names(file, "TSOP", tag.PerformersSort, tags.ArtistsSort);
         if (fields.HasFlag(TrackTagFieldSet.AlbumSort))
             tag.AlbumSort = tags.AlbumSort;
         if (fields.HasFlag(TrackTagFieldSet.ComposersSort))
-            tag.ComposersSort = Split(tags.ComposersSort);
+            tag.ComposersSort = Names(file, "TSOC", tag.ComposersSort, tags.ComposersSort);
         if (fields.HasFlag(TrackTagFieldSet.IsCompilation))
             CompilationFlag.Write(file, tags.IsCompilation);
     }
@@ -331,8 +331,16 @@ public static class TrackTags
     public static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     // The way the importer joins them, undone: "A, B" is two performers.
-    private static string[] Split(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? []
-            : [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    // A name is written as it stands: a comma is as likely part of one
+    // ("Earth, Wind & Fire", "Beatles, The") as between two. Several names a
+    // file already holds are shown joined with commas, and stay several for as
+    // long as the text is the one shown for them.
+    private static string[] Names(TagLib.File file, string frameId, string[] current, string? value)
+    {
+        if (Blank(value) is not { } name)
+            return [];
+
+        var shown = SongTag.SlashSeparated(file, frameId) ?? string.Join(", ", current);
+        return Blank(shown) == name ? current : [name];
+    }
 }

@@ -167,9 +167,15 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
     // Only the paired server's: a server this device has since left is not one
     // it can do anything about.
     public string? UnwrittenWarning =>
-        _libraryMirrorService?.Unwritten is { } unwritten && unwritten.ServerFingerprint == PairedServerFingerprint
-            ? LibraryWriteWarning.ForUnwritten(unwritten)
-            : null;
+        string.Join("\n", new[]
+        {
+            _libraryMirrorService?.Unwritten is { } unwritten && unwritten.ServerFingerprint == PairedServerFingerprint
+                ? LibraryWriteWarning.ForUnwritten(unwritten)
+                : null,
+            PairedServerFingerprint is { Length: > 0 } && _libraryMirrorService is { } mirror
+                ? LibraryWriteWarning.ForCutShort(_reachability?.PairedServerDevice?.Alias ?? "Your server", mirror.CutShortTitles)
+                : null,
+        }.Where(text => text != null)) is { Length: > 0 } warning ? warning : null;
 
     // ── Sync tracking ─────────────────────────────────────────────────────
 

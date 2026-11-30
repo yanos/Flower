@@ -94,6 +94,43 @@ public sealed class TrackTagsTests : IDisposable
         }
     }
 
+    // A comma is as likely part of a name as between two.
+    [Fact]
+    public void A_name_with_a_comma_is_written_as_the_one_name_it_is()
+    {
+        var path = TaggedAudioFile.Create(_root, "song.wav", "Before");
+
+        TrackTags.WriteToFile(path, new TrackTagsDto(
+            Artists: "Earth, Wind & Fire", AlbumArtists: "Tyler, The Creator", Composers: "Writer, A.",
+            ArtistsSort: "Beatles, The", ComposersSort: "Bach, J. S."));
+
+        using var file = TagLib.File.Create(path);
+        Assert.Equal(["Earth, Wind & Fire"], file.Tag.Performers);
+        Assert.Equal(["Tyler, The Creator"], file.Tag.AlbumArtists);
+        Assert.Equal(["Writer, A."], file.Tag.Composers);
+        Assert.Equal(["Beatles, The"], file.Tag.PerformersSort);
+        Assert.Equal(["Bach, J. S."], file.Tag.ComposersSort);
+    }
+
+    [Fact]
+    public void Several_names_in_a_file_stay_several_until_the_text_shown_for_them_changes()
+    {
+        var path = TaggedAudioFile.Create(_root, "song.wav", "Before");
+        using (var file = TagLib.File.Create(path))
+        {
+            file.Tag.Performers = ["One", "Two"];
+            file.Save();
+        }
+
+        TrackTags.WriteToFile(path, new TrackTagsDto(Artists: "One, Two"), TrackTagFieldSet.Artists);
+        using (var file = TagLib.File.Create(path))
+            Assert.Equal(["One", "Two"], file.Tag.Performers);
+
+        TrackTags.WriteToFile(path, new TrackTagsDto(Artists: "One, Three"), TrackTagFieldSet.Artists);
+        using (var file = TagLib.File.Create(path))
+            Assert.Equal(["One, Three"], file.Tag.Performers);
+    }
+
     // ── A server taking edits ────────────────────────────────────────────
 
     [Fact]

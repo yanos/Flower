@@ -207,4 +207,16 @@ public class ActionMenusTests
         Assert.Contains(ActionMenus.Flat(ActionMenus.ForSongs(Nothing, canRemoveFromQueue: false, canLocateFiles: false, isRecentlyPlayed: true)),
             e => e.Action == MenuAction.HideFromRecentlyPlayed);
     }
+
+    [Fact]
+    public void Replacing_files_is_offered_over_songs_and_albums_that_can_be_replaced_and_nothing_else()
+    {
+        var facts = Nothing with { Replaceable = 1 };
+
+        Assert.Contains(MenuAction.ReplaceFiles, Actions(ActionMenus.ForSongs(facts, canRemoveFromQueue: false, canLocateFiles: false)));
+        Assert.Contains(MenuAction.ReplaceFiles, Actions(ActionMenus.ForAlbum(facts)));
+        Assert.DoesNotContain(MenuAction.ReplaceFiles, Actions(ActionMenus.ForAlbum(facts, isPlaylist: true)));
+        Assert.DoesNotContain(MenuAction.ReplaceFiles, Actions(ActionMenus.ForAlbum(facts, isArtist: true)));
+        Assert.DoesNotContain(MenuAction.ReplaceFiles, Actions(ActionMenus.ForAlbum(Nothing)));
+    }
 }

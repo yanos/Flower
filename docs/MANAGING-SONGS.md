@@ -81,7 +81,8 @@ Flower treats a missing or empty library folder as a disconnected drive instead 
 On desktop, open **Settings → Library → Removed Songs**. Administrators can also use the server settings. This page isn't available on phones.
 
 - **Restore** brings back the song, play history, and playlist entries. Restoring a server song affects everyone.
-- **Delete Files…** permanently deletes remaining files after confirmation.
+- The old files of songs you replaced are listed here too. Restoring one puts it back in place of the new file, which is then listed instead. **Restore all** leaves them alone.
+- **Delete Files…** permanently deletes remaining files, replaced ones included, after confirmation. Until then they take up space.
 - On a local-only computer, dragging a removed file back into Flower also restores it.
 
 ## Changing songs
@@ -96,6 +97,7 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 | Owner's device | The server and other paired devices, including downloaded copies. You can edit streamed songs; the latest edit wins. |
 | Listener's device | Your own files only |
 
+- A comma in an artist, album artist or composer is part of the name: what you type is saved as one name. A file that already holds several keeps them until you edit that field.
 - Artwork is stored in songs by default. Turn on **Save covers in the album's folder** to save a separate image instead.
 - **Find online** looks for artwork. You can adjust search words without changing song information. Step through the covers with the arrows, a swipe or the `←` `→` keys; `Enter` takes one.
 - **Paste** takes a copied image, a copied image file, or the path or web link of one.
@@ -107,6 +109,8 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 ### Editing in another program
 
 Flower detects changed tags on its next scan. On an owner's device, the edited file replaces the server's copy and copies on other devices. A listener's separately added files are never replaced by the owner's edits.
+
+If the audio changed too, the server's old file is kept under **Removed Songs**. The server refuses a file that looks cut short, and Flower tells you so; it keeps its own file when yours is lower quality. In both cases tags changed outside Flower in that file stay on your device.
 
 ### Renaming and moving files
 
@@ -120,13 +124,27 @@ Editing a song in Flower **does not rename its file**.
 
 To keep the song's history, move the file, run **Settings → Library → Rescan files**, and *then* edit its tags. Music.app's *Keep Music Media folder organised* can perform both changes together, so be careful when editing there.
 
-### Replacing a file
+### Replacing a file with a better one
 
-| Replacement | What to do |
+Use **Replace File…** in a song's menu or on Track Info's **File** tab, or **Replace Album Files…** in an album's menu. Choose the new files; they can be another format, such as FLAC in place of MP3. Flower warns you about a file that is worse, damaged, or a different length, and replaces it anyway if you confirm.
+
+For an album, Flower matches files to songs by title, track number and length. It allows for typos and for what an edition adds to its titles, such as “(Remastered)”. Nothing changes until you confirm, and before that you can:
+
+- **Change a match:** choose another file for the song, or **Keep the current file**. A file whose title differs from the song's is pointed out.
+- **Leave out or add a new file:** files no song uses are listed under **Files not used** and left out. Select **Add to album** to add one as a new song in the album's folder. With **Keep the songs' tags and covers** on, it takes the album's name and album artist.
+- **Keep or remove an old song:** a song with no new file keeps the one it has. Choose **Remove from library** to remove it, as under [Removing songs](#removing-songs). On a phone, the file of a song that isn't on a server is deleted.
+
+The song keeps its play history, star, **Date Added** and playlists. With **Keep the songs' tags and covers** on (the default), only the audio comes from the new files: titles, artists, lyrics, covers and the rest are copied from the old ones. Turn it off to use the tags and covers in the new files instead. Fields other programs add are copied too where the new file has none by that name. ReplayGain always comes from the new file.
+
+| Setup | What happens |
 |---|---|
-| Same format, such as a better MP3 rip | Replace the file at the same path and name. Its history stays; on an owner's device, the new file syncs to the server and other devices. |
-| Different format on a local-only device, such as MP3 to FLAC | Replace the old file. To keep its history, the title, artist, album, and duration (to the second) must match. |
-| Different format on a paired device | Not supported yet. |
+| Local only | Your file is replaced. On a computer the old one is kept under **Removed Songs**; on a phone it is deleted. |
+| Owner's device | The server's file is replaced, even for a song you only stream, and every device with a copy downloads the new one. The server keeps the old file under **Removed Songs**. |
+| Listener's device | Your own files only. |
+
+You can also put the better file in a scanned folder yourself and delete the old one before the next scan. Flower takes it for a replacement when the title, artist and album match and the length is within two seconds. A lower-quality file swapped in this way stays on that device and is never sent to the server.
+
+A copy inside Music.app's folder is not changed to another format.
 
 **By default, automatic uploads and replacement downloads wait until you're home.** Enable **Transfer songs when away from home** to allow them over remote or cellular connections. Tag edits, artwork, moves, and removals sync on any connection. Streaming and manual downloads already work remotely.
 

@@ -65,7 +65,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
                 TestLogArchive.InTempDirectory(),
                 NullLogger<LibrarySyncService>.Instance,
                 NullLogger<RemoteLibraryImporter>.Instance,
-            NullLogger<Flower.Importer.Importer>.Instance);
+            NullLogger<Flower.Importer.Importer>.Instance) { Probe = new FakeAudioProbe() };
         }
 
         private DeviceIdentity Identity => new() { Fingerprint = Key.Fingerprint, Alias = "Desktop" };
@@ -182,6 +182,8 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         // What this device would tell its owner the server could not write.
         public UnwrittenChanges? Unwritten => _mirror?.Unwritten;
 
+        public IReadOnlyList<string> CutShortTitles => _mirror?.CutShortTitles ?? [];
+
         // One sync, in the order PeerSyncCoordinator runs it: what has gone,
         // then the pull, then what the server lacks - and a second pull if
         // anything went up.
@@ -219,6 +221,12 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
                 await PullAsync(device);
             return summary;
         }
+
+        public Task ReplaceAsync(SimulatedFlowerServer server, string title, string file, bool keepTags) =>
+            _mirror!.ReplaceOnServerAsync(server.Device, Single(title), file, keepTags);
+
+        public Task AddAsync(SimulatedFlowerServer server, string relativePath, string file) =>
+            _mirror!.AddToServerAsync(server.Device, relativePath, file);
 
         private async Task PullAsync(DiscoveredDevice device)
         {
@@ -1908,29 +1916,290 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(own, File.ReadAllBytes(guest.PathOf("my rip.wav")));
     }
 
-    [Fact]
-    public async Task A_new_version_in_another_format_does_not_land_under_the_old_extension()
+    // ── A better file, of another kind ───────────────────────────────────
+
+    private static readonly TimeSpan Length = TimeSpan.FromSeconds(6);
+
+    // A server and an owner's desktop holding the same MP3, and another device
+    // that downloaded it.
+    private async Task<(SimulatedFlowerServer Server, Device Desktop, Device Phone)> WithMp3Async()
     {
         var server = NewServer();
         var desktop = NewDevice();
-        desktop.AddFile("song.wav", "Song", seed: 1);
+        SyntheticMp3.Create(desktop.MusicFolder, "Artist/song.mp3", "Song", Length);
         desktop.Scan();
         await desktop.SyncAsync(server);
+
         var phone = NewDevice();
         await phone.SyncAsync(server);
-        var copy = phone.PathOf("downloads/song.flac");
+        var copy = phone.PathOf("Artist/song.mp3");
         Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-        File.Copy(desktop.PathOf("song.wav"), copy);
+        File.Copy(desktop.PathOf("Artist/song.mp3"), copy);
         phone.Single("Song").Path = copy;
         phone.Single("Song").IsLocallyDownloaded = true;
-        var before = File.ReadAllBytes(copy);
+        return (server, desktop, phone);
+    }
 
-        desktop.AddFile("song.wav", "Song", seed: 2);
-        desktop.Scan();
+    private static void SwapForWav(Device device, TimeSpan duration, byte seed = 1)
+    {
+        File.Delete(device.PathOf("Artist/song.mp3"));
+        TaggedAudioFile.Create(device.MusicFolder, "Artist/song.wav", "Song", seed: seed, duration: duration);
+        device.Scan();
+    }
+
+    // Not the same second: an MP3's length and a lossless file's of one master
+    // often round differently.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1400)]
+    public async Task A_better_file_put_in_place_of_a_worse_one_reaches_the_server_and_every_copy(int milliseconds)
+    {
+        var (server, desktop, phone) = await WithMp3Async();
+        var id = server.Library.Tracks.Single().Id;
+        server.Library.Tracks.Single().PlayCount = 5;
+
+        SwapForWav(desktop, Length + TimeSpan.FromMilliseconds(milliseconds));
         await desktop.SyncAsync(server);
         await phone.SyncAsync(server);
 
-        Assert.Equal(before, File.ReadAllBytes(copy));
+        var wav = File.ReadAllBytes(desktop.PathOf("Artist/song.wav"));
+        var onServer = Assert.Single(server.Library.Tracks);
+        Assert.Equal(id, onServer.Id);
+        Assert.Equal(5, onServer.PlayCount);
+        Assert.Equal(ServerPath(server, "Artist/song.wav"), onServer.Path);
+        Assert.Equal(wav, File.ReadAllBytes(onServer.Path!));
+        Assert.Single(server.Library.ReplacedFiles);
+        Assert.Empty(server.Library.RemovedTracks);
+
+        Assert.Equal(id.ToKey(), Assert.Single(desktop.Library.Tracks).OriginTrackId);
+        var copy = Assert.Single(phone.Library.Tracks);
+        Assert.Equal(phone.PathOf("Artist/song.wav"), copy.Path);
+        Assert.True(copy.IsLocallyDownloaded);
+        Assert.Equal(wav, File.ReadAllBytes(copy.Path!));
+        Assert.False(File.Exists(phone.PathOf("Artist/song.mp3")));
+        // A download's old version is the server's to keep.
+        Assert.Empty(phone.Library.ReplacedFiles);
+
+        var begun = UploadsBegun(server);
+        await desktop.SyncAsync(server);
+        Assert.Equal(begun, UploadsBegun(server));
+    }
+
+    [Fact]
+    public async Task A_second_version_kept_beside_the_first_is_a_song_of_its_own()
+    {
+        var (server, desktop, _) = await WithMp3Async();
+
+        TaggedAudioFile.Create(desktop.MusicFolder, "Artist/song.wav", "Song", duration: Length + TimeSpan.FromSeconds(1));
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(2, server.Library.Tracks.Count);
+        Assert.Empty(server.Library.ReplacedFiles);
+    }
+
+    [Fact]
+    public async Task An_edit_of_another_length_in_a_files_place_is_a_song_of_its_own()
+    {
+        var (_, desktop, _) = await WithMp3Async();
+        var id = desktop.Single("Song").Id;
+
+        SwapForWav(desktop, Length + TimeSpan.FromSeconds(20));
+
+        Assert.NotEqual(id, desktop.Library.Tracks.Single().Id);
+    }
+
+    // An owner converting their own music to save space must not cost the
+    // server its good files, or be asked about it at every sync.
+    [Fact]
+    public async Task A_worse_file_put_in_place_of_a_better_one_stays_on_the_device()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        TaggedAudioFile.Create(desktop.MusicFolder, "song.wav", "Song", duration: Length);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var good = File.ReadAllBytes(ServerPath(server, "song.wav"));
+
+        File.Delete(desktop.PathOf("song.wav"));
+        SyntheticMp3.Create(desktop.MusicFolder, "song.mp3", "Song", Length);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(good, File.ReadAllBytes(server.Library.Tracks.Single().Path!));
+        Assert.Equal(desktop.PathOf("song.mp3"), desktop.Single("Song").Path);
+
+        var begun = UploadsBegun(server);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        Assert.Equal(begun, UploadsBegun(server));
+        Assert.True(File.Exists(desktop.PathOf("song.mp3")));
+    }
+
+    // UF-26, end to end.
+    [Fact]
+    public async Task A_file_damaged_on_one_device_never_reaches_the_server_until_it_is_repaired()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        TaggedAudioFile.Create(desktop.MusicFolder, "song.wav", "Song", duration: Length);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var good = File.ReadAllBytes(ServerPath(server, "song.wav"));
+
+        File.WriteAllBytes(desktop.PathOf("song.wav"), good[..(good.Length / 2)]);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(good, File.ReadAllBytes(ServerPath(server, "song.wav")));
+        // Half a WAV has lost its tags, which are at its end.
+        Assert.Equal(["song"], desktop.CutShortTitles);
+
+        TaggedAudioFile.Create(desktop.MusicFolder, "song.wav", "Song", seed: 2, duration: Length);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(File.ReadAllBytes(desktop.PathOf("song.wav")), File.ReadAllBytes(ServerPath(server, "song.wav")));
+        Assert.Empty(desktop.CutShortTitles);
+    }
+
+    // The owner's other computer, with a file of its own: kept in step, and
+    // what it had is set aside rather than lost.
+    [Fact]
+    public async Task An_owners_own_copy_follows_and_its_old_file_is_kept()
+    {
+        var (server, desktop, _) = await WithMp3Async();
+        var laptop = NewDevice();
+        SyntheticMp3.Create(laptop.MusicFolder, "Artist/song.mp3", "Song", Length);
+        laptop.Scan();
+        await laptop.SyncAsync(server);
+        var old = File.ReadAllBytes(laptop.PathOf("Artist/song.mp3"));
+
+        SwapForWav(desktop, Length);
+        await desktop.SyncAsync(server);
+        await laptop.SyncAsync(server);
+
+        Assert.Equal(laptop.PathOf("Artist/song.wav"), laptop.Library.Tracks.Single().Path);
+        Assert.Equal(old, File.ReadAllBytes(Assert.Single(laptop.Library.ReplacedFiles).Path));
+
+        // Having been handed it is not having changed it.
+        var begun = UploadsBegun(server);
+        laptop.Scan();
+        await laptop.SyncAsync(server);
+        Assert.Equal(begun, UploadsBegun(server));
+        Assert.Single(laptop.Library.Tracks);
+    }
+
+    [Fact]
+    public async Task A_replacement_undone_on_the_server_reaches_every_copy()
+    {
+        var (server, desktop, phone) = await WithMp3Async();
+        var mp3 = File.ReadAllBytes(desktop.PathOf("Artist/song.mp3"));
+        SwapForWav(desktop, Length);
+        await desktop.SyncAsync(server);
+        await phone.SyncAsync(server);
+
+        Assert.True((await server.RestoreReplacedAsync(server.Library.ReplacedFiles.Single().Path)).Succeeded);
+        await phone.SyncAsync(server);
+
+        Assert.Equal(phone.PathOf("Artist/song.mp3"), phone.Library.Tracks.Single().Path);
+        Assert.Equal(mp3, File.ReadAllBytes(phone.PathOf("Artist/song.mp3")));
+    }
+
+    // A copy whose new name is somebody else's file keeps the version it has.
+    [Fact]
+    public async Task A_new_version_never_lands_on_a_file_the_library_does_not_know()
+    {
+        var (server, desktop, phone) = await WithMp3Async();
+        File.WriteAllText(phone.PathOf("Artist/song.wav"), "somebody else's");
+
+        SwapForWav(desktop, Length);
+        await desktop.SyncAsync(server);
+        await phone.SyncAsync(server);
+
+        Assert.Equal("somebody else's", File.ReadAllText(phone.PathOf("Artist/song.wav")));
+        Assert.Equal(phone.PathOf("Artist/song.mp3"), phone.Library.Tracks.Single().Path);
+        Assert.True(File.Exists(phone.PathOf("Artist/song.mp3")));
+    }
+
+    // A download replaced by hand in Flower's folder is this device's file
+    // until the server has it, and the server's song again after.
+    [Fact]
+    public async Task A_lent_song_replaced_by_hand_goes_up_and_is_lent_again()
+    {
+        var server = NewServer();
+        var desktop = NewDevice(pairedSources: true);
+        desktop.PairWith(server);
+        await desktop.DropAsync(SyntheticMp3.Create(Path.Combine(DataDirectory, "dropped"), "song.mp3", "Song", Length));
+        await desktop.SyncAsync(server);
+        Assert.True(desktop.Single("Song").IsLocallyDownloaded);
+        var mp3 = desktop.Single("Song").Path!;
+        desktop.Library.UsePathRules(PathRules.For([desktop.FlowerFolderPath]));
+
+        File.Delete(mp3);
+        var wav = TaggedAudioFile.Create(Path.GetDirectoryName(mp3)!, "song.wav", "Song", duration: Length);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(File.ReadAllBytes(wav), File.ReadAllBytes(server.Library.Tracks.Single().Path!));
+        Assert.True(Assert.Single(desktop.Library.Tracks).IsLocallyDownloaded);
+    }
+
+    // Replace File… over a song this device only streams.
+    [Fact]
+    public async Task A_file_added_to_a_streamed_album_becomes_a_song_of_the_servers()
+    {
+        var server = NewServer();
+        var laptop = NewDevice();
+        ServerFile(server, "Artist/Album/song.wav", "Song");
+        await laptop.SyncAsync(server);
+        var chosen = TaggedAudioFile.Create(Path.Combine(DataDirectory, "chosen"), "bonus.wav", "Bonus", seed: 5);
+
+        await laptop.AddAsync(server, "Artist/Album/bonus.wav", chosen);
+        await laptop.SyncAsync(server);
+
+        Assert.True(File.Exists(ServerPath(server, "Artist/Album/bonus.wav")));
+        Assert.Null(laptop.Single("Bonus").Path);
+        Assert.Equal(2, server.Library.Tracks.Count);
+
+        // Asked again, as after a lost answer, it is the same song.
+        await laptop.AddAsync(server, "Artist/Album/bonus.wav", chosen);
+        Assert.Equal(2, server.Library.Tracks.Count);
+    }
+
+    [Fact]
+    public async Task A_file_chosen_for_a_streamed_song_becomes_the_servers_and_every_copys()
+    {
+        var (server, _, phone) = await WithMp3Async();
+        var laptop = NewDevice();
+        await laptop.SyncAsync(server);
+        Assert.Null(laptop.Single("Song").Path);
+        var chosen = TaggedAudioFile.Create(Path.Combine(DataDirectory, "chosen"), "track 1.wav", "track 1", duration: Length);
+
+        await laptop.ReplaceAsync(server, "Song", chosen, keepTags: true);
+        await laptop.SyncAsync(server);
+        await phone.SyncAsync(server);
+
+        Assert.Equal(ServerPath(server, "Artist/song.wav"), server.Library.Tracks.Single().Path);
+        Assert.Equal("Song", server.Library.Tracks.Single().Title);
+        Assert.Null(laptop.Single("Song").Path);
+        Assert.Equal("wav", laptop.Single("Song").OriginFileExtension);
+        Assert.Equal(phone.PathOf("Artist/song.wav"), phone.Single("Song").Path);
+        Assert.True(File.Exists(chosen));
+    }
+
+    // Found by the server's own scan: somebody put the better file on the NAS.
+    [Fact]
+    public async Task A_file_replaced_on_the_servers_own_disk_reaches_every_copy()
+    {
+        var (server, _, phone) = await WithMp3Async();
+        File.Delete(ServerPath(server, "Artist/song.mp3"));
+        var wav = TaggedAudioFile.Create(server.MusicFolder!, "Artist/song.wav", "Song", duration: Length);
+        server.Library.UpdateTracks(new Importer.Importer(NullLogger<Importer.Importer>.Instance).Import([server.MusicFolder!]));
+
+        await phone.SyncAsync(server);
+
+        Assert.Equal(File.ReadAllBytes(wav), File.ReadAllBytes(phone.PathOf("Artist/song.wav")));
     }
 
     [Fact]

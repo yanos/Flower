@@ -162,7 +162,23 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             tracks.Count(Availability.IsDownloadable),
             Downloads.IsBulkDownloading,
             LocalFileDeletion.LocalFiles(tracks).Count,
-            removal?.Removable(tracks).Count ?? 0);
+            removal?.Removable(tracks).Count ?? 0,
+            _replacement?.Replaceable(tracks).Count ?? 0);
+
+    // Replace File… over these songs, on either head. Null when none of them
+    // can be replaced from here, or the head has no files to replace them with.
+    public ReplaceFilesViewModel? ReplaceFiles(IReadOnlyList<Track> tracks) =>
+        CanReplaceFiles(tracks)
+            ? new ReplaceFilesViewModel(_replacement!, tracks, LoggerFactory.CreateLogger<ReplaceFilesViewModel>())
+            : null;
+
+    public bool CanReplaceFiles(IReadOnlyList<Track> tracks) => _replacement?.Replaceable(tracks).Count > 0;
+
+    // Files set aside by a replacement, put back: how many, and why one was not.
+    public (int Restored, string? Error) RestoreReplacedFiles(IReadOnlyList<string> paths) =>
+        _replacement?.Restore(paths) ?? (0, null);
+
+    private readonly SongReplacementService? _replacement;
 
     // The paired server's name when every one of these tracks is one of its
     // songs rather than a file here; null otherwise. Track Info names it where
@@ -1823,9 +1839,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         LibraryMirrorService? libraryMirrorService = null,
         // Trailing + defaulted like the rest: only a head with files of its
         // own has a folder of its own to put dropped songs in.
-        FlowerFolder? flowerFolder = null)
+        FlowerFolder? flowerFolder = null,
+        // Trailing + defaulted like the rest of the sync stack.
+        SongReplacementService? replacement = null)
     {
         Library                = library;
+        _replacement           = replacement;
         _flowerFolder          = flowerFolder;
         SmartPlaylists         = smartPlaylists;
         _playlistControlViewModel = playlistControlViewModel;

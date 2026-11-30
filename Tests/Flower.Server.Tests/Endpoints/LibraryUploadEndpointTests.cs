@@ -162,6 +162,51 @@ public class LibraryUploadEndpointTests(FlowerServerFixture server) : IClassFixt
         Assert.Equal(Library.ChangeToken, done.LibraryToken);
     }
 
+    // The whole of it over the wire: a lesser version refused by name, a
+    // chosen file taken, the old one listed, and put back.
+    [Fact]
+    public async Task A_replaced_file_is_listed_and_can_be_put_back()
+    {
+        using var admin = await DeviceAsync(isAdmin: true);
+        var old = Wav(40);
+        var (_, beginBody) = await BeginAsync(admin, "Replaced/song.wav", old);
+        var (_, doneBody) = await PieceAsync(admin, JsonSerializer.Deserialize<LibraryUploadStatusDto>(beginBody, Json)!.UploadId!, 0, old);
+        var id = JsonSerializer.Deserialize<LibraryUploadStatusDto>(doneBody, Json)!.TrackId!;
+        var landed = Path.Combine(MusicFolder, "Replaced", "song.wav");
+
+        var chosen = Wav(41);
+        var request = new LibraryUploadRequestDto(
+            "song.wav", chosen.Length, Convert.ToHexStringLower(SHA256.HashData(chosen)), DateTimeOffset.UtcNow, id);
+
+        var (refusedStatus, refusedBody) = await SendAsync(admin, "POST", UploadsPath, [],
+            JsonSerializer.SerializeToUtf8Bytes(request with { Quality = new AudioQuality("MP3", false, 0, 44100, 128) }, Json), "application/json");
+        Assert.Equal(HttpStatusCode.Conflict, refusedStatus);
+        Assert.Equal(ProblemCodes.LesserVersion, FlowerProblem.TryRead(refusedBody)!.Code);
+
+        (_, beginBody) = await SendAsync(admin, "POST", UploadsPath, [],
+            JsonSerializer.SerializeToUtf8Bytes(request with { Confirmed = true }, Json), "application/json");
+        (_, doneBody) = await PieceAsync(admin, JsonSerializer.Deserialize<LibraryUploadStatusDto>(beginBody, Json)!.UploadId!, 0, chosen);
+        Assert.Equal("Replaced/song.wav", JsonSerializer.Deserialize<LibraryUploadStatusDto>(doneBody, Json)!.RelativePath);
+        Assert.Equal(chosen, await File.ReadAllBytesAsync(landed, TestContext.Current.CancellationToken));
+
+        var (_, listBody) = await SendAsync(admin, "GET", "/api/admin/library/removed", [], [], "application/json");
+        var row = Assert.Single(JsonSerializer.Deserialize<List<RemovedFileDto>>(listBody, Json)!, r => r.ReplacedTitle != null);
+        Assert.True(row.StillOnDisk);
+        Assert.Single(new Flower.Persistence.Sql.TrackRepository(server.Db).LoadReplacedFiles());
+
+        await ScanFinishedAsync();
+        var (restoreStatus, restoreBody) = await SendAsync(admin, "POST", "/api/admin/library/removed/restore", [],
+            JsonSerializer.SerializeToUtf8Bytes(new RestoreRemovedFilesRequestDto([row.Path]), Json), "application/json");
+        Assert.Equal(HttpStatusCode.OK, restoreStatus);
+        Assert.Equal(1, JsonSerializer.Deserialize<RestoreRemovedFilesResponseDto>(restoreBody, Json)!.Restored);
+        Assert.Equal(old, await File.ReadAllBytesAsync(landed, TestContext.Current.CancellationToken));
+
+        // Leaves the folder, and the list, as the other tests expect them.
+        await ScanFinishedAsync();
+        LibraryRemoval.DeleteRemovedFiles(
+            Library, Library.ReplacedFiles.Select(f => f.Path).ToList(), [MusicFolder], Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+    }
+
     // Handing a server files is an owner's act, like deleting them from it.
     [Fact]
     public async Task A_listener_cannot_upload()

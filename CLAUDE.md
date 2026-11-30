@@ -191,6 +191,7 @@ column state included), `queue.json` (`PlayQueueStore`).
 - `HomeViewModel` — Home shelves (Continue Playing via `AlbumProgressTracker`/`AlbumProgressSyncService`, Recently Played, Recently Added).
 - `PlaylistControlViewModel` — transport, repeat/shuffle; `CurrentlyPlayingControlViewModel` — seek bar.
 - `Importer.Importer` — recursive TagLib# scan of the library folders.
+- `SongFileReplacer` (`Flower.Core`) — the one way a song's file is swapped for another, on server and device; sets the old one aside (`Library.ReplacedFiles`).
 - `LibraryFolderWatcher` (`Flower.Core`) — live folder watching plus periodic listing; anything else falls back to a full rescan.
 - `DeviceLibraryFolders.ScanPaths` — what a device scans. Everything that scans, watches or names a file asks it, never `AppSettings.LibraryPaths` directly.
 - `PlatformShortcuts.Primary` — Meta on macOS, Control elsewhere; every shortcut uses it.

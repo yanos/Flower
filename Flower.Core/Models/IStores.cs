@@ -60,6 +60,20 @@ namespace Flower.Models
     // A file removed from the library and kept on disk, and when.
     public sealed record ExcludedPath(string Path, DateTimeOffset ExcludedAt);
 
+    // A song's old file, set aside when a new one took its place
+    // (SongFileReplacer). Title and Quality are for the list it is shown in.
+    public sealed record ReplacedFile(
+        string Path, Guid TrackId, string OriginalPath, string Title, string Quality, DateTimeOffset ReplacedAt);
+
+    public interface IReplacedFileStore
+    {
+        IReadOnlyList<ReplacedFile> LoadReplacedFiles();
+
+        void SaveReplacedFile(ReplacedFile file);
+
+        void DeleteReplacedFiles(IReadOnlyCollection<string> paths);
+    }
+
     // A song that left the library, and what the library knew about it when it
     // did - see Library.RemovedTracks. Track is the song as it was, Path and
     // all, which is what a returning file is recognised by and restored from.

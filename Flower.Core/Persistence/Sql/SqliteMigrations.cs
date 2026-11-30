@@ -229,6 +229,20 @@ namespace Flower.Persistence.Sql
             ALTER TABLE tracks DROP COLUMN artist_id;
             ALTER TABLE tracks DROP COLUMN album_id;
             """,
+
+            // 22: files set aside by a replacement (Library.ReplacedFiles).
+            // track_id is not a foreign key, for playlist_tracks' reason: the
+            // file outlives its song's row.
+            """
+            CREATE TABLE IF NOT EXISTS replaced_files (
+                path          TEXT    NOT NULL PRIMARY KEY,
+                track_id      TEXT    NOT NULL,
+                original_path TEXT    NOT NULL,
+                title         TEXT    NOT NULL,
+                quality       TEXT    NOT NULL,
+                replaced_at   INTEGER NOT NULL
+            );
+            """,
         ];
 
         public static int LatestVersion => BaselineVersion + Steps.Count;

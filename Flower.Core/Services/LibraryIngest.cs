@@ -45,6 +45,11 @@ public enum IngestOutcome
 
     // Every byte arrived and they do not add up to the file that was promised.
     Corrupt,
+
+    // A new version of a song that nobody chose, and that is worse than the
+    // one here or plays for less of it - see SongFileReplacer.
+    LesserVersion,
+    CutShort,
 }
 
 public sealed record IngestResult(
@@ -61,6 +66,8 @@ public sealed record IngestResult(
         IngestOutcome.CannotWrite => (503, ProblemCodes.CannotWrite),
         IngestOutcome.UnknownUpload => (404, ProblemCodes.NotFound),
         IngestOutcome.Corrupt => (422, ProblemCodes.Corrupt),
+        IngestOutcome.LesserVersion => (409, ProblemCodes.LesserVersion),
+        IngestOutcome.CutShort => (409, ProblemCodes.CutShort),
         _ => (400, ProblemCodes.InvalidRequest),
     };
 }
@@ -117,7 +124,7 @@ public sealed class LibraryIngest
     private readonly string _stagingDirectory;
     private readonly Importer.Importer _importer;
     private readonly ILogger _logger;
-    private readonly Action<string, string> _moveAcrossVolumes;
+    private readonly SongFileReplacer _replacer;
 
     // One upload at a time. An owner's device sends them one after another
     // anyway, and serialising here is what lets "is this name taken" and
@@ -126,20 +133,24 @@ public sealed class LibraryIngest
     private readonly Dictionary<string, Session> _sessions = new(StringComparer.Ordinal);
 
     private sealed record Session(
-        string Target, string RelativePath, long Length, string Sha256, DateTimeOffset DateAdded, bool Replaces);
+        string Target, string RelativePath, long Length, string Sha256, DateTimeOffset DateAdded,
+        string? ReplacesTrackId, bool Confirmed, bool KeepTags)
+    {
+        public bool Replaces => ReplacesTrackId is { Length: > 0 };
+    }
 
     // moveAcrossVolumes is File.Move; a test passes one that runs out of space
     // partway, which no real temp folder can be made to do on every platform.
     public LibraryIngest(
         Library library, Func<IReadOnlyList<string>> libraryRoots, string stagingDirectory,
-        Importer.Importer importer, ILogger logger, Action<string, string>? moveAcrossVolumes = null)
+        Importer.Importer importer, ILogger logger, IAudioProbe probe, Action<string, string>? moveAcrossVolumes = null)
     {
         _library = library;
         _libraryRoots = libraryRoots;
         _stagingDirectory = stagingDirectory;
         _importer = importer;
         _logger = logger;
-        _moveAcrossVolumes = moveAcrossVolumes ?? ((from, to) => File.Move(from, to));
+        _replacer = new SongFileReplacer(library, importer, probe, libraryRoots, logger, moveAcrossVolumes);
     }
 
     public async Task<IngestResult> BeginAsync(LibraryUploadRequestDto request, CancellationToken ct = default)
@@ -159,10 +170,8 @@ public sealed class LibraryIngest
             if (_library.Find(request.ReplacesTrackId) is not { Path: { } current })
                 return Refuse(IngestOutcome.Invalid, "This server no longer has the song that file replaces.");
 
-            // It would land under the old extension, as FLAC named .mp3, and
-            // from here reach every device's copy.
-            if (!string.Equals(Path.GetExtension(current), Path.GetExtension(request.RelativePath), StringComparison.OrdinalIgnoreCase))
-                return Refuse(IngestOutcome.Invalid, "A new version cannot change what kind of file a song is.");
+            if (!Importer.Importer.IsImportable(request.RelativePath))
+                return Refuse(IngestOutcome.Invalid, $"{request.RelativePath} is not a kind of file this server imports.");
             target = current;
         }
         else if (ResolveTarget(request.RelativePath, _libraryRoots(), out target) is { } refusal)
@@ -200,6 +209,16 @@ public sealed class LibraryIngest
                 }
             }
 
+            // Before the bytes are sent rather than after: a whole library
+            // converted to something smaller would be an upload of all of it.
+            if (replaces && !request.Confirmed && request.Quality is { } quality
+                && _library.Find(request.ReplacesTrackId) is { } better
+                && File.Exists(target) && quality.IsWorseThan(AudioQuality.Of(better)))
+            {
+                return Refuse(IngestOutcome.LesserVersion,
+                    $"{request.RelativePath} is {quality}, and this server's copy is {AudioQuality.Of(better)}.");
+            }
+
             if (!CanWriteWhere(target))
                 return Refuse(IngestOutcome.CannotWrite, CannotWrite);
 
@@ -215,7 +234,9 @@ public sealed class LibraryIngest
                 offset = 0;
             }
 
-            var session = new Session(target, request.RelativePath, request.Length, sha256, request.DateAdded, replaces);
+            var session = new Session(
+                target, request.RelativePath, request.Length, sha256, request.DateAdded,
+                request.ReplacesTrackId, request.Confirmed, request.KeepTags);
             _sessions[uploadId] = session;
 
             // Every byte is already staged: an earlier attempt got them all
@@ -294,7 +315,7 @@ public sealed class LibraryIngest
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(session.Target)!);
-            var beside = MoveBeside(part, session.Target);
+            var beside = _replacer.MoveBeside(part, session.Target);
             try
             {
                 // Set aside and now in the way of the file that replaces it.
@@ -325,99 +346,62 @@ public sealed class LibraryIngest
         return Adopt(session.Target, session.RelativePath, session.Length, session.DateAdded, uploaded: true);
     }
 
-    // The staged upload, moved to a hidden name beside where it is going.
-    // Staging is on the data volume and the music folder usually is not, so
-    // this is the step that copies, and the one a full disk fails. Nothing at
-    // the song's own path has been touched when it does, and what it leaves
-    // is cleared away; the rename that follows cannot run out of space.
-    private string MoveBeside(string part, string target)
-    {
-        var beside = TagFileSave.TemporaryPathBeside(target);
-        try
-        {
-            _moveAcrossVolumes(part, beside);
-
-            // A move keeps the upload's date, and a part retried days later
-            // would look like a leftover to a sweep (TagFileSave.ClearIfLeftover).
-            File.SetLastWriteTimeUtc(beside, DateTime.UtcNow);
-            return beside;
-        }
-        catch
-        {
-            TryDelete(beside);
-            throw;
-        }
-    }
-
-    // A new version of a file the library already has, swapped in under it.
-    // The old one is moved aside first and only let go once the new one has
-    // been read back as a song: a replacement the importer cannot read must
-    // not cost the library the copy it could.
+    // A new version of a file the library already has, swapped in under it -
+    // see SongFileReplacer.
     //
     // Callers hold _gate.
     private IngestResult Replace(string uploadId, Session session, string part)
     {
-        var target = session.Target;
-        var aside = Path.Combine(Path.GetDirectoryName(target)!, $".flower-replaced-{Guid.NewGuid():N}");
-        var hadOld = File.Exists(target);
+        if (_library.Find(session.ReplacesTrackId) is not { } track)
+        {
+            _sessions.Remove(uploadId);
+            TryDelete(part);
+            return Refuse(IngestOutcome.Invalid, "This server no longer has the song that file replaces.");
+        }
 
-        // Read while the old file still has a name TagLib can make sense of.
-        var oldArt = hadOld ? LocalAlbumArtReader.EmbeddedIn(target) : null;
-        string? beside = null;
-        try
-        {
-            beside = MoveBeside(part, target);
-            if (hadOld)
-                File.Move(target, aside);
-            File.Move(beside, target);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            if (beside != null)
-                TryDelete(beside);
-            if (hadOld && File.Exists(aside))
-                File.Move(aside, target, overwrite: true);
-            _logger.LogWarning(ex, "Could not replace {Path} with its uploaded version", LogPath.Short(target));
+        var result = _replacer.Replace(
+            track, part, Path.GetExtension(session.RelativePath),
+            new ReplacementOptions(Confirmed: session.Confirmed, KeepTags: session.KeepTags));
+
+        // The staged bytes stay for a music folder that cannot be written:
+        // that is not about the file, and the next attempt carries on from
+        // here. Any other refusal is final for these bytes.
+        if (result.Refusal == ReplacementRefusal.CannotWrite)
             return Refuse(IngestOutcome.CannotWrite, CannotWrite);
-        }
 
         _sessions.Remove(uploadId);
-        if (_importer.ImportFile(target) is not { } track)
+        if (!result.Succeeded)
         {
-            if (hadOld)
-                File.Move(aside, target, overwrite: true);
-            else
-                TryDelete(target);
-            return Refuse(IngestOutcome.Invalid, $"The new version of {session.RelativePath} is not an audio file this server can read.");
+            TryDelete(part);
+            return Refuse(result.Refusal switch
+            {
+                ReplacementRefusal.CutShort => IngestOutcome.CutShort,
+                ReplacementRefusal.LesserVersion => IngestOutcome.LesserVersion,
+                ReplacementRefusal.NameTaken => IngestOutcome.Conflict,
+                _ => IngestOutcome.Invalid,
+            }, result.Error!);
         }
 
-        if (hadOld)
-            TryDelete(aside);
-
-        // New tags are an edit, made wherever the file came from, and dated
-        // now so that every other device takes them (Track.TagsEditedAt). A
-        // new version with the same tags - new artwork, a re-encode - is not
-        // one, and asks nothing of anybody else's copy.
-        // The picture likewise (Track.ArtEditedAt).
-        var now = DateTimeOffset.UtcNow;
-        var before = _library.Tracks.FirstOrDefault(t => _library.PathRules.Equals(t.Path, target));
-        var editedFields = before != null ? TrackTags.Differences(TrackTags.Of(before), TrackTags.Of(track)) : TrackTagFieldSet.None;
-        DateTimeOffset? edited = editedFields != TrackTagFieldSet.None ? now : null;
-        DateTimeOffset? repainted = hadOld && !TrackArtwork.Same(oldArt, LocalAlbumArtReader.EmbeddedIn(target)) ? now : null;
-
-        // The same path as before, so this is the same song with new tags:
-        // its id, its plays and its star carry over (Library.AddScannedTrack).
-        //
-        // And a new version is a new file, whatever else it is: dated, so
-        // every other copy of the song is replaced with it (Track.FileReplacedAt).
-        var replaced = _library.AddScannedTrack(
-            track, tagsEditedAt: edited, artEditedAt: repainted, fileReplacedAt: now, editedTagFields: editedFields);
-        _logger.LogInformation("Replaced {RelativePath} with a newer version of the same song ({TrackId})",
-            session.RelativePath, replaced.Id.ToKey());
-
+        var replaced = result.Track!;
         return new IngestResult(IngestOutcome.Completed,
             new LibraryUploadStatusDto(
-                null, session.Length, replaced.Id.ToKey(), replaced.DateAdded, _library.ChangeToken, edited, repainted, now));
+                null, session.Length, replaced.Id.ToKey(), replaced.DateAdded, _library.ChangeToken,
+                result.TagsEditedAt, result.ArtEditedAt, result.ReplacedAt,
+                LibraryDtoMapper.RelativePathOf(replaced, PathRules.For(_libraryRoots()))));
+    }
+
+    // A file set aside by a replacement, put back (SongFileReplacer.Restore).
+    public async Task<ReplacementResult> RestoreReplacedAsync(string path, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            return _replacer.Restore(path);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     // An owner's device has moved one of its own files, and this server's copy

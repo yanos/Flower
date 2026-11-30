@@ -192,14 +192,21 @@ public sealed record LibraryRemovalResponseDto(int Removed, int FilesTrashed, in
 // removed from the library and kept on disk, which its scans leave out (see
 // Library.ExcludedPaths). StillOnDisk is false for one deleted by hand since,
 // whose Restore only tidies the list.
-public sealed record RemovedFileDto(string Path, System.DateTimeOffset RemovedAt, bool StillOnDisk);
+//
+// And the files set aside when a song's file was replaced, with the song they
+// were and their quality: those two are null for a removed song's.
+public sealed record RemovedFileDto(
+    string Path, System.DateTimeOffset RemovedAt, bool StillOnDisk, string? ReplacedTitle = null, string? ReplacedQuality = null);
 
 // POST /api/admin/library/removed/restore - takes these off the list and starts
 // a rescan, which is what brings the songs back. Restored counts the paths that
 // were on the list.
 public sealed record RestoreRemovedFilesRequestDto(List<string> Paths);
 
-public sealed record RestoreRemovedFilesResponseDto(int Restored);
+//
+// A replaced file becomes its song's file again, and is counted in Restored;
+// Error says why one could not.
+public sealed record RestoreRemovedFilesResponseDto(int Restored, string? Error = null);
 
 
 // POST /api/admin/library/uploads - an admin device offering the server a file
@@ -219,8 +226,15 @@ public sealed record RestoreRemovedFilesResponseDto(int Restored);
 // often because its tags were edited, and tags live in the file. The server
 // then puts these bytes where that song's file is, whatever RelativePath says,
 // and the song keeps its id and everything known about it.
+//
+// The file keeps the song's name with RelativePath's extension, which may be
+// another kind of file. Quality, when the device states it, lets a lesser
+// version be refused before it is sent. Confirmed is somebody having chosen
+// this file (Replace File…), which takes a lesser or shorter one; KeepTags
+// carries the song's tags and cover over into it.
 public sealed record LibraryUploadRequestDto(
-    string RelativePath, long Length, string Sha256, System.DateTimeOffset DateAdded, string? ReplacesTrackId = null);
+    string RelativePath, long Length, string Sha256, System.DateTimeOffset DateAdded, string? ReplacesTrackId = null,
+    AudioQuality? Quality = null, bool Confirmed = false, bool KeepTags = false);
 
 // The answer to that, and to each PUT /api/admin/library/uploads/{id}?offset=
 // that follows with the next piece.
@@ -251,7 +265,10 @@ public sealed record LibraryUploadStatusDto(
     System.DateTimeOffset? ArtEditedAt = null,
     // And for the file itself, always set for a new version: the date every
     // other device will find newer than its copy, and the sender must not.
-    System.DateTimeOffset? FileReplacedAt = null);
+    System.DateTimeOffset? FileReplacedAt = null,
+    // Where the new version is, relative to the server's library folder: the
+    // song's old path, with another extension if the format changed.
+    string? RelativePath = null);
 
 // POST /api/admin/library/move - an owner's device has moved or renamed one of
 // its own files, and the server's copy follows it. TrackId is the server's id

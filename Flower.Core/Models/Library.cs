@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 // The wire shape a paired device reports its own copy's state in - see
 // MergeReportedTrackState, the receiving half of it.
+using Flower.Logging;
 using Flower.Services;
 
 namespace Flower.Models
@@ -157,6 +158,8 @@ namespace Flower.Models
         // exactly: a path that matches only by ignoring case has to be
         // forgotten under the spelling the store holds.
         private readonly IExcludedPathStore? _excludedPathStore;
+        private readonly IReplacedFileStore? _replacedFileStore;
+        private readonly List<ReplacedFile> _replacedFiles = [];
         private Dictionary<string, ExcludedPath> _excludedPaths = new(PathRules.Default);
         private readonly object _excludedGate = new();
 
@@ -459,7 +462,8 @@ namespace Flower.Models
             ITrackStore? store = null,
             IPlaylistStore? playlistStore = null,
             IExcludedPathStore? excludedPathStore = null,
-            IRemovedTrackStore? removedTrackStore = null)
+            IRemovedTrackStore? removedTrackStore = null,
+            IReplacedFileStore? replacedFileStore = null)
         {
             Tracks = new List<Track>(tracks);
             _logger = logger;
@@ -467,6 +471,7 @@ namespace Flower.Models
             _playlistStore = playlistStore;
             _excludedPathStore = excludedPathStore;
             _removedTrackStore = removedTrackStore;
+            _replacedFileStore = replacedFileStore;
 
             // Caught rather than allowed to fail construction: the worst an
             // unreadable exclusion list costs is a removed file showing up
@@ -480,6 +485,15 @@ namespace Flower.Models
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Could not read the list of files removed from the library; a rescan may bring them back");
+            }
+
+            try
+            {
+                _replacedFiles.AddRange(replacedFileStore?.LoadReplacedFiles() ?? []);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not read the list of replaced files; they stay on disk unlisted");
             }
 
             // Likewise: without them a returning song is merely new.
@@ -591,6 +605,7 @@ namespace Flower.Models
                     .ToDictionary(g => g.Key, g => g.FirstOrDefault(t => t.Path != null) ?? g.First());
 
                 var unrecognized = new List<Track>();
+                var accountedFor = new HashSet<Guid>();
                 foreach (var track in tracks)
                 {
                     if (track.Path != null && previousByPath.TryGetValue(track.Path, out var previous))
@@ -598,6 +613,9 @@ namespace Flower.Models
                     else if (previousMissingByKey.Remove(track.SyncKey, out var previousMoved))
                     {
                         CarryForwardMutableState(previousMoved, track);
+                        accountedFor.Add(previousMoved.Id);
+                        if (TryMarkAsNewVersion(previousMoved, track))
+                            continue;
 
                         // A file of this device's own, found somewhere new,
                         // that a paired server holds a copy of: the server is
@@ -610,6 +628,8 @@ namespace Flower.Models
                     else
                         unrecognized.Add(track);
                 }
+
+                PairReplacements(unrecognized, freshPaths, accountedFor);
 
                 // A file nothing resident accounts for may still be one this
                 // library has had before - see RemovedTracks.
@@ -673,7 +693,7 @@ namespace Flower.Models
                 // file it does have. Dropping it had the next sync add it back
                 // as a newcomer with a new Id, on every launch.
                 var freshByKey = tracks.ToLookup(t => t.SyncKey);
-                bool FreshFileAccountsFor(Track known) => freshByKey[known.SyncKey].Any(fresh =>
+                bool FreshFileAccountsFor(Track known) => accountedFor.Contains(known.Id) || freshByKey[known.SyncKey].Any(fresh =>
                     fresh.OriginDeviceFingerprint != known.OriginDeviceFingerprint
                     || fresh.OriginTrackId is not { Length: > 0 } freshId
                     || known.OriginTrackId is not { Length: > 0 } knownId
@@ -774,6 +794,83 @@ namespace Flower.Models
 
             LibraryChanged?.Invoke(this, EventArgs.Empty);
         }
+
+        // How far apart two files of one recording may be in length: an MP3's
+        // and a FLAC's of the same master often round differently.
+        private static readonly TimeSpan ReplacementLengthTolerance = TimeSpan.FromSeconds(2);
+
+        // New files that replace ones the same scan found gone: the same title,
+        // artist and album, about the same length, each the other's only
+        // candidate. A replacement is what a file vanishing and another
+        // appearing at once is; a second version kept beside the first leaves
+        // nothing vanished, and forms no pair. Callers hold _lock.
+        private void PairReplacements(List<Track> unrecognized, HashSet<string> freshPaths, HashSet<Guid> accountedFor)
+        {
+            if (unrecognized.Count == 0)
+                return;
+
+            static string KeyOf(Track t) => Track.BuildSyncKey(t.Title, t.Artists, t.Album, 0);
+
+            var gone = Tracks
+                .Where(t => t.Path is { } path && !string.IsNullOrWhiteSpace(t.Title)
+                            && !freshPaths.Contains(path) && !accountedFor.Contains(t.Id)
+                            && (!t.IsLocallyDownloaded || DeletedDownload(path)))
+                .ToLookup(KeyOf);
+            var arrived = unrecognized.Where(t => !string.IsNullOrWhiteSpace(t.Title)).ToLookup(KeyOf);
+
+            static bool SameLength(Track a, Track b) => (a.Duration - b.Duration).Duration() <= ReplacementLengthTolerance;
+
+            foreach (var group in arrived)
+            {
+                foreach (var track in group)
+                {
+                    var candidates = gone[group.Key].Where(g => SameLength(g, track)).ToList();
+                    if (candidates.Count != 1 || group.Count(t => SameLength(candidates[0], t)) != 1)
+                        continue;
+
+                    var previous = candidates[0];
+                    CarryForwardMutableState(previous, track);
+                    accountedFor.Add(previous.Id);
+                    unrecognized.Remove(track);
+                    if (!TryMarkAsNewVersion(previous, track)
+                        && previous is { IsLocallyDownloaded: false, OriginTrackId.Length: > 0 })
+                    {
+                        track.MovedFromPath ??= previous.Path;
+                    }
+
+                    _logger.LogInformation("{Old} was replaced by {New}; the song is the same",
+                        LogPath.Short(previous.Path!), LogPath.Short(track.Path!));
+                }
+            }
+        }
+
+        // A file found in place of one of another format is a new version of
+        // the song, not a move: the server would refuse to move it, and every
+        // copy has to become it. A device's goes up as a changed file
+        // (LibraryMirrorService), so it must not look like the file that was
+        // sent; where nothing is upstream, this is where it is dated. A
+        // download replaced by hand is this device's file until it has gone up.
+        private bool TryMarkAsNewVersion(Track previous, Track track)
+        {
+            if (previous.Path is not { } was || track.Path is not { } now
+                || string.Equals(System.IO.Path.GetExtension(was), System.IO.Path.GetExtension(now), StringComparison.OrdinalIgnoreCase)
+                || previous.IsLocallyDownloaded && !DeletedDownload(was))
+            {
+                return false;
+            }
+
+            track.IsLocallyDownloaded = false;
+            track.MovedFromPath = null;
+            if (track.OriginTrackId is { Length: > 0 })
+                track.OriginFileStamp = ReplacedFileStamp;
+            else
+                track.FileReplacedAt = DateTimeOffset.UtcNow;
+            return true;
+        }
+
+        // Track.OriginFileStamp of a file that has never been sent as it is:
+        // no real file looks like this.
+        private const string ReplacedFileStamp = "replaced";
 
         // The same songs, each with every field as it was, in whatever order.
         private static bool HaveSameState(IReadOnlyList<Track> before, IReadOnlyList<Track> after)
@@ -980,6 +1077,67 @@ namespace Flower.Models
             RaiseTracksRemovedOnPurpose(removed.Select(t => t.Id).ToHashSet());
             LibraryChanged?.Invoke(this, EventArgs.Empty);
             return removed;
+        }
+
+        // ── Replaced files ─────────────────────────────────────────────────
+        //
+        // Files set aside by a replacement, newest first, until the owner puts
+        // one back or deletes it (SongFileReplacer, LibraryRemoval). No scan
+        // sees them: they are in a hidden folder.
+
+        public IReadOnlyList<ReplacedFile> ReplacedFiles
+        {
+            get
+            {
+                lock (_replacedFiles)
+                    return _replacedFiles.OrderByDescending(f => f.ReplacedAt).ToList();
+            }
+        }
+
+        public ReplacedFile? FindReplacedFile(string path)
+        {
+            lock (_replacedFiles)
+                return _replacedFiles.FirstOrDefault(f => PathRules.Equals(f.Path, path));
+        }
+
+        public void RememberReplacedFile(ReplacedFile file)
+        {
+            lock (_replacedFiles)
+            {
+                _replacedFiles.RemoveAll(f => PathRules.Equals(f.Path, file.Path));
+                _replacedFiles.Add(file);
+            }
+
+            PersistReplaced(store => store.SaveReplacedFile(file));
+        }
+
+        public int ForgetReplacedFiles(IReadOnlyCollection<string> paths)
+        {
+            List<string> forgotten;
+            lock (_replacedFiles)
+            {
+                forgotten = _replacedFiles.Where(f => paths.Any(p => PathRules.Equals(p, f.Path))).Select(f => f.Path).ToList();
+                _replacedFiles.RemoveAll(f => forgotten.Contains(f.Path));
+            }
+
+            if (forgotten.Count > 0)
+                PersistReplaced(store => store.DeleteReplacedFiles(forgotten));
+            return forgotten.Count;
+        }
+
+        private void PersistReplaced(Action<IReplacedFileStore> write)
+        {
+            if (_replacedFileStore is not { } store)
+                return;
+
+            try
+            {
+                write(store);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not write the list of replaced files");
+            }
         }
 
         // ── Removed songs ──────────────────────────────────────────────────
@@ -1278,16 +1436,21 @@ namespace Flower.Models
         // server dates it; a device that fetched it records the date and what
         // its copy now looks like (Track.OriginFileStamp), so that having been
         // handed a file does not read as having changed one.
+        //
+        // replacing is the song whose file this is, for a replacement of
+        // another format, whose path says nothing of it.
         public Track AddScannedTrack(
             Track track, DateTimeOffset? knownSince = null, DateTimeOffset? tagsEditedAt = null, DateTimeOffset? artEditedAt = null,
             DateTimeOffset? fileReplacedAt = null, string? fileStamp = null,
-            TrackTagFieldSet editedTagFields = TrackTagFieldSet.None)
+            TrackTagFieldSet editedTagFields = TrackTagFieldSet.None, Track? replacing = null)
         {
             lock (_lock)
             {
                 var replaced = track.Path == null
                     ? null
-                    : Tracks.FirstOrDefault(t => PathRules.Equals(t.Path, track.Path));
+                    : replacing != null && Tracks.FirstOrDefault(t => t.Id == replacing.Id) is { } named
+                        ? named
+                        : Tracks.FirstOrDefault(t => PathRules.Equals(t.Path, track.Path));
 
                 List<Guid> revived = [];
                 if (replaced != null)
@@ -1818,7 +1981,9 @@ namespace Flower.Models
                         // was - a first match has no "was", and is not a move.
                         if (existing is { Path: not null, OriginRelativePath: { } was }
                             && existing.OriginTrackId == remote.OriginTrackId
-                            && remote.OriginRelativePath is { } now && was != now)
+                            && remote.OriginRelativePath is { } now && was != now
+                            // Another kind of file is a new version, and is fetched.
+                            && string.Equals(System.IO.Path.GetExtension(was), System.IO.Path.GetExtension(now), StringComparison.OrdinalIgnoreCase))
                         {
                             fileWork?.Moved.Add((existing, was, now));
                         }

@@ -41,7 +41,7 @@ public enum MobileNavigationTransition { None, FromRight, FromLeft }
 
 // Full-screen overlays shown on top of the tab content, e.g. the expanded
 // now-playing view opened by tapping the mini-player.
-public enum MobileSheet { None, NowPlaying, TrackActions, AlbumActions, TrackInfo, AddToPlaylist, Settings, SmartPlaylistEditor, VibePlaylistEditor, ConfirmPairServer, ConfirmDeleteFile, ConfirmDeletePlaylist, ConfirmUnpairServer, ConfirmRemoveFromLibrary, MoveToFolder, ConfirmAddDuplicates, PlaylistConflict }
+public enum MobileSheet { None, NowPlaying, TrackActions, AlbumActions, TrackInfo, AddToPlaylist, Settings, SmartPlaylistEditor, VibePlaylistEditor, ConfirmPairServer, ConfirmDeleteFile, ConfirmDeletePlaylist, ConfirmUnpairServer, ConfirmRemoveFromLibrary, MoveToFolder, ConfirmAddDuplicates, PlaylistConflict, ReplaceFiles }
 
 // Translates the desktop MainViewModel's sidebar+sublist (side-by-side master-detail)
 // navigation model into tab+drill-down navigation for a phone screen, without changing
@@ -946,6 +946,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 FinishSmartPlaylistEdit(saved: false);
             if (_activeSheet == MobileSheet.VibePlaylistEditor)
                 FinishVibePlaylistEdit(saved: false);
+            if (_activeSheet == MobileSheet.ReplaceFiles)
+                ReplaceFiles?.Close();
             _activeSheet = value;
             // The Navigation Bar page is pushed over Settings, so it cannot
             // outlast it.
@@ -987,6 +989,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(IsShowingMoveToFolder));
             OnPropertyChanged(nameof(IsShowingConfirmAddDuplicates));
             OnPropertyChanged(nameof(IsShowingPlaylistConflict));
+            OnPropertyChanged(nameof(IsShowingReplaceFiles));
             if (value == MobileSheet.AddToPlaylist)
             {
                 OnPropertyChanged(nameof(RecentPlaylistTargets));

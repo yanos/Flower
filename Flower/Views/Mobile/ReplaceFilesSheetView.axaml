@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Mobile.ReplaceFilesSheetView"
+             x:DataType="vm:MobileMainViewModel"
+             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+             Padding="{DynamicResource SheetBottomInset}">
+
+  <!-- The desktop dialog's own view under the header every pushed screen has.
+       Leaving by any door is Cancel (MobileMainViewModel.ActiveSheet). -->
+  <Grid RowDefinitions="Auto,*">
+    <Border Classes="floating" Width="40" Height="40" Margin="12,10" HorizontalAlignment="Left">
+      <Button Classes="pill" Command="{Binding CloseSheetCommand}" HorizontalAlignment="Center">
+        <materialIcons:MaterialIcon Kind="ChevronLeft" Width="22" Height="22" />
+      </Button>
+    </Border>
+    <views:ReplaceFilesView Grid.Row="1" x:Name="Editor" DataContext="{Binding ReplaceFiles}" />
+  </Grid>
+</UserControl>

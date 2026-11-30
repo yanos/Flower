@@ -93,9 +93,9 @@ public static class LibraryRemoval
     // before - a removal that reached this library from another device (see
     // Library.MergeSyncedTracks) never deletes anything on its own.
     //
-    // Only paths on the library's own list are touched, whatever is asked
-    // for, so the worst a caller can do is delete a file somebody already
-    // removed. Deleted outright rather than sent to the trash: this is the
+    // Only paths on the library's own lists are touched - files removed, and
+    // files set aside by a replacement - whatever is asked for, so the worst a
+    // caller can do is delete a file somebody already removed. Deleted outright rather than sent to the trash: this is the
     // step whose whole meaning is "and now free the space".
     //
     // roots are the library folders, for tidying away the folders this
@@ -108,7 +108,7 @@ public static class LibraryRemoval
         var rules = PathRules.For(roots);
         foreach (var path in paths)
         {
-            if (!library.IsExcludedPath(path))
+            if (!library.IsExcludedPath(path) && library.FindReplacedFile(path) == null)
                 continue;
 
             try
@@ -127,6 +127,7 @@ public static class LibraryRemoval
         }
 
         library.ForgetExcludedPaths(deleted);
+        library.ForgetReplacedFiles(deleted);
         logger.LogInformation("Permanently deleted {Deleted} removed file(s); {NotDeleted} could not be deleted", deleted.Count, notDeleted);
         return (deleted.Count, notDeleted);
     }

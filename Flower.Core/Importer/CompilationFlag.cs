@@ -27,15 +27,17 @@ namespace Flower.Importer
             || file.GetTag(TagLib.TagTypes.Apple, false) is TagLib.Mpeg4.AppleTag apple && apple.IsCompilation
             || file.GetTag(TagLib.TagTypes.Xiph, false) is TagLib.Ogg.XiphComment xiph && xiph.IsCompilation;
 
-        // create: true, unlike the read above - a track that has never been
-        // marked as a compilation may well have no ID3v2 tag at all yet, and
-        // refusing to make one would make the tick silently do nothing on
-        // exactly the files most likely to need it.
+        // Created where it is missing, unlike the read above - a track that has
+        // never been marked as a compilation may well have no ID3v2 tag at all
+        // yet, and refusing to make one would make the tick silently do nothing
+        // on exactly the files most likely to need it. Only the kind of tag the
+        // format is meant to have, though: TagLib will put an ID3v2 tag in a
+        // FLAC, ahead of it, and the importer then reads names from there.
         public static bool Write(TagLib.File file, bool value)
         {
             var written = false;
 
-            if (file.GetTag(TagLib.TagTypes.Id3v2, true) is TagLib.Id3v2.Tag id3v2)
+            if (file.GetTag(TagLib.TagTypes.Id3v2, file is not TagLib.Flac.File) is TagLib.Id3v2.Tag id3v2)
             {
                 id3v2.IsCompilation = value;
                 written = true;

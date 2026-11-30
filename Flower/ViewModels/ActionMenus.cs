@@ -25,6 +25,7 @@ public enum MenuAction
     GoToArtist,
     GetInfo,
     LocateFile,
+    ReplaceFiles,
     Download,
     ForgetProgress,
     HideFromRecentlyPlayed,
@@ -55,7 +56,7 @@ public sealed record ActionMenuEntry(
 // LibraryRemovalService.Removable) are shared already. Songs is how many
 // the menu is over: an empty playlist or folder still opens its menu, for
 // its name and its place, and greys what it would do with songs it lacks.
-public sealed record MenuFacts(int Songs, int Downloadable, bool IsBulkDownloading, int LocalFiles, int Removable);
+public sealed record MenuFacts(int Songs, int Downloadable, bool IsBulkDownloading, int LocalFiles, int Removable, int Replaceable = 0);
 
 // The song and album menus, once, for the desktop's context menus and the
 // phone's action sheets alike. Each head used to list its own entries, in its
@@ -110,6 +111,8 @@ public static class ActionMenus
         var what = new List<ActionMenuEntry> { new(MenuAction.GetInfo, "Info", MaterialIconKind.InformationOutline, IsEnabled: hasSongs) };
         if (canLocateFiles && facts.LocalFiles > 0)
             what.Add(new(MenuAction.LocateFile, "Locate File", MaterialIconKind.FolderOpenOutline));
+        if (facts.Replaceable > 0)
+            what.Add(new(MenuAction.ReplaceFiles, facts.Replaceable == 1 ? "Replace File…" : "Replace Files…", MaterialIconKind.FileReplaceOutline));
         if (Download(facts, "Download") is { } download)
             what.Add(download);
         // Off the shelf until the song is next played.
@@ -171,6 +174,10 @@ public static class ActionMenus
         // share nothing a tag says.
         if (!isPlaylist)
             what.Add(new(MenuAction.GetInfo, "Info", MaterialIconKind.InformationOutline, IsEnabled: hasSongs));
+        // A better rip of an album is one thing to do; everything by an artist
+        // is not.
+        if (!isPlaylist && !isArtist && facts.Replaceable > 0)
+            what.Add(new(MenuAction.ReplaceFiles, "Replace Album Files…", MaterialIconKind.FileReplaceOutline));
         // "Album" only where it is one - an artist's songs or a playlist's
         // are not.
         if (Download(facts, isPlaylist || isArtist ? "Download" : "Download Album") is { } download)

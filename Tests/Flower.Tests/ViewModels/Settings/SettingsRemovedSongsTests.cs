@@ -129,4 +129,21 @@ public class SettingsRemovedSongsTests
         await viewModel.DeleteAllRemovedFilesCommand.ExecuteAsync(null);
         Assert.Empty(backend.Deleted);
     }
+
+    // Putting a replaced file back takes its song's new file out again, which
+    // is not what restoring removed songs asks for.
+    [Fact]
+    public async Task Restore_all_leaves_replaced_files_where_they_are()
+    {
+        var backend = new Backend();
+        backend.Removed.AddRange([Row("/music/A/One.mp3"), Row("/music/.flower-replaced/Two.mp3") with { ReplacedTitle = "Two" }]);
+        var viewModel = new SettingsViewModel(backend);
+        await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+        await viewModel.RestoreAllRemovedFilesCommand.ExecuteAsync(null);
+
+        Assert.Equal(["/music/A/One.mp3"], backend.Restored);
+        Assert.False(viewModel.CanRestoreAllRemovedFiles);
+        Assert.True(viewModel.HasRemovedFiles);
+    }
 }

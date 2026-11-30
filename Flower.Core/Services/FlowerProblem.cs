@@ -57,6 +57,12 @@ public static class ProblemCodes
 
     public const string NotFound = "not-found";
     public const string Conflict = "conflict";
+
+    // A new version of a song that is of lesser quality than the file it would
+    // replace, or that plays for much less long (SongFileReplacer). Neither is
+    // taken unless somebody chose it.
+    public const string LesserVersion = "lesser-version";
+    public const string CutShort = "cut-short";
     // 409 - Vibe Playlists: the owner has them off, or nothing is analysed
     // yet (the model still downloading, or the first songs not heard).
     public const string VibeOff = "vibe-off";

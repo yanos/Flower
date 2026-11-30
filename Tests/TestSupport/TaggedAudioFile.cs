@@ -13,12 +13,13 @@ public static class TaggedAudioFile
     // seed makes two files with the same tags different bytes - a different
     // rip of the same song - which is what a name collision is made of.
     public static string Create(
-        string root, string relativePath, string title, string artist = "Artist", string album = "Album", byte seed = 1)
+        string root, string relativePath, string title, string artist = "Artist", string album = "Album", byte seed = 1,
+        TimeSpan? duration = null)
     {
         var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
-        SyntheticWav.CreateFile(directory, Path.GetFileName(path), TimeSpan.FromMilliseconds(300), SyntheticWav.Marker(seed));
+        SyntheticWav.CreateFile(directory, Path.GetFileName(path), duration ?? TimeSpan.FromMilliseconds(300), SyntheticWav.Marker(seed));
 
         using var file = TagLib.File.Create(path);
         file.Tag.Title = title;

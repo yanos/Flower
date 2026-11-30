@@ -72,6 +72,9 @@ internal static class DesktopSongMenu
                 case MenuAction.Download:
                     _ = vm.Downloads.DownloadAllAsync(selected.Where(vm.Availability.IsDownloadable).ToList());
                     break;
+                case MenuAction.ReplaceFiles:
+                    await ReplaceFilesWindow.ShowAsync(TopLevel.GetTopLevel(owner), vm, selected);
+                    break;
                 case MenuAction.DeleteLocalFiles:
                     await LocalFileDeletionDialog.DeleteAsync(TopLevel.GetTopLevel(owner), vm, selected);
                     break;

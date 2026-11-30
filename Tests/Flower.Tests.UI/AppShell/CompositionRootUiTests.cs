@@ -214,6 +214,7 @@ public class CompositionRootUiTests : PinnedDataDirectory
             typeof(PairedServerReachability), typeof(PeerTrackResolver),
             typeof(IStreamUrlResolver), typeof(ICoverArtUrlResolver), typeof(IPeerCredentials),
             typeof(LibraryRemovalService), typeof(LibraryMirrorService),
+            typeof(IAudioProbe), typeof(SongReplacementService),
         ];
 
         var services = new ServiceCollection()

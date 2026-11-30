@@ -30,13 +30,21 @@ public sealed record LibraryPathRow(string Path, int SongCount)
 // its file kept, and so left out of every scan until it is restored (see
 // Library.ExcludedPaths). Shown by its whole path, which may be the
 // server's rather than this machine's.
-public sealed record RemovedFileRow(string Path, DateTimeOffset RemovedAt, bool StillOnDisk)
+//
+// Or a file set aside when its song's was replaced (Library.ReplacedFiles):
+// ReplacedTitle and ReplacedQuality say whose and which.
+public sealed record RemovedFileRow(
+    string Path, DateTimeOffset RemovedAt, bool StillOnDisk, string? ReplacedTitle = null, string? ReplacedQuality = null)
 {
+    public bool IsReplaced => ReplacedTitle != null;
+
+    private string What => IsReplaced ? $"Old file of “{ReplacedTitle}” ({ReplacedQuality}), replaced" : "Removed";
+
     // The line under the path: when it went, which reads down the list as a
     // column of dates, and the note when the file is gone already.
     public string Detail => StillOnDisk
-        ? $"Removed {RemovedAt.LocalDateTime:g}"
-        : $"Removed {RemovedAt.LocalDateTime:g} · no longer on disk, restoring only clears it from this list";
+        ? $"{What} {RemovedAt.LocalDateTime:g}"
+        : $"{What} {RemovedAt.LocalDateTime:g} · no longer on disk, restoring only clears it from this list";
 }
 
 // Extends ViewModelBase (not a plain record) for IsConfirmingForget alone - the

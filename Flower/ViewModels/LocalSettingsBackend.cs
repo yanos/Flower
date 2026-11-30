@@ -154,16 +154,19 @@ public sealed class LocalSettingsBackend(MainViewModel viewModel, Flower.Control
     public Task<IReadOnlyList<RemovedFileRow>> LoadRemovedFilesAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RemovedFileRow>>(ViewModel.Library.ExcludedPaths
             .Select(e => new RemovedFileRow(e.Path, e.ExcludedAt, File.Exists(e.Path)))
+            .Concat(ViewModel.Library.ReplacedFiles
+                .Select(f => new RemovedFileRow(f.Path, f.ReplacedAt, File.Exists(f.Path), f.Title, f.Quality)))
             .ToList());
 
     // Unawaited rescan, like SaveAsync's: it shows on the main window's busy
     // spinner, and the settings screen has nothing to wait for.
     public Task<string> RestoreRemovedFilesAsync(IReadOnlyList<string> paths, CancellationToken ct = default)
     {
-        var restored = ViewModel.Library.RestoreExcludedPaths(paths);
+        var (putBack, error) = ViewModel.RestoreReplacedFiles(paths);
+        var restored = ViewModel.Library.RestoreExcludedPaths(paths) + putBack;
         if (restored > 0)
             _ = ViewModel.RescanLibraryAsync();
-        return Task.FromResult(RestoredMessage(restored));
+        return Task.FromResult(error ?? RestoredMessage(restored));
     }
 
     public Task<string> DeleteRemovedFilesAsync(IReadOnlyList<string> paths, CancellationToken ct = default)

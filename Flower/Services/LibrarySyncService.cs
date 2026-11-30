@@ -648,18 +648,23 @@ public class LibrarySyncService
     // place. A download is the server's copy, and an owner's stamped file is
     // kept in step with the server on purpose. A listener's own rip that merely
     // matched a server song by its tags is neither: it is that person's file,
-    // and the only copy of it. And never across formats, since the bytes would
-    // land under the old extension.
-    private static bool MayTakeNewVersion(DiscoveredDevice device, Track local, Track remote)
+    // and the only copy of it. And a file in Music.app's folder never becomes
+    // another kind of file: Music.app would lose it, and may not play the new.
+    private bool MayTakeNewVersion(DiscoveredDevice device, Track local, Track remote)
     {
         if (!local.IsLocallyDownloaded && !(device.WeAreAdmin && local.OriginFileStamp != null))
             return false;
 
         return string.Equals(
-            System.IO.Path.GetExtension(local.Path)?.TrimStart('.'),
-            remote.OriginFileExtension?.TrimStart('.'),
-            StringComparison.OrdinalIgnoreCase);
+                   System.IO.Path.GetExtension(local.Path)?.TrimStart('.'),
+                   remote.OriginFileExtension?.TrimStart('.'),
+                   StringComparison.OrdinalIgnoreCase)
+               || DeviceLibraryFolders.MusicAppSource(_appSettings) is not { } musicApp
+               || !LibraryFolderWatcher.IsUnder(musicApp, local.Path!);
     }
+
+    // Test seam: what decodes a file here.
+    internal IAudioProbe Probe { get; set; } = new FfmpegAudioProbe();
 
     // True when there is nothing more to do about this song - replaced, or no
     // longer something to replace.
@@ -691,42 +696,48 @@ public class LibrarySyncService
         var incoming = $"{path}.{replacedAt.UtcTicks}.incoming";
         await client.DownloadTrackAsync(id, incoming);
 
-        // Before the swap: a version this device cannot read must not cost it
-        // the copy it can. Settled, since fetching it again gets the same
-        // bytes; a newer version on the server is a new finding.
-        if (!Flower.Importer.Importer.CanRead(incoming, path))
-        {
-            System.IO.File.Delete(incoming);
-            _logger.LogWarning("The new version of {Path} from {Alias} could not be read; keeping this device's copy", LogPath.Short(path), device.Alias);
-            return true;
-        }
-
-        System.IO.File.Move(incoming, path, overwrite: true);
-
-        // Read back the way a scan would, because that is what it now is: a
-        // different file at a path the library already knows. Everything the
-        // library knew about the song carries over; its tags, its length and
-        // its format are the new file's.
-        if (importer.ImportFile(path) is not { } scanned)
-        {
-            _logger.LogWarning("The new version of {Path} from {Alias} could not be read", LogPath.Short(path), device.Alias);
-            return false;
-        }
-
+        // A version this device cannot read must not cost it the copy it can,
+        // and an owner's own file is set aside where there is a screen to put
+        // it back from. A download's old version is the server's to keep.
+        var replacer = new SongFileReplacer(
+            _library, importer, Probe, () => DeviceLibraryFolders.ScanPaths(_appSettings), _logger);
+        ReplacementResult result;
         t_mergingPulledCatalog = true;
         try
         {
-            _library.AddScannedTrack(
-                scanned, tagsEditedAt: remote.TagsEditedAt, artEditedAt: remote.ArtEditedAt,
-                fileReplacedAt: replacedAt, fileStamp: LibraryMirrorService.StampOf(path),
-                editedTagFields: remote.TagFieldsEdited);
+            result = replacer.Replace(
+                current, incoming, remote.OriginFileExtension ?? System.IO.Path.GetExtension(path),
+                new ReplacementOptions(
+                    Confirmed: true,
+                    KeepOld: !current.IsLocallyDownloaded && FileTrash.IsSupported,
+                    ReplacedAt: replacedAt,
+                    FileStamp: LibraryMirrorService.StampOf,
+                    DatesAreGiven: true,
+                    TagsEditedAt: remote.TagsEditedAt,
+                    ArtEditedAt: remote.ArtEditedAt,
+                    TagFieldsEdited: remote.TagFieldsEdited));
         }
         finally
         {
             t_mergingPulledCatalog = false;
         }
 
-        AlbumArtLoader.Invalidate(scanned);
+        // Held open by something, or a folder this cannot write: the part that
+        // arrived is kept, and the next sync tries again.
+        if (result.Refusal == ReplacementRefusal.CannotWrite)
+            return false;
+
+        if (!result.Succeeded)
+        {
+            // Settled, since fetching it again gets the same bytes; a newer
+            // version on the server is a new finding.
+            System.IO.File.Delete(incoming);
+            _logger.LogWarning("Keeping this device's copy of {Path}, not the new version from {Alias}: {Reason}",
+                LogPath.Short(path), device.Alias, result.Error);
+            return true;
+        }
+
+        AlbumArtLoader.Invalidate(result.Track!);
         return true;
     }
 

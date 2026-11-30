@@ -96,7 +96,9 @@ public class LibraryMirrorService
     // Files the server said no to for a reason that is about the file - a name
     // that is taken, a type it does not import. Asking again changes nothing,
     // so they are left alone until the app next starts.
-    private readonly ConcurrentDictionary<Guid, byte> _refused = new();
+    // Kept with the file as it was, so one that has since been repaired is
+    // offered again.
+    private readonly ConcurrentDictionary<Guid, string?> _refused = new();
 
     private int _uploading;
 
@@ -199,8 +201,27 @@ public class LibraryMirrorService
                         && !t.IsLocallyDownloaded
                         && !t.WithdrawnByOrigin
                         && !IsOnServer(t, device)
-                        && !_refused.ContainsKey(t.Id))
+                        && !WasRefused(t))
             .ToList();
+
+    private bool WasRefused(Track track) =>
+        _refused.TryGetValue(track.Id, out var stamp) && track.Path is { } path && stamp == StampOf(path);
+
+    // New versions the server would not take because they look cut short, for
+    // the owner to hear about: the file here is probably damaged, and the
+    // server's copy is the good one.
+    private readonly ConcurrentDictionary<Guid, string> _cutShort = new();
+
+    public IReadOnlyList<string> CutShortTitles => [.. _cutShort.Values.Order(StringComparer.CurrentCultureIgnoreCase)];
+
+    private void SettleCutShort(Track track, bool isCutShort)
+    {
+        var changed = isCutShort
+            ? _cutShort.TryAdd(track.Id, track.Title ?? Path.GetFileNameWithoutExtension(track.Path!))
+            : _cutShort.TryRemove(track.Id, out _);
+        if (changed)
+            UnwrittenChanged?.Invoke();
+    }
 
     // ── Files that have gone ──────────────────────────────────────────────
 
@@ -672,7 +693,7 @@ public class LibraryMirrorService
                         break;
                     case UploadResult.Refused:
                         refused++;
-                        _refused[track.Id] = 0;
+                        _refused[track.Id] = StampOf(track.Path!);
                         break;
                     case UploadResult.Skipped:
                         break;
@@ -723,7 +744,10 @@ public class LibraryMirrorService
 
         var imports = _library.Tracks
             .Where(t => t.Path != null && !t.IsLocallyDownloaded && IsOnServer(t, device)
-                        && LibraryFolderWatcher.IsUnder(folder, t.Path))
+                        && LibraryFolderWatcher.IsUnder(folder, t.Path)
+                        // Changed or replaced since the server got it: still
+                        // this device's until that has gone up too.
+                        && (t.OriginFileStamp is not { } sent || sent == StampOf(t.Path)))
             .ToList();
         if (_library.LendFiles(imports) is var lent and > 0)
             _logger.LogInformation("{Count} song(s) added on this device are {Server}'s now, kept here as downloads", lent, device.Alias);
@@ -746,7 +770,7 @@ public class LibraryMirrorService
 
             if (track.OriginFileStamp == null)
                 firstSeen.Add((track, stamp, false));
-            else if (track.OriginFileStamp != stamp && !_refused.ContainsKey(track.Id))
+            else if (track.OriginFileStamp != stamp && !WasRefused(track))
                 changed.Add(track);
         }
 
@@ -879,45 +903,24 @@ public class LibraryMirrorService
 
                 var status = await Throttled(() => client.BeginUploadAsync(
                     new LibraryUploadRequestDto(relativePath, length, sha256, track.DateAdded,
-                        replaces ? track.OriginTrackId : null), ct), ct);
+                        replaces ? track.OriginTrackId : null,
+                        replaces ? AudioQuality.Of(track) : null), ct), ct);
 
-                await using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, useAsync: true))
-                {
-                    // Every answer says where the server has got to, and the
-                    // next piece starts there - so a server that already holds
-                    // half the file from an earlier attempt is sent the other
-                    // half. An answer that does not move is a server and a
-                    // device disagreeing about the file, and is not argued with.
-                    var stalls = 0;
-                    while (status.UploadId is { } uploadId)
-                    {
-                        var offset = status.Offset;
-                        if (offset < 0 || offset >= length)
-                            return UploadResult.Skipped;
-
-                        var chunk = new byte[(int)Math.Min(ChunkBytes, length - offset)];
-                        file.Position = offset;
-                        await file.ReadExactlyAsync(chunk, ct);
-
-                        status = await Throttled(() => client.UploadChunkAsync(uploadId, offset, chunk, ct), ct);
-                        if (status.UploadId != null && status.Offset <= offset && ++stalls >= 3)
-                            return UploadResult.Skipped;
-                    }
-                }
-
-                if (status.TrackId is not { Length: > 0 } trackId)
+                status = await SendPiecesAsync(client, path, length, status, null, ct);
+                if (status?.TrackId is not { Length: > 0 } trackId)
                     return UploadResult.Skipped;
 
                 // A replacement leaves the song where the server keeps it; only
                 // a new song is known to be at this device's own path.
                 _library.RecordOrigin(
-                    track, device.Fingerprint, trackId, replaces ? track.OriginRelativePath : relativePath,
+                    track, device.Fingerprint, trackId, replaces ? status.RelativePath ?? track.OriginRelativePath : relativePath,
                     status.DateAdded, stamp, status.TagsEditedAt, status.ArtEditedAt, status.FileReplacedAt);
                 if (status.TagsEditedAt is { } editedAt)
                     _librarySync.NoteServerTagsEditedAt(device.Fingerprint, trackId, editedAt);
                 if (status.ArtEditedAt is { } repaintedAt)
                     _librarySync.NoteServerArtEditedAt(device.Fingerprint, trackId, repaintedAt);
                 _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, status.LibraryToken);
+                SettleCutShort(track, false);
                 _logger.LogDebug("Uploaded {Path} to {Server} as {TrackId}", LogPath.Short(path), device.Alias, trackId);
                 return UploadResult.Uploaded;
             }
@@ -929,8 +932,18 @@ public class LibraryMirrorService
                     return UploadResult.Skipped;
                 }
             }
+            catch (ServerAdminException ex) when (ex.Code == ProblemCodes.LesserVersion)
+            {
+                // A deliberate lesser copy: kept here, and never offered again
+                // unless it changes. The server keeps the better one.
+                _library.RecordOriginBookkeeping([(track, StampOf(path), false)]);
+                SettleCutShort(track, false);
+                _logger.LogInformation("{Server} keeps its own file of {Path}: {Reason}", device.Alias, LogPath.Short(path), ex.Message);
+                return UploadResult.Skipped;
+            }
             catch (ServerAdminException ex) when (ex.Status is HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
             {
+                SettleCutShort(track, ex.Code == ProblemCodes.CutShort);
                 _logger.LogWarning("{Server} would not take {Path}: {Reason}", device.Alias, LogPath.Short(path), ex.Message);
                 return UploadResult.Refused;
             }
@@ -963,6 +976,80 @@ public class LibraryMirrorService
         }
 
         return UploadResult.Skipped;
+    }
+
+    // The pieces of a file the server has asked for, from wherever it says it
+    // has got to, until it has the song. Null when it and this device disagree
+    // about the file. sent hears how many bytes the server has.
+    private async Task<LibraryUploadStatusDto?> SendPiecesAsync(
+        ServerAdminClient client, string path, long length, LibraryUploadStatusDto status, Action<long>? sent, CancellationToken ct)
+    {
+        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, useAsync: true);
+
+        // A server that already holds half the file from an earlier attempt is
+        // sent the other half. An answer that does not move is not argued with.
+        var stalls = 0;
+        while (status.UploadId is { } uploadId)
+        {
+            var offset = status.Offset;
+            if (offset < 0 || offset >= length)
+                return null;
+
+            sent?.Invoke(offset);
+            var chunk = new byte[(int)Math.Min(ChunkBytes, length - offset)];
+            file.Position = offset;
+            await file.ReadExactlyAsync(chunk, ct);
+
+            status = await Throttled(() => client.UploadChunkAsync(uploadId, offset, chunk, ct), ct);
+            if (status.UploadId != null && status.Offset <= offset && ++stalls >= 3)
+                return null;
+        }
+
+        return status;
+    }
+
+    // Replace File…: the file somebody chose for a song of the server's, sent
+    // now and over any connection, since it was asked for. This device's own
+    // copy of the song, if it has one, follows with the next pull, like every
+    // other device's. Throws what the server answered.
+    public virtual async Task ReplaceOnServerAsync(
+        DiscoveredDevice device, Track track, string file, bool keepTags, Action<double>? progress = null, CancellationToken ct = default)
+    {
+        await SendChosenAsync(device, file, (length, sha256) => new LibraryUploadRequestDto(
+            Path.GetFileName(file), length, sha256, track.DateAdded, track.OriginTrackId, Confirmed: true, KeepTags: keepTags), progress, ct);
+        _logger.LogInformation("Replaced {TrackId} on {Server} with a chosen file", track.OriginTrackId, device.Alias);
+    }
+
+    // A chosen file as a new song of the server's, likewise.
+    public virtual async Task AddToServerAsync(
+        DiscoveredDevice device, string relativePath, string file, Action<double>? progress = null, CancellationToken ct = default)
+    {
+        await SendChosenAsync(device, file, (length, sha256) => new LibraryUploadRequestDto(
+            relativePath, length, sha256, DateTimeOffset.UtcNow), progress, ct);
+        _logger.LogInformation("Added a chosen file to {Server}", device.Alias);
+    }
+
+    private async Task SendChosenAsync(
+        DiscoveredDevice device, string file, Func<long, string, LibraryUploadRequestDto> request, Action<double>? progress, CancellationToken ct)
+    {
+        using var http = PeerHttpClient.Create(RequestTimeout);
+        var client = new ServerAdminClient(http, device.BaseUri, ServerAdminClient.SignWith(_credentials), logger: _logger);
+
+        long length;
+        string sha256;
+        await using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, useAsync: true))
+        {
+            length = stream.Length;
+            sha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, ct));
+        }
+
+        var status = await Throttled(() => client.BeginUploadAsync(request(length, sha256), ct), ct);
+        status = await SendPiecesAsync(client, file, length, status, sent => progress?.Invoke((double)sent / length), ct);
+        if (status?.TrackId is not { Length: > 0 })
+            throw new IOException("The server did not take the whole file.");
+
+        // Not noted as caused here (NoteLibraryTokenCausedHere): the pull it
+        // would save is the one that brings this device the change.
     }
 
     // A 429 is the server asking for a pause, and the answer is to pause - once

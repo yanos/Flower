@@ -14,7 +14,7 @@ namespace Flower.Persistence.Sql
 {
     // Reading and writing tracks, shared by the client and Flower.Server - see
     // FlowerDb's remarks.
-    public sealed class TrackRepository(FlowerDb db) : ITrackStore, IExcludedPathStore, IRemovedTrackStore
+    public sealed class TrackRepository(FlowerDb db) : ITrackStore, IExcludedPathStore, IRemovedTrackStore, IReplacedFileStore
     {
         // Every column in declaration order, reused by both the reader and the
         // upsert so the two cannot drift apart in ordering.
@@ -322,6 +322,57 @@ namespace Flower.Persistence.Sql
                 """;
             var path = command.Parameters.Add("$path", SqliteType.Text);
             command.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.UtcTicks);
+            foreach (var value in paths)
+            {
+                path.Value = value;
+                command.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+
+        public IReadOnlyList<ReplacedFile> LoadReplacedFiles()
+        {
+            using var connection = db.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT path, track_id, original_path, title, quality, replaced_at FROM replaced_files;";
+            using var reader = command.ExecuteReader();
+            var files = new List<ReplacedFile>();
+            while (reader.Read())
+            {
+                files.Add(new ReplacedFile(
+                    reader.GetString(0), Guid.Parse(reader.GetString(1)), reader.GetString(2), reader.GetString(3),
+                    reader.GetString(4), new DateTimeOffset(reader.GetInt64(5), TimeSpan.Zero)));
+            }
+
+            return files;
+        }
+
+        public void SaveReplacedFile(ReplacedFile file)
+        {
+            using var connection = db.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR REPLACE INTO replaced_files (path, track_id, original_path, title, quality, replaced_at)
+                VALUES ($path, $track, $original, $title, $quality, $at);
+                """;
+            command.Parameters.AddWithValue("$path", file.Path);
+            command.Parameters.AddWithValue("$track", file.TrackId.ToKey());
+            command.Parameters.AddWithValue("$original", file.OriginalPath);
+            command.Parameters.AddWithValue("$title", file.Title);
+            command.Parameters.AddWithValue("$quality", file.Quality);
+            command.Parameters.AddWithValue("$at", file.ReplacedAt.UtcTicks);
+            command.ExecuteNonQuery();
+        }
+
+        public void DeleteReplacedFiles(IReadOnlyCollection<string> paths)
+        {
+            using var connection = db.Open();
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM replaced_files WHERE path = $path;";
+            var path = command.Parameters.Add("$path", SqliteType.Text);
             foreach (var value in paths)
             {
                 path.Value = value;

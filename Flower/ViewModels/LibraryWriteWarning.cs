@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using Flower.Services;
 
@@ -48,6 +49,20 @@ public static class LibraryWriteWarning
 
         return $"{u.ServerAlias} cannot write to its music folder - it may be read-only - so it is missing {string.Join(" and ", missing)}. "
                + "They are kept here and sent again at each sync.";
+    }
+
+    // Files here that the server would not take in place of its own because
+    // they look cut short (LibraryMirrorService.CutShortTitles).
+    public static string? ForCutShort(string serverAlias, IReadOnlyList<string> titles)
+    {
+        if (titles.Count == 0)
+            return null;
+
+        var named = titles.Count <= 3
+            ? string.Join(", ", titles.Select(t => $"“{t}”"))
+            : $"{string.Join(", ", titles.Take(3).Select(t => $"“{t}”"))} and {titles.Count - 3} more";
+        return $"{(titles.Count == 1 ? "A changed file on this device looks" : "Changed files on this device look")} damaged: {named}. "
+               + $"{serverAlias} kept its own {(titles.Count == 1 ? "copy" : "copies")}.";
     }
 
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";

@@ -160,6 +160,8 @@ public partial class TrackInfoWindow : Window
         ArtSearchRow.IsVisible = false;
         _staged = null;
         _info.Load(tracks);
+        ReplaceFileButton.IsVisible = _main.CanReplaceFiles(_info.Tracks);
+        ReplaceFileButton.Content = _info.Tracks.Count == 1 ? "Replace File…" : "Replace Files…";
         GenreMenuButton.IsVisible = _info.IsEditable && _info.GenreSuggestions.Count > 0;
         _ = LoadAlbumArtAsync();
     }
@@ -250,6 +252,17 @@ public partial class TrackInfoWindow : Window
     private void CancelButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         Close();
+    }
+
+    private async void ReplaceFileButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var tracks = _info.Tracks;
+        var owner = Owner as TopLevel;
+        if (!await SaveAsync())
+            return;
+
+        Close();
+        await ReplaceFilesWindow.ShowAsync(owner, _main, tracks);
     }
 
     private void RevealFileButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

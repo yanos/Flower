@@ -811,11 +811,13 @@ public static class AdminEndpoints
             Results.Json(
                 library.ExcludedPaths
                     .Select(e => new RemovedFileDto(e.Path, e.ExcludedAt, File.Exists(e.Path)))
+                    .Concat(library.ReplacedFiles
+                        .Select(f => new RemovedFileDto(f.Path, f.ReplacedAt, File.Exists(f.Path), f.Title, f.Quality)))
                     .ToList(),
                 jsonOptions));
 
         authenticated.MapPost("/library/removed/restore", async (
-            HttpContext context, Library library, LibraryRescanCoordinator rescans) =>
+            HttpContext context, Library library, LibraryIngest ingest, LibraryRescanCoordinator rescans) =>
         {
             RestoreRemovedFilesRequestDto? request;
             try
@@ -831,7 +833,24 @@ public static class AdminEndpoints
             if (request?.Paths is not { Count: > 0 } paths)
                 return Problems.BadRequest("Name at least one file to restore.");
 
-            var restored = library.RestoreExcludedPaths(paths);
+            // A replaced file is swapped back in, which a scan must not be
+            // reading the song's old one for; like every other file change here.
+            var replaced = paths.Where(p => library.FindReplacedFile(p) != null).ToList();
+            if (replaced.Count > 0 && rescans.IsRunning)
+                return ScanInProgress(jsonOptions);
+
+            var putBack = 0;
+            string? error = null;
+            foreach (var path in replaced)
+            {
+                var result = await ingest.RestoreReplacedAsync(path, context.RequestAborted);
+                if (result.Succeeded)
+                    putBack++;
+                else
+                    error = result.Error;
+            }
+
+            var restored = library.RestoreExcludedPaths(paths) + putBack;
 
             // A restored file is back in the library the moment a scan finds
             // it, and nothing else would scan until the next startup.
@@ -840,7 +859,7 @@ public static class AdminEndpoints
 
             logger.LogInformation("{Fingerprint} restored {Restored} removed file(s) to the library",
                 context.Items[AdminFingerprintKey], restored);
-            return Results.Json(new RestoreRemovedFilesResponseDto(restored), jsonOptions);
+            return Results.Json(new RestoreRemovedFilesResponseDto(restored, error), jsonOptions);
         });
 
         // And the way out that frees the space: the files named are deleted

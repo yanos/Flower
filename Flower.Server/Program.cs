@@ -263,7 +263,10 @@ builder.Services.AddSingleton(services => new Library(
     services.GetRequiredService<TrackRepository>(),
     services.GetRequiredService<PlaylistRepository>(),
     services.GetRequiredService<TrackRepository>(),
+    services.GetRequiredService<TrackRepository>(),
     services.GetRequiredService<TrackRepository>()));
+
+builder.Services.AddSingleton<IAudioProbe, FfmpegAudioProbe>();
 
 // Files arriving from an owner's device (AdminEndpoints' /library/uploads).
 // Staged under the data directory rather than beside the music: that is the
@@ -280,7 +283,8 @@ builder.Services.AddSingleton(services =>
         () => options.CurrentValue.LibraryPaths,
         Path.Combine(options.CurrentValue.DataDirectory, "uploads"),
         new Flower.Importer.Importer(services.GetRequiredService<ILogger<Flower.Importer.Importer>>()),
-        services.GetRequiredService<ILogger<LibraryIngest>>());
+        services.GetRequiredService<ILogger<LibraryIngest>>(),
+        services.GetRequiredService<IAudioProbe>());
 });
 
 builder.Services.AddScoped<LibraryImportService>();

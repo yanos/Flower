@@ -207,6 +207,8 @@ not allowed".
 | `403` | `not-admin` | Paired, and the route is an administrator's | Hide the control |
 | `404` | `not-found` | No such track, upload, device or route | Per route |
 | `409` | `conflict` | A different file is already at that path | Final for this file |
+| `409` | `lesser-version` | A new version nobody chose, worse than the server's file | Keep the file; offer it again only if it changes |
+| `409` | `cut-short` | A new version nobody chose, which plays for less than it should | Keep the file; tell the owner |
 | `409` | `vibe-off` | Vibe Playlists are off on this server | Say so; offer nothing |
 | `409` | `vibe-not-ready` | Nothing is analysed yet | Try again later |
 | `409` | `endless-play-off` | Endless Play is off on this server | Let the queue end |
@@ -793,8 +795,8 @@ out; `Paused` means the owner paused it.
 | GET | `/library` | — | `{rescanning, trackCount, lastCompletedAt, lastError, unwritableFolders, songsScanned, songsToScan}` |
 | POST | `/library/rescan` | — | The same, immediately; poll `GET /library` for the end |
 | POST | `/library/remove` | `{trackIds, deleteFiles}` | `{removed, filesTrashed, filesDeleted, filesNotDeleted}` |
-| GET | `/library/removed` | — | `[{path, removedAt, stillOnDisk}]` |
-| POST | `/library/removed/restore` | `{paths}` | `{restored}`, and starts a rescan |
+| GET | `/library/removed` | — | `[{path, removedAt, stillOnDisk, replacedTitle, replacedQuality}]` |
+| POST | `/library/removed/restore` | `{paths}` | `{restored, error}`, and starts a rescan |
 | POST | `/library/removed/delete` | `{paths}` | `{deleted, notDeleted}` |
 | PUT | `/cover-art?ids=a,b,c` | image bytes | `{done, total}` lines, then `{done, total, written, notWritten, damaged}` |
 | DELETE | `/cover-art?ids=a,b,c` | — | The same |
@@ -811,6 +813,12 @@ Removal takes a song out of the library and, without `deleteFiles`, leaves the
 file on disk and excluded from scans. `/removed/delete` is the only route that
 deletes such a file afterwards, and only paths already on the removed list are
 touched: no route here accepts an arbitrary path to delete.
+
+The list also holds the old files of songs whose file was replaced, with the
+song's title and the file's quality in `replacedTitle` and `replacedQuality`.
+Restoring one makes it the song's file again and sets the newer one aside; it is
+refused with `503` `scanning` during a scan. `error` says why one could not be
+restored.
 
 `/cover-art` takes album ids and song ids together, so one request carries
 the image for every song a change covers. It writes into every file the
@@ -845,14 +853,15 @@ for the library token to move before resuming.
 verified before writing.
 
 1. `POST /library/uploads` with
-   `{relativePath, length, sha256, dateAdded, replacesTrackId?}` — the path
-   below the device's library folder, `/`-separated, and the hash and length of
-   the whole file. Answers `{uploadId, offset}`.
+   `{relativePath, length, sha256, dateAdded, replacesTrackId?, quality?, confirmed?, keepTags?}`
+   — the path below the device's library folder, `/`-separated, and the hash and
+   length of the whole file. Answers `{uploadId, offset}`.
 2. `PUT /library/uploads/{uploadId}?offset=<n>` with the next piece as the raw
    body and a `Content-Length`. At most 8 MB a piece; clients send 4 MB.
    Answers `{uploadId, offset}` while more is wanted.
 3. The piece that completes the file answers with `uploadId` absent and
-   `{trackId, dateAdded, libraryToken, tagsEditedAt?, artEditedAt?, fileReplacedAt?}`.
+   `{trackId, dateAdded, libraryToken, tagsEditedAt?, artEditedAt?, fileReplacedAt?,
+   relativePath?}`, the last being where a new version now is.
 
 Use the server's returned `offset` for the next chunk. Sending another offset
 returns the expected offset without writing, allowing interrupted uploads to resume. Pieces are
@@ -861,7 +870,18 @@ picks an upload back up after a fresh step 1.
 
 The file lands at the same relative path under the server's first library
 folder. With `replacesTrackId` it replaces that song's file wherever it is, and
-the song keeps its id.
+the song keeps its id. The file takes the song's old name with `relativePath`'s
+extension, so a FLAC can replace an MP3; a different file already under that
+name is `409` `conflict`.
+
+Unless `confirmed` is set, meaning somebody chose this file, a new version whose
+audio differs is held against the old one: `409` `lesser-version` when it is
+worse (`AudioQuality`; `quality` has that answered at step 1, before the file is
+sent) and `409` `cut-short` when it decodes for much less long. `keepTags` writes
+the song's current tags and cover into the new file. When the audio differs the
+old file is set aside under `.flower-replaced` in its library folder and listed
+by `/library/removed`; when only tags or artwork differ it is deleted. A server
+that cannot decode audio keeps every old file.
 
 | Status | Meaning | What to do |
 |---|---|---|

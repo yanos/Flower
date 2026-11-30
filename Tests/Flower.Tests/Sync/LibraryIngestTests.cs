@@ -23,6 +23,7 @@ public sealed class LibraryIngestTests : IDisposable
     private readonly string _source;
     private readonly Library _library = new([]);
     private readonly LibraryIngest _ingest;
+    private readonly FakeAudioProbe _probe = new();
 
     public LibraryIngestTests()
     {
@@ -32,7 +33,7 @@ public sealed class LibraryIngestTests : IDisposable
         _ingest = new LibraryIngest(
             _library, () => [_music], Path.Combine(_root, "staging"),
             new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance), NullLogger.Instance,
-            MoveOntoADiskThatMayBeFull);
+            _probe, MoveOntoADiskThatMayBeFull);
     }
 
     // Set, and the copy from the staging volume to the music folder gets
@@ -486,7 +487,7 @@ public sealed class LibraryIngestTests : IDisposable
     {
         var ingest = new LibraryIngest(
             _library, () => [Path.Combine(_root, "not-there")], Path.Combine(_root, "staging"),
-            new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance), NullLogger.Instance);
+            new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance), NullLogger.Instance, new FakeAudioProbe());
 
         var result = await ingest.BeginAsync(RequestFor("a.wav", SongBytes("A")), TestContext.Current.CancellationToken);
 
@@ -503,7 +504,7 @@ public sealed class LibraryIngestTests : IDisposable
     }
 
     [Fact]
-    public async Task A_new_version_in_another_format_is_refused_and_the_song_is_left_alone()
+    public async Task A_new_version_that_is_not_the_format_it_is_named_as_is_refused_and_the_song_is_left_alone()
     {
         var good = SongBytes("A");
         await UploadAsync("a.wav", good);
@@ -557,5 +558,245 @@ public sealed class LibraryIngestTests : IDisposable
 
         Assert.Equal(IngestOutcome.Completed, retried.Outcome);
         Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(_music, "a.wav")));
+    }
+
+    // ── What becomes of the file a new version replaces ──────────────────
+
+    private static readonly TimeSpan Ten = TimeSpan.FromSeconds(10);
+
+    private byte[] LongSong(byte seed = 1, TimeSpan? duration = null, string title = "A") =>
+        File.ReadAllBytes(TaggedAudioFile.Create(_source, $"{Guid.NewGuid():N}.wav", title, seed: seed, duration: duration ?? Ten));
+
+    private byte[] Mp3(int bitrate = 128, TimeSpan? duration = null, string title = "A") =>
+        File.ReadAllBytes(SyntheticMp3.Create(_source, $"{Guid.NewGuid():N}.mp3", title, duration ?? Ten, bitrate));
+
+    private async Task<string> HeldAsync(string relativePath, byte[] bytes)
+    {
+        var result = await UploadAsync(relativePath, bytes);
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        return result.Status!.TrackId!;
+    }
+
+    private async Task<IngestResult> UploadAsync(LibraryUploadRequestDto request, byte[] bytes)
+    {
+        var result = await _ingest.BeginAsync(request, TestContext.Current.CancellationToken);
+        while (result is { Outcome: IngestOutcome.Accepted, Status: { UploadId: { } id, Offset: var offset } })
+            result = await _ingest.AppendAsync(id, offset, bytes.AsMemory((int)offset, (int)Math.Min(1 << 20, bytes.Length - offset)), TestContext.Current.CancellationToken);
+        return result;
+    }
+
+    // UF-26. Half a WAV says it is as long as ever: only decoding it tells.
+    [Fact]
+    public async Task A_version_that_has_been_cut_short_is_refused_and_the_good_file_stays()
+    {
+        var good = LongSong();
+        var id = await HeldAsync("a.wav", good);
+        var damaged = LongSong(seed: 2)[..(good.Length / 2)];
+
+        var result = await UploadReplacementAsync(id, "a.wav", damaged);
+
+        Assert.Equal(IngestOutcome.CutShort, result.Outcome);
+        Assert.Equal(good, File.ReadAllBytes(Path.Combine(_music, "a.wav")));
+        Assert.Empty(_library.ReplacedFiles);
+        Assert.Equal(["a.wav"], Directory.EnumerateFileSystemEntries(_music).Select(Path.GetFileName));
+    }
+
+    // An MP3 cut short says how long it now is, so it is held against the old.
+    [Fact]
+    public async Task A_version_much_shorter_than_the_one_it_replaces_is_refused()
+    {
+        var id = await HeldAsync("a.mp3", Mp3(duration: TimeSpan.FromSeconds(60)));
+
+        var result = await UploadReplacementAsync(id, "a.mp3", Mp3(duration: TimeSpan.FromSeconds(30)));
+
+        Assert.Equal(IngestOutcome.CutShort, result.Outcome);
+    }
+
+    [Fact]
+    public async Task A_shorter_version_somebody_chose_is_taken_and_the_old_one_kept()
+    {
+        var old = LongSong();
+        var id = await HeldAsync("a.wav", old);
+        var chosen = LongSong(seed: 2, duration: TimeSpan.FromSeconds(4));
+
+        var result = await UploadAsync(RequestFor("a.wav", chosen) with { ReplacesTrackId = id, Confirmed = true }, chosen);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Equal(chosen, File.ReadAllBytes(Path.Combine(_music, "a.wav")));
+        Assert.Equal(old, File.ReadAllBytes(Assert.Single(_library.ReplacedFiles).Path));
+    }
+
+    [Fact]
+    public async Task The_old_file_of_a_new_recording_is_set_aside_where_no_scan_finds_it()
+    {
+        var old = LongSong();
+        var id = await HeldAsync("Artist/Album/a.wav", old);
+
+        await UploadReplacementAsync(id, "a.wav", LongSong(seed: 2));
+
+        var kept = Assert.Single(_library.ReplacedFiles);
+        Assert.Equal(old, File.ReadAllBytes(kept.Path));
+        Assert.Equal(id, kept.TrackId.ToKey());
+        Assert.Equal(["a.wav"], Flower.Importer.Importer.ScannableFiles(_music, _music).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task A_retagged_file_leaves_no_old_one_behind()
+    {
+        var id = await HeldAsync("a.wav", LongSong(title: "Teh Song"));
+
+        var result = await UploadReplacementAsync(id, "a.wav", LongSong(title: "The Song"));
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Equal("The Song", _library.Tracks.Single().Title);
+        Assert.Empty(_library.ReplacedFiles);
+        Assert.Equal(["a.wav"], Directory.EnumerateFileSystemEntries(_music).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task A_server_that_cannot_decode_keeps_every_old_file()
+    {
+        _probe.CanDecode = false;
+        var id = await HeldAsync("a.wav", LongSong(title: "Teh Song"));
+
+        await UploadReplacementAsync(id, "a.wav", LongSong(title: "The Song"));
+
+        Assert.Single(_library.ReplacedFiles);
+    }
+
+    // ── A better file, of another kind ───────────────────────────────────
+
+    [Fact]
+    public async Task A_lossless_file_takes_an_mp3s_place_under_its_name_and_the_song_is_the_same_song()
+    {
+        var old = Mp3();
+        var id = await HeldAsync("Artist/a.mp3", old);
+        _library.Tracks.Single().PlayCount = 7;
+        var better = LongSong();
+
+        var result = await UploadReplacementAsync(id, "somewhere/else.wav", better);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Equal("Artist/a.wav", result.Status!.RelativePath);
+        var track = Assert.Single(_library.Tracks);
+        Assert.Equal(id, track.Id.ToKey());
+        Assert.Equal(7, track.PlayCount);
+        Assert.NotNull(track.FileReplacedAt);
+        Assert.Equal(better, File.ReadAllBytes(Path.Combine(_music, "Artist", "a.wav")));
+        Assert.False(File.Exists(Path.Combine(_music, "Artist", "a.mp3")));
+        Assert.Equal(old, File.ReadAllBytes(Assert.Single(_library.ReplacedFiles).Path));
+    }
+
+    [Fact]
+    public async Task A_replacement_whose_new_name_is_taken_is_a_conflict_and_touches_neither_file()
+    {
+        var mp3 = Mp3();
+        var wav = LongSong(title: "Another Song");
+        var id = await HeldAsync("a.mp3", mp3);
+        await HeldAsync("a.wav", wav);
+
+        var result = await UploadReplacementAsync(id, "a.wav", LongSong(seed: 2));
+
+        Assert.Equal(IngestOutcome.Conflict, result.Outcome);
+        Assert.Equal(mp3, File.ReadAllBytes(Path.Combine(_music, "a.mp3")));
+        Assert.Equal(wav, File.ReadAllBytes(Path.Combine(_music, "a.wav")));
+    }
+
+    // Before a byte is sent: converting a library to something smaller must
+    // not upload the whole of it to be told no.
+    [Fact]
+    public async Task A_lesser_version_nobody_chose_is_refused_before_it_is_sent()
+    {
+        var id = await HeldAsync("a.wav", LongSong());
+        var mp3 = Mp3();
+
+        var result = await _ingest.BeginAsync(
+            RequestFor("a.mp3", mp3) with { ReplacesTrackId = id, Quality = new AudioQuality("MP3", false, 0, 44100, 128) },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.LesserVersion, result.Outcome);
+    }
+
+    [Fact]
+    public async Task A_lesser_version_that_did_not_say_so_is_refused_once_it_is_read()
+    {
+        var old = Mp3(bitrate: 320);
+        var id = await HeldAsync("a.mp3", old);
+
+        var result = await UploadReplacementAsync(id, "a.mp3", Mp3(bitrate: 128));
+
+        Assert.Equal(IngestOutcome.LesserVersion, result.Outcome);
+        Assert.Equal(old, File.ReadAllBytes(Path.Combine(_music, "a.mp3")));
+    }
+
+    [Fact]
+    public async Task A_chosen_file_can_take_the_songs_tags_rather_than_bring_its_own()
+    {
+        var id = await HeldAsync("a.mp3", Mp3(title: "The Song"));
+        var untagged = LongSong(title: "track01");
+
+        var result = await UploadAsync(
+            RequestFor("track01.wav", untagged) with { ReplacesTrackId = id, Confirmed = true, KeepTags = true }, untagged);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Null(result.Status!.TagsEditedAt);
+        using var file = TagLib.File.Create(Path.Combine(_music, "a.wav"));
+        Assert.Equal("The Song", file.Tag.Title);
+        Assert.Equal("Album", file.Tag.Album);
+        Assert.Equal("The Song", _library.Tracks.Single().Title);
+    }
+
+    // ── Putting one back ─────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Restoring_a_replaced_file_makes_it_the_songs_again_and_sets_the_other_aside()
+    {
+        var mp3 = Mp3();
+        var wav = LongSong();
+        var id = await HeldAsync("a.mp3", mp3);
+        await UploadReplacementAsync(id, "a.wav", wav);
+        var replacedAt = _library.Tracks.Single().FileReplacedAt;
+
+        var result = await _ingest.RestoreReplacedAsync(_library.ReplacedFiles.Single().Path, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        var track = Assert.Single(_library.Tracks);
+        Assert.Equal(id, track.Id.ToKey());
+        Assert.Equal(Path.Combine(_music, "a.mp3"), track.Path);
+        Assert.Equal(mp3, File.ReadAllBytes(track.Path!));
+        Assert.True(track.FileReplacedAt > replacedAt);
+        Assert.Equal(wav, File.ReadAllBytes(Assert.Single(_library.ReplacedFiles).Path));
+    }
+
+    [Fact]
+    public async Task A_replaced_file_whose_song_has_gone_goes_back_where_it_was()
+    {
+        var old = LongSong();
+        var id = await HeldAsync("a.wav", old);
+        await UploadReplacementAsync(id, "a.wav", LongSong(seed: 2));
+        LibraryRemoval.Remove(_library, _library.Tracks, deleteFiles: false, NullLogger.Instance);
+        File.Delete(Path.Combine(_music, "a.wav"));
+
+        var result = await _ingest.RestoreReplacedAsync(_library.ReplacedFiles.Single().Path, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(old, File.ReadAllBytes(Path.Combine(_music, "a.wav")));
+        Assert.False(_library.IsExcludedPath(Path.Combine(_music, "a.wav")));
+        Assert.Empty(_library.ReplacedFiles);
+    }
+
+    [Fact]
+    public async Task Deleting_files_for_good_takes_the_replaced_ones_and_never_the_songs_own()
+    {
+        var id = await HeldAsync("a.wav", LongSong());
+        await UploadReplacementAsync(id, "a.wav", LongSong(seed: 2));
+        var aside = _library.ReplacedFiles.Single().Path;
+
+        var (deleted, _) = LibraryRemoval.DeleteRemovedFiles(
+            _library, [aside, Path.Combine(_music, "a.wav")], [_music], NullLogger.Instance);
+
+        Assert.Equal(1, deleted);
+        Assert.Empty(_library.ReplacedFiles);
+        Assert.Equal(["a.wav"], Directory.EnumerateFileSystemEntries(_music).Select(Path.GetFileName));
     }
 }

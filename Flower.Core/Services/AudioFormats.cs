@@ -21,6 +21,8 @@ public static class AudioFormats
         ["dsf"] = "audio/x-dsf",
     };
 
+    public static IEnumerable<string> Extensions => Types.Keys;
+
     public static bool SupportsExtension(string extension) => Types.ContainsKey(extension.TrimStart('.'));
     public static string ContentType(string extension) => Types.GetValueOrDefault(extension.TrimStart('.'), "application/octet-stream");
 }
