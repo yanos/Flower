@@ -34,6 +34,11 @@
       <Setter Property="ShowButtonSpinner" Value="False" />
       <Setter Property="Width" Value="80" />
     </Style>
+    <!-- Desktop only: a phone's row has no width to spare. -->
+    <Style Selector="ContentControl.wideValue TextBox.shortValue">
+      <Setter Property="Width" Value="140" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
   </UserControl.Styles>
 
   <UserControl.Resources>
@@ -136,9 +141,9 @@
 
     <!-- Every value control lives in the same cell and only the ones matching
          the current field/operator pairing are visible - see
-         SmartConditionRowViewModel's Show* properties. A typed value takes the
-         whole cell, up to the -/+ buttons, one box or a "between" pair sharing
-         it; the date and relative controls keep their own widths and wrap, so
+         SmartConditionRowViewModel's Show* properties. Typed text takes the
+         whole cell, while on a desktop a number or a length takes a short box,
+         or a "between" pair of them; the date and relative controls keep their own widths and wrap, so
          a pair that fits beside itself on a desktop drops to a second line on
          a phone rather than off its edge. A typed value that cannot be read
          is reported under its box as it is typed (the row's GetErrors), and
@@ -149,10 +154,15 @@
                             ToolTip.Tip="{Binding ValueHint}"
                             TextInputOptions.ContentType="{Binding ValueContentType}"
                             IsVisible="{Binding ShowSingleValueBox}"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                            Classes.shortValue="{Binding HasShortValue}"
+                            VerticalAlignment="Center"/>
 
-        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6"
-              IsVisible="{Binding ShowSecondValueBox}">
+        <Grid ColumnSpacing="6" IsVisible="{Binding ShowSecondValueBox}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="140"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*" MaxWidth="140"/>
+          </Grid.ColumnDefinitions>
           <controls:TextInput Grid.Column="0"
                               Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                               ToolTip.Tip="{Binding ValueHint}"
@@ -242,7 +252,7 @@
                   SelectedItem="{Binding BoolValue, Mode=TwoWay}"
                   IsVisible="{Binding ShowBoolBox}"/>
 
-        <ContentControl Grid.Column="2" Content="{Binding}"
+        <ContentControl Grid.Column="2" Classes="wideValue" Margin="0,0,6,0" Content="{Binding}"
                         ContentTemplate="{StaticResource ValueControls}"/>
 
         <ContentControl Grid.Column="3" Content="{Binding}" VerticalAlignment="Center"

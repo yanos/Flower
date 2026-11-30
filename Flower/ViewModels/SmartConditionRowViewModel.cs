@@ -317,6 +317,9 @@ public sealed class SmartConditionRowViewModel : ViewModelBase, INotifyDataError
     // editor view's ValueControls, where a range gets a pair instead.
     public bool ShowSingleValueBox => ShowValueBox && !IsBetween;
 
+    // A number or a length is a few characters, so its box needn't fill the cell.
+    public bool HasShortValue => Kind is SmartValueKind.Number or SmartValueKind.Duration;
+
     // The controls that keep their own widths and wrap as a group.
     public bool ShowWrappedValues => ShowDateBox || ShowRelative;
 
@@ -345,6 +348,7 @@ public sealed class SmartConditionRowViewModel : ViewModelBase, INotifyDataError
         OnPropertyChanged(nameof(ShowSecondValueBox));
         OnPropertyChanged(nameof(ShowSecondDateBox));
         OnPropertyChanged(nameof(ShowSingleValueBox));
+        OnPropertyChanged(nameof(HasShortValue));
         OnPropertyChanged(nameof(ShowWrappedValues));
         OnPropertyChanged(nameof(ValueHint));
         OnPropertyChanged(nameof(ValueContentType));
