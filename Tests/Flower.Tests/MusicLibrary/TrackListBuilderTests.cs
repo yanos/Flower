@@ -185,6 +185,49 @@ public class TrackListBuilderTests
         Assert.Null(rows[2].RunCover);
     }
 
+    // "EP" by one band is not "EP" by another: listed one after the other,
+    // each under its own cover. A guest on one song does not split an album.
+    [Theory]
+    [InlineData("Album")]
+    [InlineData("TrackNumber")]
+    public void Albums_of_one_name_by_different_artists_are_runs_of_their_own(string sortColumn)
+    {
+        var tracks = new List<Track>
+        {
+            T("F1", artist: "The Fiery Furnaces", album: "EP", trackNumber: 1),
+            T("C2", artist: "Crystal Antlers feat. Someone", album: "EP", trackNumber: 2),
+            T("C1", artist: "Crystal Antlers", album: "EP", trackNumber: 1),
+            T("F2", artist: "The Fiery Furnaces", album: "EP", trackNumber: 2),
+        };
+        foreach (var track in tracks)
+            track.ArtWidth = track.ArtHeight = 500;
+
+        var rows = TrackListBuilder.Build(tracks, null, sortColumn, true);
+
+        Assert.Equal(new[] { "C1", "C2", "F1", "F2" }, rows.ConvertAll(r => r.Track.Title));
+        Assert.Equal(new[] { true, false, true, false }, rows.ConvertAll(r => r.IsFirstInAlbumGroup));
+        Assert.All(rows, row => Assert.Equal(2, row.AlbumGroupSize));
+    }
+
+    // The songs' own artists differ; the album artist makes them one album.
+    [Fact]
+    public void A_compilation_is_one_run_in_track_order()
+    {
+        var tracks = new List<Track>
+        {
+            T("Second", artist: "Alpha", album: "Comp", trackNumber: 2),
+            T("First",  artist: "Zulu",  album: "Comp", trackNumber: 1),
+        };
+        foreach (var track in tracks)
+            track.AlbumArtists = "Various Artists";
+
+        var rows = TrackListBuilder.Build(tracks, null, "Album", true);
+
+        Assert.Equal(new[] { "First", "Second" }, rows.ConvertAll(r => r.Track.Title));
+        Assert.True(rows[0].IsFirstInAlbumGroup);
+        Assert.False(rows[1].IsFirstInAlbumGroup);
+    }
+
     // Songs with no album are adjacent under an album sort without being one
     // album: one's picture is not lent to the rest.
     [Theory]

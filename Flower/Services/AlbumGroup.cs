@@ -32,9 +32,21 @@ public static class AlbumGroup
     public static string? KeyOf(Track track) =>
         string.IsNullOrEmpty(track.Album)
             ? null
-            : track.Album + Separator + LeadArtists.GetOrAdd(
-                track.EffectiveAlbumArtist,
-                artist => MetadataNames.LeadArtist(artist).ToUpperInvariant());
+            : track.Album + Separator + ArtistOf(track);
+
+    // Who the song's album is by, as the key has it: what keeps albums of one
+    // name apart in a sort.
+    public static string ArtistOf(Track track) =>
+        LeadArtists.GetOrAdd(
+            track.EffectiveAlbumArtist,
+            static artist => MetadataNames.LeadArtist(artist).ToUpperInvariant());
+
+    // Whether two songs' keys are the same, without building either: the
+    // track list asks it of every row on every rebuild.
+    public static bool IsSameAlbum(Track a, Track b) =>
+        !string.IsNullOrEmpty(a.Album)
+        && a.Album == b.Album
+        && ArtistOf(a) == ArtistOf(b);
 
     // The album's name, as its songs spell it.
     public static string NameOf(string key)

@@ -121,9 +121,14 @@ public static class TrackListBuilder
         col == "PlaylistOrder" ? tracks : TrackColumns.Find(col)?.Sort(tracks, asc, sortArtistAlbumsByYear);
 
     // What an unrecognised sort column falls back to, and what "TrackNumber"
-    // and "Album" both mean in full: album, then disc, then track.
-    private static IEnumerable<ListedTrack> ByAlbum(IEnumerable<ListedTrack> tracks, bool asc) =>
-        Order(tracks, t => SortKey(t.AlbumSortValue), asc).Then(t => t.DiscNumber).Then(t => t.TrackNumber);
+    // and "Album" both mean in full: album, its artist, then disc and track.
+    internal static IEnumerable<ListedTrack> ByAlbum(IEnumerable<ListedTrack> tracks, bool asc) =>
+        Order(tracks, t => SortKey(t.AlbumSortValue), asc).ThenAlbumOrder();
+
+    // Below an album's name: its artist, so two albums of one name are listed
+    // one after the other rather than interleaved, then disc and track.
+    internal static IOrderedEnumerable<ListedTrack> ThenAlbumOrder(this IOrderedEnumerable<ListedTrack> tracks) =>
+        tracks.Then(AlbumGroup.ArtistOf).Then(t => t.DiscNumber).Then(t => t.TrackNumber);
 
     // Every order is of songs, and each row keeps its entry through it.
     internal static IOrderedEnumerable<ListedTrack> Order<TKey>(IEnumerable<ListedTrack> tracks, Func<Track, TKey> keySelector, bool ascending) =>
@@ -138,8 +143,8 @@ public static class TrackListBuilder
     // within an album, and only the artist name flips on a descending sort.
     internal static IOrderedEnumerable<ListedTrack> SortByArtist(IEnumerable<ListedTrack> tracks, bool asc, bool sortAlbumsByYear) =>
         sortAlbumsByYear
-            ? Order(tracks, t => SortKey(t.ArtistsSortValue), asc).Then(t => SortKey(t.Year)).Then(t => SortKey(t.AlbumSortValue)).Then(t => t.DiscNumber).Then(t => t.TrackNumber)
-            : Order(tracks, t => SortKey(t.ArtistsSortValue), asc).Then(t => SortKey(t.AlbumSortValue)).Then(t => t.DiscNumber).Then(t => t.TrackNumber);
+            ? Order(tracks, t => SortKey(t.ArtistsSortValue), asc).Then(t => SortKey(t.Year)).Then(t => SortKey(t.AlbumSortValue)).ThenAlbumOrder()
+            : Order(tracks, t => SortKey(t.ArtistsSortValue), asc).Then(t => SortKey(t.AlbumSortValue)).ThenAlbumOrder();
 
     // Strips everything but letters/digits before comparing, so punctuation,
     // symbols, and spacing differences (leading quotes/brackets, "&" vs
@@ -201,13 +206,9 @@ public static class TrackListBuilder
         {
             // A song with no album is a run of its own, drawn with its own
             // cover: having no album in common is not sharing one.
-            var album = tracks[i].Album;
             int j = i + 1;
-            if (!string.IsNullOrEmpty(album))
-            {
-                while (j < tracks.Count && tracks[j].Album == album)
-                    j++;
-            }
+            while (j < tracks.Count && AlbumGroup.IsSameAlbum(tracks[i], tracks[j]))
+                j++;
             int groupSize = j - i;
 
             // One answer for the whole run, since the art cell it greys out
