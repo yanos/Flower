@@ -256,7 +256,7 @@ public sealed class LibraryFolderWatcher : IDisposable
                 return;
             }
 
-            await Task.Run(() => AddFiles(paths.SelectMany(FilesAt)));
+            await Task.Run(() => AddFiles(paths.SelectMany(FilesAt).Where(HasSettled).ToList()));
         }
         catch (Exception ex)
         {
@@ -362,6 +362,30 @@ public sealed class LibraryFolderWatcher : IDisposable
         if (added > 0)
             _logger.LogInformation("Added or updated {Count} song(s) from the library folders", added);
         return added;
+    }
+
+    // What each changed song's file looked like at the last pass that left it.
+    // Passes run one at a time (_passGate).
+    private readonly Dictionary<string, string> _settling = new(StringComparer.Ordinal);
+
+    // Whether a song's changed file looks as it did a pass ago. On a server a
+    // change is something every device with a copy fetches
+    // (Library.DatesChangedFiles), so it has to be all there. Anything else is
+    // read as it stands.
+    private bool HasSettled(string file)
+    {
+        if (!_library.DatesChangedFiles || FileStamp.Of(file) is not { } stamp
+            || _library.FindByPath(file) is not { FileStamp: { } known }
+            || known == stamp
+            || _settling.TryGetValue(file, out var seen) && seen == stamp)
+        {
+            _settling.Remove(file);
+            return true;
+        }
+
+        _settling[file] = stamp;
+        Note(file);
+        return false;
     }
 
     // True when the file is in the library now, false when it is kept out on

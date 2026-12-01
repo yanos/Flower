@@ -243,6 +243,20 @@ namespace Flower.Persistence.Sql
                 replaced_at   INTEGER NOT NULL
             );
             """,
+
+            // 23: each edited tag has a date of its own (Track.TagEdits), and a
+            // withdrawn song keeps the id the server knew it by
+            // (Track.WithdrawnTrackId), where each was one value for the song.
+            """
+            ALTER TABLE tracks ADD COLUMN tag_edits TEXT;
+            UPDATE tracks SET tag_edits = tag_fields_edited || '@' || tags_edited_at
+                WHERE tags_edited_at IS NOT NULL AND tag_fields_edited <> 0;
+            ALTER TABLE tracks DROP COLUMN tags_edited_at;
+            ALTER TABLE tracks DROP COLUMN tag_fields_edited;
+            ALTER TABLE tracks ADD COLUMN withdrawn_track_id TEXT;
+            UPDATE tracks SET withdrawn_track_id = '' WHERE withdrawn_by_origin <> 0;
+            ALTER TABLE tracks DROP COLUMN withdrawn_by_origin;
+            """,
         ];
 
         public static int LatestVersion => BaselineVersion + Steps.Count;
@@ -266,12 +280,17 @@ namespace Flower.Persistence.Sql
                 throw new ObsoleteSchemaException(current);
             }
 
+            // Before the steps as well: one may name a column folded in since
+            // this database was made (step 23 does).
+            if (current < LatestVersion)
+                ReconcileFoldedInColumns(connection, current);
+
             for (var version = current; version < LatestVersion; version++)
                 Run(connection, Steps[version - BaselineVersion], version + 1);
 
             // Even when there was nothing to run: a database at the current
             // version is exactly the one a folded-in addition leaves short.
-            ReconcileFoldedInColumns(connection);
+            ReconcileFoldedInColumns(connection, LatestVersion);
         }
 
         private static void Run(SqliteConnection connection, string sql, int version)
@@ -315,11 +334,13 @@ namespace Flower.Persistence.Sql
         // to be an appended step, because the reference cannot tell a renamed
         // column from a new one beside an abandoned old one - the difference is
         // intent, and intent has to be written down.
-        private static void ReconcileFoldedInColumns(SqliteConnection connection)
+        // The reference is the schema as of `version`, so a column a later step
+        // adds or an earlier one dropped is left to that step.
+        private static void ReconcileFoldedInColumns(SqliteConnection connection, int version)
         {
             using var reference = new SqliteConnection("Data Source=:memory:");
             reference.Open();
-            foreach (var sql in Steps.Prepend(Schema.Baseline))
+            foreach (var sql in Steps.Take(version - BaselineVersion).Prepend(Schema.Baseline))
             {
                 using var script = reference.CreateCommand();
                 script.CommandText = sql;

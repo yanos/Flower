@@ -24,7 +24,7 @@ The server owner grants administrator access when pairing a device. Below, **own
 | **Owner's device** | Drag songs into Flower. They're copied to `Music/Flower` and uploaded to the server. |
 | **Listener's device** | Drag songs into Flower. They're stored locally and not uploaded. |
 
-Flower detects new songs in its music folders automatically. On a local-only computer, add a folder before using drag and drop. Paired devices use Flower's own folder and downloads instead of user-selected library folders.
+Flower detects new songs in its music folders automatically. On an owner's device, songs dragged into Flower are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds. On a local-only computer, add a folder before using drag and drop. Paired devices use Flower's own folder and downloads instead of user-selected library folders.
 
 Flower offers to import **Music.app** on first launch. On an owner's device, **Settings → Library → Add songs from Music.app to Flower** also uploads any songs missing from the server.
 
@@ -94,7 +94,7 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 | Setup | Where edits apply |
 |---|---|
 | Local only | Your local file |
-| Owner's device | The server and other paired devices, including downloaded copies. You can edit streamed songs; the latest edit wins. |
+| Owner's device | The server and other paired devices, including downloaded copies. You can edit streamed songs; the latest edit of each field wins. |
 | Listener's device | Your own files only |
 
 - A comma in an artist, album artist or composer is part of the name: what you type is saved as one name. A file that already holds several keeps them until you edit that field.
@@ -108,7 +108,9 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 
 ### Editing in another program
 
-Flower detects changed tags on its next scan. On an owner's device, the edited file replaces the server's copy and copies on other devices. A listener's separately added files are never replaced by the owner's edits.
+Flower detects changed tags on its next scan. On an owner's device, the edited file replaces the server's copy and copies on other devices, downloads included: a song in Flower's folder retagged there is sent too. A listener's separately added files are never replaced by the owner's edits.
+
+A file retagged or replaced in the server's own music folder reaches downloaded copies once the server has scanned it. If it has new tags and its audio was swapped for a recording of exactly the same length, bitrate and format, only the tags follow; use **Replace File…** for the audio.
 
 If the audio changed too, the server's old file is kept under **Removed Songs**. The server refuses a file that looks cut short, and Flower tells you so; it keeps its own file when yours is lower quality. In both cases tags changed outside Flower in that file stay on your device.
 

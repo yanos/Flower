@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 using Microsoft.Data.Sqlite;
 
 using Flower.Persistence.Sql;
+using Flower.Services;
 
 using Xunit;
 
@@ -106,13 +108,13 @@ public class SqliteMigrationTests : IDisposable
         Execute(connection, "ALTER TABLE removed_tracks DROP COLUMN deliberate;");
         Execute(connection, "ALTER TABLE tracks DROP COLUMN moved_from_path;");
         Execute(connection, "ALTER TABLE tracks DROP COLUMN origin_file_stamp;");
-        Execute(connection, "ALTER TABLE tracks DROP COLUMN tags_edited_at;");
+        Execute(connection, "ALTER TABLE tracks DROP COLUMN file_stamp;");
         Execute(connection, "ALTER TABLE tracks DROP COLUMN art_edited_at;");
         Execute(connection, "ALTER TABLE tracks DROP COLUMN file_replaced_at;");
 
         SqliteMigrations.Apply(connection);
 
-        Assert.Contains("tags_edited_at", ColumnsOf(connection, "tracks"));
+        Assert.Contains("file_stamp", ColumnsOf(connection, "tracks"));
         Assert.Contains("art_edited_at", ColumnsOf(connection, "tracks"));
         Assert.Contains("file_replaced_at", ColumnsOf(connection, "tracks"));
         Assert.Contains("deliberate", ColumnsOf(connection, "removed_tracks"));
@@ -157,6 +159,7 @@ public class SqliteMigrationTests : IDisposable
             ALTER TABLE tracks ADD COLUMN album_id TEXT NOT NULL DEFAULT '';
             PRAGMA user_version = 11;
             """);
+        UndoStep23(connection);
 
         SqliteMigrations.Apply(connection);
 
@@ -183,6 +186,7 @@ public class SqliteMigrationTests : IDisposable
             ALTER TABLE tracks ADD COLUMN album_id TEXT NOT NULL DEFAULT '';
             PRAGMA user_version = 12;
             """);
+        UndoStep23(connection);
 
         SqliteMigrations.Apply(connection);
 
@@ -212,6 +216,7 @@ public class SqliteMigrationTests : IDisposable
             ALTER TABLE tracks ADD COLUMN album_id TEXT NOT NULL DEFAULT '';
             PRAGMA user_version = 17;
             """);
+        UndoStep23(connection);
 
         SqliteMigrations.Apply(connection);
 
@@ -224,6 +229,64 @@ public class SqliteMigrationTests : IDisposable
         Assert.Equal(["t1", "t2", "t1"], rows.Select(r => r.Track));
         Assert.Equal(3, rows.Select(r => r.Entry).Distinct().Count());
         Assert.All(rows, r => Guid.ParseExact(r.Entry, "N"));
+    }
+
+    // A database from before tags had dates of their own, for a test that
+    // starts from an earlier version.
+    private static void UndoStep23(SqliteConnection connection) => Execute(connection, """
+        ALTER TABLE tracks DROP COLUMN tag_edits;
+        ALTER TABLE tracks DROP COLUMN withdrawn_track_id;
+        ALTER TABLE tracks ADD COLUMN withdrawn_by_origin INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE tracks ADD COLUMN tags_edited_at INTEGER;
+        ALTER TABLE tracks ADD COLUMN tag_fields_edited INTEGER NOT NULL DEFAULT 0;
+        """);
+
+    // Step 23. An edit keeps its date, now each of its tags', and a withdrawn
+    // song is still withdrawn.
+    [Fact]
+    public void An_edit_keeps_its_date_and_a_withdrawn_song_stays_withdrawn()
+    {
+        using var connection = OpenNew("tag-dates.db");
+        SqliteMigrations.Apply(connection);
+        UndoStep23(connection);
+        Execute(connection, """
+            INSERT INTO tracks (id, title, date_added, tags_edited_at, tag_fields_edited, withdrawn_by_origin) VALUES
+                ('11111111111111111111111111111111', 'Edited', 0, 638000000000000000, 5, 0),
+                ('22222222222222222222222222222222', 'Withdrawn', 0, NULL, 0, 1),
+                ('33333333333333333333333333333333', 'Neither', 0, NULL, 0, 0);
+            PRAGMA user_version = 22;
+            """);
+
+        SqliteMigrations.Apply(connection);
+
+        var tracks = TrackRepository.LoadAll(connection).ToDictionary(t => t.Title!);
+        Assert.Equal(
+            TagEdits.Of(TrackTagFieldSet.Title | TrackTagFieldSet.Album, new DateTimeOffset(638000000000000000, TimeSpan.Zero)),
+            tracks["Edited"].TagEdits);
+        Assert.True(tracks["Withdrawn"].WithdrawnByOrigin);
+        Assert.Equal(TagEdits.None, tracks["Neither"].TagEdits);
+        Assert.False(tracks["Neither"].WithdrawnByOrigin);
+    }
+
+    // A column folded into the baseline may be missing from a database that
+    // was made before it, and a step can still name it.
+    [Fact]
+    public void A_step_can_name_a_column_the_database_was_made_without()
+    {
+        using var connection = OpenNew("before-tag-fields.db");
+        SqliteMigrations.Apply(connection);
+        UndoStep23(connection);
+        Execute(connection, """
+            INSERT INTO tracks (id, title, date_added, tags_edited_at) VALUES
+                ('11111111111111111111111111111111', 'Edited', 0, 638000000000000000);
+            ALTER TABLE tracks DROP COLUMN tag_fields_edited;
+            PRAGMA user_version = 22;
+            """);
+
+        SqliteMigrations.Apply(connection);
+
+        Assert.Equal("Edited", Assert.Single(TrackRepository.LoadAll(connection)).Title);
+        Assert.DoesNotContain("tag_fields_edited", ColumnsOf(connection, "tracks"));
     }
 
     [Fact]
@@ -240,6 +303,7 @@ public class SqliteMigrationTests : IDisposable
             INSERT INTO tracks (id, title, date_added, starred) VALUES ('song', 'Still here', 0, 1);
             PRAGMA user_version = 20;
             """);
+        UndoStep23(connection);
         SqliteMigrations.Apply(connection);
         Assert.DoesNotContain("album_artist", ColumnsOf(connection, "tracks"));
         Assert.DoesNotContain("artist_id", ColumnsOf(connection, "tracks"));

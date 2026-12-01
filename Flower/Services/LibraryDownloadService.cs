@@ -74,6 +74,14 @@ public class LibraryDownloadService
 
             await client.DownloadTrackAsync(originTrackId, destination);
 
+            // A scan or a sync may have replaced the track meanwhile.
+            track = _library.Tracks.FirstOrDefault(t => t.Id == track.Id) ?? track;
+            WriteEditedTags(track, destination);
+            track.FileStamp = FileStamp.Of(destination);
+            // Whole as the server has it: what is written to it from here on is
+            // a change (LibraryMirrorService).
+            track.OriginFileStamp = track.FileStamp;
+
             // One upsert of the one row whose Path changed. This used to
             // rewrite all 16k rows to push a single field.
             track.Path = destination;
@@ -95,6 +103,32 @@ public class LibraryDownloadService
             _logger.LogWarning(ex, "Download failed for {Title} ({OriginTrackId}) from {Alias} ({Fingerprint}) at {EndPoint}",
                 track.Title, originTrackId, peer.Alias, track.OriginDeviceFingerprint, peer.BaseUri);
             return TrackDownloadResult.Failed;
+        }
+    }
+
+    // The server's file may not have an edit made here yet, or one that
+    // reached it while the file was on its way: this device's dates would then
+    // say it has the edit, and nothing would ever put it into the file.
+    private void WriteEditedTags(Track track, string path)
+    {
+        if (track.TagEdits.Fields == TrackTagFieldSet.None
+            || new Importer.Importer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Importer.Importer>.Instance).ImportFile(path) is not { } file)
+        {
+            return;
+        }
+
+        var tags = TrackTags.Of(track);
+        var fields = TrackTags.Differences(TrackTags.Of(file), tags) & track.TagEdits.Fields;
+        if (fields == TrackTagFieldSet.None)
+            return;
+
+        try
+        {
+            TrackTags.WriteToFile(path, tags, fields);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not write the edited tags into the downloaded file {Path}", LogPath.Short(path));
         }
     }
 
@@ -251,6 +285,8 @@ public class LibraryDownloadService
             {
                 track.Path = null;
                 track.IsLocallyDownloaded = false;
+                track.OriginFileStamp = null;
+                track.FileStamp = null;
                 streams.Add(track);
             }
             else

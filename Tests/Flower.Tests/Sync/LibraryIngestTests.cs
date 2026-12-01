@@ -50,7 +50,8 @@ public sealed class LibraryIngestTests : IDisposable
 
         var bytes = File.ReadAllBytes(from);
         File.WriteAllBytes(to, bytes[..(bytes.Length / 2)]);
-        throw new IOException("No space left on device");
+        // As the system's own copy fails.
+        throw new IOException("No space left on device", OperatingSystem.IsWindows() ? unchecked((int)0x80070070) : 28);
     }
 
     public void Dispose() => TempDirectory.DeleteWhenReleased(_root);
@@ -739,7 +740,7 @@ public sealed class LibraryIngestTests : IDisposable
             RequestFor("track01.wav", untagged) with { ReplacesTrackId = id, Confirmed = true, KeepTags = true }, untagged);
 
         Assert.Equal(IngestOutcome.Completed, result.Outcome);
-        Assert.Null(result.Status!.TagsEditedAt);
+        Assert.Null(result.Status!.TagEdits);
         using var file = TagLib.File.Create(Path.Combine(_music, "a.wav"));
         Assert.Equal("The Song", file.Tag.Title);
         Assert.Equal("Album", file.Tag.Album);

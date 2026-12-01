@@ -315,7 +315,9 @@ public class LibraryUploadEndpointTests(FlowerServerFixture server) : IClassFixt
         var song = manifest.RootElement.GetProperty("Songs").EnumerateArray()
             .Single(s => s.GetProperty("Id").GetString() == uploaded.TrackId);
         Assert.Equal("a note", song.GetProperty("Tags").GetProperty("Comment").GetString());
-        Assert.Equal(editedAt, song.GetProperty("TagsEditedAt").GetDateTimeOffset());
+        Assert.Equal(
+            TagEdits.Of(TrackTagFieldSet.Title | TrackTagFieldSet.Artists | TrackTagFieldSet.Comment, editedAt),
+            TagEdits.Parse(song.GetProperty("TagEdits").GetString()));
     }
 
     // Artwork changed on an owner's device, for the songs it changed it on:

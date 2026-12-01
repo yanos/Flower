@@ -112,6 +112,34 @@ public sealed class TrackTagsTests : IDisposable
         Assert.Equal(["Bach, J. S."], file.Tag.ComposersSort);
     }
 
+    // UF-37: a v2.3 tag joins several names with "/", so a name split at its
+    // comma came back as "Tyler/The Creator".
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_name_with_a_comma_reads_back_from_an_mp3_as_it_was_typed(byte version)
+    {
+        var path = SyntheticMp3.Create(_root, "song.mp3", "Before", TimeSpan.FromSeconds(1));
+        using (var file = TagLib.File.Create(path))
+        {
+            ((TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, create: true)).Version = version;
+            file.Tag.Performers = ["Before"];
+            file.Save();
+        }
+
+        TrackTags.WriteToFile(path, new TrackTagsDto(
+            Artists: "Tyler, The Creator", AlbumArtists: "Earth, Wind & Fire", Composers: "Writer, A.",
+            ArtistsSort: "Beatles, The"));
+
+        var track = new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance).ImportFile(path)!;
+        Assert.Equal("Tyler, The Creator", track.Artists);
+        Assert.Equal("Earth, Wind & Fire", track.AlbumArtists);
+        Assert.Equal("Writer, A.", track.Composers);
+        Assert.Equal("Beatles, The", track.ArtistsSort);
+        using (var file = TagLib.File.Create(path))
+            Assert.Equal(version, ((TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2)).Version);
+    }
+
     [Fact]
     public void Several_names_in_a_file_stay_several_until_the_text_shown_for_them_changes()
     {
@@ -158,7 +186,7 @@ public sealed class TrackTagsTests : IDisposable
     {
         var path = TaggedAudioFile.Create(_root, "song.wav", "Newer");
         var newer = DateTimeOffset.UtcNow;
-        var track = new Track { Title = "Newer", Path = path, TagsEditedAt = newer };
+        var track = new Track { Title = "Newer", Path = path, TagEdits = TagEdits.Of(TrackTagFieldSet.All, newer) };
         var library = new Library([track]);
 
         var response = TrackTags.ApplyEdits(
@@ -184,6 +212,24 @@ public sealed class TrackTagsTests : IDisposable
         Assert.Equal([track.Id.ToKey()], response.NotWritten);
         Assert.Equal("Before", track.Title);
         Assert.Null(track.TagsEditedAt);
+    }
+
+    // Which is newer is asked of each tag.
+    [Fact]
+    public void An_edit_older_than_another_tags_is_applied_all_the_same()
+    {
+        var path = TaggedAudioFile.Create(_root, "song.wav", "Before");
+        var at = DateTimeOffset.UtcNow;
+        var track = new Track { Title = "Before", Genre = "Newer", Path = path, TagEdits = TagEdits.Of(TrackTagFieldSet.Genre, at) };
+        var library = new Library([track]);
+
+        TrackTags.ApplyEdits(library,
+            [new TrackTagEditDto(track.Id.ToKey(), at.AddMinutes(-5), Everything, TrackTagFieldSet.Title | TrackTagFieldSet.Genre)], NullLogger.Instance);
+
+        Assert.Equal("Title", track.Title);
+        Assert.Equal("Newer", track.Genre);
+        Assert.Equal(at.AddMinutes(-5), track.TagEdits.At(TrackTagFieldSet.Title));
+        Assert.Equal(at, track.TagEdits.At(TrackTagFieldSet.Genre));
     }
 
     // An edit to one tag arriving from a device leaves the server's other
@@ -214,7 +260,7 @@ public sealed class TrackTagsTests : IDisposable
         Duration = TimeSpan.FromSeconds(200),
         OriginDeviceFingerprint = "server",
         OriginTrackId = "s1",
-        TagsEditedAt = editedAt,
+        TagEdits = editedAt is { } at ? TagEdits.Of(TrackTagFieldSet.All, at) : TagEdits.None,
     };
 
     private static Track Mine(string title, string? path, DateTimeOffset? editedAt = null) => new()
@@ -226,7 +272,7 @@ public sealed class TrackTagsTests : IDisposable
         Path = path,
         OriginDeviceFingerprint = "server",
         OriginTrackId = "s1",
-        TagsEditedAt = editedAt,
+        TagEdits = editedAt is { } at ? TagEdits.Of(TrackTagFieldSet.All, at) : TagEdits.None,
     };
 
     [Fact]
@@ -422,11 +468,41 @@ public sealed class TrackTagsTests : IDisposable
         TrackChangedEventArgs? raised = null;
         library.TrackChanged += (_, e) => raised = e;
 
-        library.ApplySyncedTags([(track, Everything, TrackTagFieldSet.All, at, null, TrackTagFieldSet.All)]);
+        library.ApplySyncedTags([(track, Everything, TrackTagFieldSet.All, TagEdits.Of(TrackTagFieldSet.All, at))]);
 
         Assert.Equal(ChangeSource.Remote, raised!.Source);
         Assert.Equal(at, track.TagsEditedAt);
         Assert.Equal("Title", track.Title);
+    }
+
+    // By a clock that is ahead: the edit made now is the newer one all the same.
+    [Fact]
+    public void An_edit_is_dated_after_the_one_it_replaces()
+    {
+        var ahead = DateTimeOffset.UtcNow.AddDays(400);
+        var track = Mine("Old", "/m/a.mp3", ahead);
+        track.ArtEditedAt = ahead;
+        var library = new Library([track]);
+
+        library.NotifyTagsEdited([track], TrackTagFieldSet.Title);
+        library.NotifyTrackChanged(track, TrackChange.Artwork);
+
+        Assert.True(track.TagEdits.At(TrackTagFieldSet.Title) > ahead);
+        Assert.Equal(ahead, track.TagEdits.At(TrackTagFieldSet.Album));
+        Assert.True(track.ArtEditedAt > ahead);
+    }
+
+    [Fact]
+    public void Dates_of_tags_survive_being_written_down()
+    {
+        var early = DateTimeOffset.UtcNow.AddTicks(1);
+        var edits = TagEdits.Of(TrackTagFieldSet.Title | TrackTagFieldSet.Lyrics, early).With(TrackTagFieldSet.IsCompilation, early.AddHours(1));
+
+        Assert.Equal(edits, TagEdits.Parse(edits.ToString()));
+        Assert.Equal(TagEdits.None, TagEdits.Parse(""));
+        Assert.Equal(TagEdits.None, TagEdits.Parse("3@nonsense"));
+        Assert.Equal(TrackTagFieldSet.Lyrics, edits.With(TrackTagFieldSet.Title, early.AddHours(2)).NewerThan(
+            TagEdits.Of(TrackTagFieldSet.Title | TrackTagFieldSet.IsCompilation, early.AddHours(3))));
     }
 
     [Fact]
@@ -436,8 +512,9 @@ public sealed class TrackTagsTests : IDisposable
         var library = new Library([track]);
 
         track.Title = "New";
-        library.NotifyTrackChanged(track, TrackChange.Tags);
+        library.NotifyTagsEdited([track], TrackTagFieldSet.Title);
 
+        Assert.Equal(TrackTagFieldSet.Title, track.TagFieldsEdited);
         Assert.NotNull(track.TagsEditedAt);
 
         // And only a tag edit is: new artwork is not one.

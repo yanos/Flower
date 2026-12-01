@@ -51,6 +51,55 @@ public class AlbumArtWriterTests
         Assert.Equal("image/png", art.MimeType);
     }
 
+    // UF-39: the write fails, here because a folder has the new cover's name.
+    [Fact]
+    public void A_cover_that_cannot_be_written_leaves_the_folder_the_one_it_had()
+    {
+        var folder = Directory.CreateTempSubdirectory("flower-art").FullName;
+        File.WriteAllBytes(Path.Combine(folder, "folder.gif"), Gif);
+        Directory.CreateDirectory(Path.Combine(folder, "cover.png"));
+
+        Assert.False(AlbumArtWriter.TryWriteCoverFile(folder, new LocalAlbumArt(Png, "image/png")));
+
+        Assert.Equal(Gif, File.ReadAllBytes(Path.Combine(folder, "folder.gif")));
+        Assert.Equal(["folder.gif"], Directory.EnumerateFiles(folder).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void A_new_cover_takes_the_place_of_every_other_in_its_folder()
+    {
+        var folder = Directory.CreateTempSubdirectory("flower-art").FullName;
+        foreach (var old in new[] { "folder.gif", "Cover.png", "cover.gif" })
+            File.WriteAllBytes(Path.Combine(folder, old), Gif);
+
+        // The iOS Simulator says cover.png does not exist beside Cover.png,
+        // then refuses to create it (PathCaseTests).
+        Assert.SkipWhen(OperatingSystem.IsIOS() && RefusesOtherSpelling(Path.Combine(folder, "cover.png")),
+            "This filesystem hides the other spelling from Exists.");
+
+        Assert.True(AlbumArtWriter.TryWriteCoverFile(folder, new LocalAlbumArt(Png, "image/png")));
+
+        var left = Assert.Single(Directory.EnumerateFiles(folder));
+        Assert.Equal(Png, File.ReadAllBytes(left));
+    }
+
+    private static bool RefusesOtherSpelling(string path)
+    {
+        try
+        {
+            using (File.Create(path))
+            {
+            }
+
+            File.Delete(path);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
     // The point of replacing rather than appending: the reader takes the first
     // picture in the tag, so a second write that merely added one would leave
     // the album still showing the old cover.

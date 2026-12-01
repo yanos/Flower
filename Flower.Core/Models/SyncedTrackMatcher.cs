@@ -17,7 +17,8 @@ namespace Flower.Models
     //    pruned, and everything hung off it - playlist entries, plays not yet
     //    reported, a star - gone with it. On a track this device had
     //    downloaded, the file with the old tags stayed and a second row
-    //    appeared beside it.
+    //    appeared beside it. A file the source stopped listing is recognised
+    //    by the id it was listed under (Track.WithdrawnTrackId).
     // 2. SyncKey, for a song this device has never been told the id of: its
     //    own import of something the server also has, or the first pull
     //    from a server that was reinstalled under a new identity.
@@ -48,6 +49,11 @@ namespace Flower.Models
             foreach (var track in local)
             {
                 if (track.OriginDeviceFingerprint == sourceFingerprint && track.OriginTrackId is { Length: > 0 } id)
+                    byOriginId.TryAdd(id, track);
+            }
+            foreach (var track in local)
+            {
+                if (track.WithdrawnTrackId is { Length: > 0 } id)
                     byOriginId.TryAdd(id, track);
             }
 

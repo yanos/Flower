@@ -72,6 +72,9 @@ public static class ProblemCodes
     public const string LengthRequired = "length-required";
     public const string TooLarge = "too-large";
     public const string Corrupt = "corrupt";
+    // 422 - the music folder can be written, and does not take this file: its
+    // name is too long for that disk, or the folder it names is a file there.
+    public const string CannotPlace = "cannot-place";
     public const string RateLimited = "rate-limited";
     // 503 - a library scan is running; upload, move and edit routes wait.
     public const string Scanning = "scanning";
@@ -150,6 +153,7 @@ public static class FlowerProblem
         ProblemCodes.LengthRequired => "A request body must state its length.",
         ProblemCodes.TooLarge => "The request is larger than this route accepts.",
         ProblemCodes.Corrupt => "What arrived does not match what was promised.",
+        ProblemCodes.CannotPlace => "This server's disk does not take that file.",
         ProblemCodes.RateLimited => "Too many requests. Wait and try again.",
         ProblemCodes.Scanning => "This server is scanning its library; try again when it has finished.",
         ProblemCodes.CannotWrite => "This server cannot write to its music folder.",

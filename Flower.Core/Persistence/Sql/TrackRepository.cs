@@ -74,10 +74,10 @@ namespace Flower.Persistence.Sql
             ignore_when_shuffling,
             volume_adjustment,
             encoder_profile,
-            withdrawn_by_origin,
+            withdrawn_track_id,
             moved_from_path,
             origin_file_stamp,
-            tags_edited_at,
+            tag_edits,
             art_edited_at,
             file_replaced_at,
             art_width,
@@ -85,7 +85,7 @@ namespace Flower.Persistence.Sql
             art_hash,
             skip_count,
             imported_skip_count,
-            tag_fields_edited,
+            file_stamp,
             tag_fields_to_send,
         }
 
@@ -637,10 +637,10 @@ namespace Flower.Persistence.Sql
             p[(int)Column.resume_position_ticks].Value = (object?)track.ResumePosition?.Ticks ?? DBNull.Value;
             p[(int)Column.ignore_when_shuffling].Value = track.IgnoreWhenShuffling ? 1 : 0;
             p[(int)Column.volume_adjustment].Value = track.VolumeAdjustment;
-            p[(int)Column.withdrawn_by_origin].Value = track.WithdrawnByOrigin ? 1 : 0;
+            p[(int)Column.withdrawn_track_id].Value = Nullable(track.WithdrawnTrackId);
             p[(int)Column.moved_from_path].Value = Nullable(track.MovedFromPath);
             p[(int)Column.origin_file_stamp].Value = Nullable(track.OriginFileStamp);
-            p[(int)Column.tags_edited_at].Value = (object?)track.TagsEditedAt?.UtcTicks ?? DBNull.Value;
+            p[(int)Column.tag_edits].Value = Nullable(track.TagEdits.ToString() is { Length: > 0 } edits ? edits : null);
             p[(int)Column.art_edited_at].Value = (object?)track.ArtEditedAt?.UtcTicks ?? DBNull.Value;
             p[(int)Column.file_replaced_at].Value = (object?)track.FileReplacedAt?.UtcTicks ?? DBNull.Value;
             p[(int)Column.art_width].Value = track.ArtWidth;
@@ -648,7 +648,7 @@ namespace Flower.Persistence.Sql
             p[(int)Column.art_hash].Value = Nullable(track.ArtHash);
             p[(int)Column.skip_count].Value = track.SkipCount;
             p[(int)Column.imported_skip_count].Value = track.ImportedSkipCount;
-            p[(int)Column.tag_fields_edited].Value = (long)(uint)track.TagFieldsEdited;
+            p[(int)Column.file_stamp].Value = Nullable(track.FileStamp);
             p[(int)Column.tag_fields_to_send].Value = (long)(uint)track.TagFieldsToSend;
         }
 
@@ -708,10 +708,10 @@ namespace Flower.Persistence.Sql
             IgnoreWhenShuffling = reader.GetInt64((int)Column.ignore_when_shuffling) != 0,
             VolumeAdjustment = (int)reader.GetInt64((int)Column.volume_adjustment),
             EncoderProfile = Text(reader, (int)Column.encoder_profile),
-            WithdrawnByOrigin = reader.GetInt64((int)Column.withdrawn_by_origin) != 0,
+            WithdrawnTrackId = Text(reader, (int)Column.withdrawn_track_id),
             MovedFromPath = Text(reader, (int)Column.moved_from_path),
             OriginFileStamp = Text(reader, (int)Column.origin_file_stamp),
-            TagsEditedAt = reader.IsDBNull((int)Column.tags_edited_at) ? null : new DateTimeOffset(reader.GetInt64((int)Column.tags_edited_at), TimeSpan.Zero),
+            TagEdits = Flower.Services.TagEdits.Parse(Text(reader, (int)Column.tag_edits)),
             ArtEditedAt = reader.IsDBNull((int)Column.art_edited_at) ? null : new DateTimeOffset(reader.GetInt64((int)Column.art_edited_at), TimeSpan.Zero),
             FileReplacedAt = reader.IsDBNull((int)Column.file_replaced_at) ? null : new DateTimeOffset(reader.GetInt64((int)Column.file_replaced_at), TimeSpan.Zero),
             ArtWidth = (int)reader.GetInt64((int)Column.art_width),
@@ -719,7 +719,7 @@ namespace Flower.Persistence.Sql
             ArtHash = Text(reader, (int)Column.art_hash),
             SkipCount = (int)reader.GetInt64((int)Column.skip_count),
             ImportedSkipCount = (int)reader.GetInt64((int)Column.imported_skip_count),
-            TagFieldsEdited = (Flower.Services.TrackTagFieldSet)(uint)reader.GetInt64((int)Column.tag_fields_edited),
+            FileStamp = Text(reader, (int)Column.file_stamp),
             TagFieldsToSend = (Flower.Services.TrackTagFieldSet)(uint)reader.GetInt64((int)Column.tag_fields_to_send),
         };
 

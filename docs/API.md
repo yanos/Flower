@@ -215,6 +215,7 @@ not allowed".
 | `411` | `length-required` | A body with no `Content-Length` | Send it with one |
 | `413` | `too-large` | Over the route's body cap | Drop the request |
 | `422` | `corrupt` | Upload bytes do not match the promised hash | Send again |
+| `422` | `cannot-place` | The music folder takes files, and not this one | Go on to the next; ask again next time |
 | `429` | `rate-limited` | Over a budget; `Retry-After` is set | Wait that long |
 | `503` | `scanning` | A library scan is running | Pause; resume when the token moves |
 | `503` | `cannot-write` | The music folder is read-only, or there is none | Stop the batch; tell the owner |
@@ -390,9 +391,11 @@ body's `ListeningToken` (the listening as of this body). A guest's body has no
 identity (`Id`, `AlbumId`, `ArtistId`, `CoverArt`), tags, technical fields,
 `RelativePath` below the library folder, per-device `PlayCounts` keyed by
 fingerprint, `DateAdded`, `LastPlayed`, `Starred`, the per-track
-playback options, and three edit dates — `TagsEditedAt` (with the full `Tags`
+playback options, and three kinds of edit date — `TagEdits` (with the full `Tags`
 when set), `ArtEditedAt`, `FileReplacedAt` — that tell a device holding its own
-copy that the server's is newer.
+copy that the server's is newer. `TagEdits` dates each edited tag by itself, as
+`<fields>@<UTC ticks>` separated by `;`, where `fields` is a bit mask of
+`TrackTagFieldSet`.
 
 `Removed` lists the ids of songs taken out on purpose. A device drops its own
 copy only for a song *named* here, never for one merely absent from `Songs` — a
@@ -860,7 +863,7 @@ verified before writing.
    body and a `Content-Length`. At most 8 MB a piece; clients send 4 MB.
    Answers `{uploadId, offset}` while more is wanted.
 3. The piece that completes the file answers with `uploadId` absent and
-   `{trackId, dateAdded, libraryToken, tagsEditedAt?, artEditedAt?, fileReplacedAt?,
+   `{trackId, dateAdded, libraryToken, tagEdits?, artEditedAt?, fileReplacedAt?,
    relativePath?}`, the last being where a new version now is.
 
 Use the server's returned `offset` for the next chunk. Sending another offset
@@ -889,6 +892,7 @@ that cannot decode audio keeps every old file.
 | `404 not-found` | No such upload in progress | Begin again from step 1 |
 | `409 conflict` | A different file already sits at that path | Final; nothing is overwritten |
 | `422 corrupt` | All bytes arrived and the hash does not match | Send it again |
+| `422 cannot-place` | The music folder takes files, and not this one: its name is too long for that disk, or the folder it names is a file there | Go on to the next, and ask again next time |
 | `503 scanning` | A library scan is running | Pause; resume when the token moves |
 | `503 cannot-write` | The music folder is read-only, or there is none | Stop the whole batch, and tell the owner — a proxy in front of a server that is down also answers `503`, so only this code means the folder needs fixing |
 
@@ -900,8 +904,10 @@ from comparing layouts. Same refusals as an upload.
 `{edits: [{trackId, editedAt, tags, fields}]}` → `{applied, notWritten, libraryToken}`.
 `tags` is a `TrackTagsDto` and `fields` the `TrackTagFieldSet` flags naming which
 of its values were edited. Only those are applied; the rest of the file's tags
-stay as they are. The catalog's `tagFields` names every tag edited on a song, and
-a device with its own copy of the file takes only those.
+stay as they are, and each only if the library has no newer date for it. A song
+edited at different times is sent as several edits. The catalog's `TagEdits`
+dates every tag edited on a song, and a device with its own copy of the file
+takes only the ones newer than its own.
 `notWritten` lists the ids whose file could not be written and are worth
 sending again; every other edit is settled, including one the server already
 holds something newer for.

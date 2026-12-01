@@ -264,7 +264,10 @@ builder.Services.AddSingleton(services => new Library(
     services.GetRequiredService<PlaylistRepository>(),
     services.GetRequiredService<TrackRepository>(),
     services.GetRequiredService<TrackRepository>(),
-    services.GetRequiredService<TrackRepository>()));
+    services.GetRequiredService<TrackRepository>())
+{
+    DatesChangedFiles = true,
+});
 
 builder.Services.AddSingleton<IAudioProbe, FfmpegAudioProbe>();
 

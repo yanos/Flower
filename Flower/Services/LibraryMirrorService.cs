@@ -23,7 +23,12 @@ namespace Flower.Services;
 //
 // Uploaded counts files sent, new songs and new versions of existing ones
 // alike; Moved counts songs whose file the server was asked to move.
-public sealed record LibraryUploadSummary(int Uploaded, int Refused, int Remaining, string? StoppedBecause = null, int Moved = 0)
+//
+// TryAgainIn is when a file left out for having only just arrived, or still
+// arriving, may be ready to go. Nothing on disk changes then, so nothing else
+// would start the round that sends it.
+public sealed record LibraryUploadSummary(
+    int Uploaded, int Refused, int Remaining, string? StoppedBecause = null, int Moved = 0, TimeSpan? TryAgainIn = null)
 {
     public static readonly LibraryUploadSummary Nothing = new(0, 0, 0);
 }
@@ -64,7 +69,8 @@ public sealed record UnwrittenChanges(string ServerFingerprint, string ServerAli
 // "Of this device's own" is doing real work in both. A file downloaded from
 // the server is the server's, lent: it is never offered back, and deleting the
 // download is not deleting the song. A song added to Flower's own folder
-// becomes one of those as soon as the server has it (LendImports), and a file
+// becomes one of those as soon as the server has it (LendImports) - written to
+// by another program, it is sent as a new version all the same - and a file
 // gone from Music.app's folder is never news (DeviceLibraryFolders.
 // AddOnlyRoots). And a file the server once listed and stopped listing
 // (Track.WithdrawnByOrigin) is not offered again either, or no removal made on
@@ -101,6 +107,30 @@ public class LibraryMirrorService
     private readonly ConcurrentDictionary<Guid, string?> _refused = new();
 
     private int _uploading;
+
+    // How long a file must go unchanged before it is sent: a song still being
+    // copied in is half a song, and reads like a whole one. Longer than a
+    // sleeping disk or a network share takes to get going again.
+    internal static readonly TimeSpan DefaultStillFor = TimeSpan.FromSeconds(30);
+    internal TimeSpan StillFor { get; set; } = DefaultStillFor;
+
+    // Each waiting file as it last looked, and since when. Watched rather than
+    // told from its date, which a copy may take from the original and a file
+    // server sets by a clock of its own.
+    private readonly ConcurrentDictionary<Guid, (string? Stamp, long Since)> _watched = new();
+
+    // Files Flower put in place itself, as they looked once it had: those are
+    // whole, and are not waited for unless something changes them.
+    private readonly ConcurrentDictionary<string, string> _whole = new(StringComparer.Ordinal);
+
+    public virtual void NoteWhole(string path)
+    {
+        if (!string.IsNullOrEmpty(_appSettings.PairedServerFingerprint) && StampOf(path) is { } stamp)
+            _whole[path] = stamp;
+    }
+
+    // Test seam.
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
     // Test seam: how long to wait when the server says 429.
     internal Func<TimeSpan, CancellationToken, Task> Wait { get; set; } = Task.Delay;
@@ -173,18 +203,7 @@ public class LibraryMirrorService
     // What a file looks like from the outside. Enough to notice it has been
     // written to; the server's own checksum settles whether it actually
     // changed (LibraryIngest answers "already have exactly this" for free).
-    internal static string? StampOf(string path)
-    {
-        try
-        {
-            var info = new FileInfo(path);
-            return info.Exists ? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}" : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
+    internal static string? StampOf(string path) => FileStamp.Of(path);
 
     // This device's own files that the server holds a copy of.
     private List<Track> OwnFilesOnServer(DiscoveredDevice device) =>
@@ -338,7 +357,7 @@ public class LibraryMirrorService
     private const int TagEditBatch = 100;
 
     // Sends the server the tags of every song edited on this device since the
-    // server last had them (Track.TagsEditedAt) - a song this device has a file
+    // server last had them (Track.TagFieldsToSend) - a song this device has a file
     // of, one it downloaded, or one it only streams; an edit made in Track Info
     // is an edit whichever it was. The server writes them into its own file,
     // and its catalog then carries them to every other device. Returns how
@@ -353,16 +372,16 @@ public class LibraryMirrorService
     // the file again would wait for home. A device that does have the file
     // sends that too, in its own time (UploadPendingAsync) - a tag edit is
     // also a changed file - and the server finds it already says the same.
+    //
+    // Each tag with the date it was edited, so a song edited twice is sent as
+    // two edits: the server may have something newer than one of them.
     public virtual async Task<int> PushTagEditsAsync(DiscoveredDevice device, CancellationToken ct = default)
     {
         if (!MayMirrorTo(device) || !_librarySync.HasCurrentCatalogFrom(device.Fingerprint))
             return 0;
 
         var owed = _library.Tracks
-            .Where(t => IsOnServer(t, device)
-                        && t.TagFieldsToSend != TrackTagFieldSet.None
-                        && t.TagsEditedAt is { } mine
-                        && !(_librarySync.ServerTagsEditedAt(device.Fingerprint, t.OriginTrackId!) is { } theirs && theirs >= mine))
+            .Where(t => IsOnServer(t, device) && t.TagFieldsToSend != TrackTagFieldSet.None)
             .ToList();
         ForgetUnwrittenNoLongerOwed(device, _unwrittenTags, owed);
         if (owed.Count == 0)
@@ -375,28 +394,20 @@ public class LibraryMirrorService
             var client = new ServerAdminClient(http, device.BaseUri, ServerAdminClient.SignWith(_credentials), logger: _logger);
             foreach (var batch in owed.Chunk(TagEditBatch))
             {
-                var edits = batch
-                    .Select(t => new TrackTagEditDto(t.OriginTrackId!, t.TagsEditedAt!.Value, TrackTags.Of(t), t.TagFieldsToSend))
-                    .ToList();
-                var response = await Throttled(() => client.EditTagsAsync(new LibraryTagEditsRequestDto(edits), ct), ct);
+                var edits = batch.SelectMany(EditsOwed).ToList();
+                var response = await Throttled(() => client.EditTagsAsync(
+                    new LibraryTagEditsRequestDto(edits.Select(e => e.Edit).ToList()), ct), ct);
                 _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, response.LibraryToken);
 
                 // Settled, whether the server applied it or already had
                 // something as new - except where it could not write its file,
                 // which is an edit that did not happen there and is said again.
                 var notWritten = response.NotWritten.ToHashSet();
-                foreach (var edit in edits)
-                {
-                    if (!notWritten.Contains(edit.TrackId))
-                        _librarySync.NoteServerTagsEditedAt(device.Fingerprint, edit.TrackId, edit.EditedAt);
-                }
-
-                _library.SettleSentTags(batch.Zip(edits)
-                    .Where(pair => !notWritten.Contains(pair.Second.TrackId))
-                    .Select(pair => (pair.First, pair.Second.EditedAt, pair.Second.Fields))
+                _library.SettleSentTags(edits
+                    .Where(e => !notWritten.Contains(e.Edit.TrackId))
+                    .Select(e => (e.Track, e.Edit.EditedAt, e.Edit.Fields))
                     .ToList());
-                NoteUnwritten(device, _unwrittenTags, edits.Select(e => e.TrackId), notWritten);
-                AcceptAsSent(batch.Where(t => !notWritten.Contains(t.OriginTrackId!)));
+                NoteUnwritten(device, _unwrittenTags, batch.Select(t => t.OriginTrackId!), notWritten);
 
                 taken += response.Applied;
                 if (notWritten.Count > 0)
@@ -417,25 +428,16 @@ public class LibraryMirrorService
         return taken;
     }
 
-    // The edit made to these files has reached the server as what it was - new
-    // tags, a new picture - so the files are no longer "changed since the
-    // server had them" (Track.OriginFileStamp), though editing them changed
-    // them. Without this, every retitle would be followed by the whole file
-    // going up as a new version, and a new version is something every other
-    // device fetches in full (Track.FileReplacedAt): an album's worth of
-    // downloads, per device, for one corrected title.
-    //
-    // Only for files this device uploads changes to - its own, stamped ones.
-    private void AcceptAsSent(IEnumerable<Track> tracks)
+    private static IEnumerable<(Track Track, TrackTagEditDto Edit)> EditsOwed(Track track)
     {
-        var restamped = new List<(Track Track, string? FileStamp, bool ClearMove)>();
-        foreach (var track in tracks)
-        {
-            if (track is { Path: { } path, IsLocallyDownloaded: false, OriginFileStamp: not null } && StampOf(path) is { } stamp)
-                restamped.Add((track, stamp, false));
-        }
+        var tags = TrackTags.Of(track);
+        var owed = track.TagFieldsToSend;
+        var dated = track.TagEdits.Only(owed);
 
-        _library.RecordOriginBookkeeping(restamped);
+        // One with no date is older than anything the server has a date for.
+        if ((owed & ~dated.Fields) is not TrackTagFieldSet.None and var undated)
+            dated = dated.With(undated, DateTimeOffset.UnixEpoch);
+        return dated.ByDate.Select(e => (track, new TrackTagEditDto(track.OriginTrackId!, e.At, tags, e.Fields)));
     }
 
     // How many songs one artwork request names. Their ids ride in the query,
@@ -505,7 +507,6 @@ public class LibraryMirrorService
                     }
 
                     NoteUnwritten(device, _unwrittenArt, ids, notWritten);
-                    AcceptAsSent(batch.Where(t => !notWritten.Contains(t.OriginTrackId!)));
 
                     taken += response.Applied;
                 }
@@ -651,7 +652,14 @@ public class LibraryMirrorService
             _logger.LogInformation("{Count} song(s) on this device are new or changed since {Server} last had them; uploading",
                 waiting, device.Alias);
 
+            // All of them now, so that those far down the list have been
+            // watched for long enough by the time it gets to them.
+            foreach (var track in PendingUploads(device).Concat(changed))
+                StillIn(track);
+
             var attempted = new HashSet<Guid>();
+            var arriving = new HashSet<Guid>();
+            TimeSpan? tryAgainIn = null;
             var filesCannotWrite = 0;
             while (stopped == null)
             {
@@ -682,13 +690,24 @@ public class LibraryMirrorService
                     break;
 
                 attempted.Add(track.Id);
-                var left = pending.Count + changed.Count(t => !attempted.Contains(t.Id)) + (replaces ? 1 : 0);
+                if (StillIn(track) is var still && still > TimeSpan.Zero)
+                {
+                    arriving.Add(track.Id);
+                    if (tryAgainIn == null || still < tryAgainIn)
+                        tryAgainIn = still;
+                    continue;
+                }
+
+                var left = pending.Count(t => !arriving.Contains(t.Id)) + changed.Count(t => !attempted.Contains(t.Id)) + (replaces ? 1 : 0);
                 UploadProgress?.Invoke(uploaded + refused, uploaded + refused + left);
 
                 switch (await UploadOneAsync(client, device, track, roots, replaces, ct))
                 {
                     case UploadResult.Uploaded:
                         uploaded++;
+                        _watched.TryRemove(track.Id, out _);
+                        if (track.Path is { } sent)
+                            _whole.TryRemove(sent, out _);
                         LendImports(device);
                         break;
                     case UploadResult.Refused:
@@ -720,7 +739,13 @@ public class LibraryMirrorService
             _logger.LogInformation(
                 "Upload to {Server} finished: {Uploaded} uploaded, {Refused} refused, {Remaining} still waiting{Stopped}",
                 device.Alias, uploaded, refused, remaining, stopped == null ? "" : $" ({stopped})");
-            return new LibraryUploadSummary(uploaded, refused, remaining, stopped, moved);
+            if (arriving.Count > 0)
+            {
+                _logger.LogDebug("{Count} song(s) changed on this device moments ago, and go once they have been still for {StillFor}",
+                    arriving.Count, StillFor);
+            }
+            // A round that was stopped is carried on by the next sync.
+            return new LibraryUploadSummary(uploaded, refused, remaining, stopped, moved, stopped == null ? tryAgainIn : null);
         }
         finally
         {
@@ -730,6 +755,21 @@ public class LibraryMirrorService
     }
 
     private bool _saidWaitingForHome;
+
+    // How much longer this file has to go unchanged before it is sent; zero
+    // when it has been still for long enough.
+    private TimeSpan StillIn(Track track)
+    {
+        var stamp = StampOf(track.Path!);
+        if (stamp != null && _whole.TryGetValue(track.Path!, out var whole) && whole == stamp)
+            return TimeSpan.Zero;
+
+        var now = Clock.GetTimestamp();
+        var watched = _watched.AddOrUpdate(
+            track.Id, _ => (stamp, now), (_, before) => before.Stamp == stamp ? before : (stamp, now));
+        var left = StillFor - Clock.GetElapsedTime(watched.Since, now);
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
 
     // Songs in Flower's own folder that the server now holds - uploaded from
     // here, or matched by a pull with one it already had - are its songs,
@@ -753,17 +793,20 @@ public class LibraryMirrorService
             _logger.LogInformation("{Count} song(s) added on this device are {Server}'s now, kept here as downloads", lent, device.Alias);
     }
 
-    // Which of this device's own files have been written to since the server
+    // Which of this device's files have been written to since the server
     // got them - and, in the same pass, the first look at any file the two
     // already had in common, which is taken as "the same" and stamped. That
     // second half is the baseline everything later is measured against: a song
     // both ends held before they ever met is not re-sent on the strength of a
     // modification time from years ago.
+    //
+    // Downloads too: one written to by another program is an owner's edit of
+    // the server's song like any other.
     private List<Track> ChangedSinceSent(DiscoveredDevice device)
     {
         var changed = new List<Track>();
         var firstSeen = new List<(Track Track, string? FileStamp, bool ClearMove)>();
-        foreach (var track in OwnFilesOnServer(device))
+        foreach (var track in _library.Tracks.Where(t => t.Path != null && IsOnServer(t, device)))
         {
             if (StampOf(track.Path!) is not { } stamp)
                 continue;
@@ -828,6 +871,11 @@ public class LibraryMirrorService
                 // this is not asked again.
                 _logger.LogWarning("{Server} would not move its copy of {Path}: {Reason}", device.Alias, LogPath.Short(track.Path!), ex.Message);
                 notMoves.Add((track, null, true));
+            }
+            catch (ServerAdminException ex) when (ex.Code == ProblemCodes.CannotPlace)
+            {
+                // About this file, and not final: asked again next round.
+                _logger.LogWarning("{Server} could not move its copy of {Path}: {Reason}", device.Alias, LogPath.Short(track.Path!), ex.Message);
             }
             catch (ServerAdminException ex) when (ex.Code == ProblemCodes.CannotWrite)
             {
@@ -914,15 +962,18 @@ public class LibraryMirrorService
                 // a new song is known to be at this device's own path.
                 _library.RecordOrigin(
                     track, device.Fingerprint, trackId, replaces ? status.RelativePath ?? track.OriginRelativePath : relativePath,
-                    status.DateAdded, stamp, status.TagsEditedAt, status.ArtEditedAt, status.FileReplacedAt);
-                if (status.TagsEditedAt is { } editedAt)
-                    _librarySync.NoteServerTagsEditedAt(device.Fingerprint, trackId, editedAt);
+                    status.DateAdded, stamp, status.TagEdits, status.ArtEditedAt, status.FileReplacedAt);
                 if (status.ArtEditedAt is { } repaintedAt)
                     _librarySync.NoteServerArtEditedAt(device.Fingerprint, trackId, repaintedAt);
                 _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, status.LibraryToken);
                 SettleCutShort(track, false);
                 _logger.LogDebug("Uploaded {Path} to {Server} as {TrackId}", LogPath.Short(path), device.Alias, trackId);
                 return UploadResult.Uploaded;
+            }
+            catch (ServerAdminException ex) when (ex.Code == ProblemCodes.CannotPlace)
+            {
+                _logger.LogWarning("{Server} could not place {Path}: {Reason}", device.Alias, LogPath.Short(path), ex.Message);
+                return UploadResult.Skipped;
             }
             catch (ServerAdminException ex) when (ex.Status is HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity)
             {

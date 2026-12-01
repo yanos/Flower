@@ -111,16 +111,18 @@ namespace Flower.Persistence.Sql
                 volume_adjustment         INTEGER NOT NULL DEFAULT 0,
 
                 -- What a device remembers about its own files to keep a
-                -- server's copies in step with them - see Track.WithdrawnByOrigin,
-                -- MovedFromPath and OriginFileStamp.
-                withdrawn_by_origin       INTEGER NOT NULL DEFAULT 0,
+                -- server's copies in step with them - see Track.WithdrawnTrackId,
+                -- MovedFromPath and OriginFileStamp. The three marked are
+                -- replaced by SqliteMigrations' step 23.
+                withdrawn_by_origin       INTEGER NOT NULL DEFAULT 0, -- replaced
                 moved_from_path           TEXT,
                 origin_file_stamp         TEXT,
-                tags_edited_at            INTEGER,
-                tag_fields_edited         INTEGER NOT NULL DEFAULT 0,
+                tags_edited_at            INTEGER, -- replaced
+                tag_fields_edited         INTEGER NOT NULL DEFAULT 0, -- replaced
                 tag_fields_to_send        INTEGER NOT NULL DEFAULT 0,
                 art_edited_at             INTEGER,
-                file_replaced_at          INTEGER
+                file_replaced_at          INTEGER,
+                file_stamp                TEXT
             );
 
             -- All five dropped by SqliteMigrations' step 21: the library is

@@ -91,6 +91,12 @@ public sealed class SimulatedFlowerServer : IDisposable
     // answer 500, as if the answer were lost on the way back.
     public bool LosesNextChangesAnswer { get; set; }
 
+    // Runs as the next download is asked for, before it is answered.
+    public Action? BeforeNextDownload { get; set; }
+
+    // True makes every cover a 404, as from a server that cannot read its files.
+    public bool CannotReadCovers { get; set; }
+
     // Runs as the next POST /playlists/changes arrives, and is awaited before
     // the change is applied - the window in which another device's change,
     // or its whole sync, lands first.
@@ -109,7 +115,7 @@ public sealed class SimulatedFlowerServer : IDisposable
 
     public SimulatedFlowerServer(IEnumerable<Track> tracks, string fingerprint = "server-fp", string? musicFolder = null)
     {
-        Library = new Library(tracks.ToList());
+        Library = new Library(tracks.ToList()) { DatesChangedFiles = true };
         PlaylistRevisions = new PlaylistRevisions(
             Library, _revisionStore, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _clockAhead);
         PlaylistRevisions.Start();
@@ -341,7 +347,7 @@ public sealed class SimulatedFlowerServer : IDisposable
                 // that song's file, or 404.
                 case ("GET", CoverArtPath):
                 {
-                    var art = Library.Find(context.Request.QueryString["id"]) is { Path: { } file }
+                    var art = !CannotReadCovers && Library.Find(context.Request.QueryString["id"]) is { Path: { } file }
                         ? LocalAlbumArtReader.ForFile(file)
                         : null;
                     if (art == null)
@@ -358,6 +364,9 @@ public sealed class SimulatedFlowerServer : IDisposable
                 // MediaEndpoints.Download: the song's file, whole.
                 case ("GET", DownloadPath):
                 {
+                    var beforeDownload = BeforeNextDownload;
+                    BeforeNextDownload = null;
+                    beforeDownload?.Invoke();
                     if (Library.Find(context.Request.QueryString["id"]) is not { Path: { } file } || !File.Exists(file))
                     {
                         context.Response.StatusCode = 404;

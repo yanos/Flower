@@ -26,8 +26,19 @@ public sealed class SongReplacementServiceTests : PinnedDataDirectory
         InstanceName = "server", BaseUri = new Uri("http://127.0.0.1:1"), Fingerprint = "server-fp", Alias = "Server", WeAreAdmin = admin,
     };
 
+    // Records which files are reported as whole, and so go up without a wait.
+    private sealed class Mirror(Library library) : LibraryMirrorService(
+        library, new AppSettings(), null!, null!, NullLogger<LibraryMirrorService>.Instance)
+    {
+        public List<string> Whole { get; } = [];
+
+        public override void NoteWhole(string path) => Whole.Add(path);
+    }
+
+    private Mirror _mirror = null!;
+
     private SongReplacementService Service(Library library, DiscoveredDevice? server = null, string? paired = null) => new(
-        library, new AppSettings { LibraryPaths = [Music], PairedServerFingerprint = paired }, new Resolver(server), null!,
+        library, new AppSettings { LibraryPaths = [Music], PairedServerFingerprint = paired }, new Resolver(server), _mirror = new Mirror(library),
         new FakeAudioProbe(), Removal(library, server, paired), NullLogger<SongReplacementService>.Instance, NullLogger<Flower.Importer.Importer>.Instance);
 
     private static LibraryRemovalService Removal(Library library, DiscoveredDevice? server, string? paired) => new(
@@ -79,10 +90,14 @@ public sealed class SongReplacementServiceTests : PinnedDataDirectory
         Assert.Equal(Path.Combine(Music, "Artist", "song.wav"), track.Path);
         Assert.True(File.Exists(chosen));
         Assert.Equal(["song.wav"], Directory.EnumerateFiles(Path.Combine(Music, "Artist")).Select(Path.GetFileName));
+        Assert.Equal(SongReplacementService.KeepsOldFilesHere ? 1 : 0, library.ReplacedFiles.Count);
+        if (!SongReplacementService.KeepsOldFilesHere)
+            return;
 
         var (restored, error) = service.Restore([library.ReplacedFiles.Single().Path]);
         Assert.Equal((1, null), (restored, error));
         Assert.Equal(mp3, library.Tracks.Single().Path);
+        Assert.Equal([Path.Combine(Music, "Artist", "song.wav"), mp3], _mirror.Whole);
     }
 
     [Fact]
@@ -115,6 +130,7 @@ public sealed class SongReplacementServiceTests : PinnedDataDirectory
         var added = library.Tracks.Single(t => t.Title == "Bonus");
         Assert.Equal(album, added.Album);
         Assert.Equal(Path.Combine(Music, "Artist", "bonus.wav"), added.Path);
+        Assert.Equal([added.Path!], _mirror.Whole);
         Assert.Equal(["bonus.wav", "song.mp3"], Directory.EnumerateFiles(Path.Combine(Music, "Artist")).Select(Path.GetFileName).Order());
         Assert.Equal("Album (Deluxe)", (await service.ReadAsync(chosen, "bonus.wav"))!.Tags.Album);
     }

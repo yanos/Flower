@@ -734,7 +734,7 @@ public static class AdminEndpoints
         // Tags edited on an owner's device - in Track Info, on a desktop or a
         // phone, of a song it has a file for or one it only streams - written
         // into this server's files, and from here served to every device (see
-        // TrackTags.ApplyEdits, and Track.TagsEditedAt for how they then
+        // TrackTags.ApplyEdits, and Track.TagEdits for how they then
         // travel). Not during a scan, which is busy reading the very tags
         // this writes and would publish whichever it happened to read.
         authenticated.MapPost(TagsRoute, async (HttpContext context, Library library, LibraryRescanCoordinator rescans) =>
@@ -1099,7 +1099,7 @@ public static class AdminEndpoints
         var now = DateTimeOffset.UtcNow;
         var repainted = results
             .Where(r => r.Written)
-            .Select(r => (r.Track, now, (string?)null, ArtworkDimensions.OfFile(r.Track.Path!)))
+            .Select(r => (r.Track, now, ArtworkDimensions.OfFile(r.Track.Path!)))
             .ToList();
 
         // Dated, so every device holding its own copy of one of these files

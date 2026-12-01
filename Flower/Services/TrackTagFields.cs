@@ -75,7 +75,8 @@ public static class TrackTagEdits
     // does not have. A song with no file here - one this device streams from
     // its server - is edited on the song alone, and the edit reaches the
     // server's file from there (LibraryMirrorService). failed, when given,
-    // collects the songs whose file refused.
+    // collects the songs whose file refused. library is told of the writes
+    // (Library.WritingTo).
     public static List<Track> Apply(
         IEnumerable<Track> tracks,
         IReadOnlyList<(TrackTagField Field, string Text)> edits,
@@ -83,7 +84,8 @@ public static class TrackTagEdits
         ILogger logger,
         Func<TagLib.File, Track, bool>? perFile = null,
         Action<Track>? afterFile = null,
-        ICollection<Track>? failed = null)
+        ICollection<Track>? failed = null,
+        Library? library = null)
     {
         var draft = new TrackTagsDto();
         var fields = TrackTagFieldSet.None;
@@ -103,11 +105,12 @@ public static class TrackTagEdits
             {
                 try
                 {
-                    var extraTook = WhileNotHeld(() => TagFileSave.Edit(path, file =>
+                    bool Save() => WhileNotHeld(() => TagFileSave.Edit(path, file =>
                     {
                         TrackTags.Write(file, draft, fields);
                         return (true, perFile?.Invoke(file, track) ?? true);
                     }));
+                    var extraTook = library == null ? Save() : library.WritingTo(path, Save);
                     if (extraTook)
                         afterFile?.Invoke(track);
                 }

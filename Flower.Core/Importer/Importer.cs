@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -163,6 +164,10 @@ namespace Flower.Importer
         {
             try
             {
+                // Before the file is read, so that a write landing meanwhile
+                // is later than both.
+                var knownAt = Stopwatch.GetTimestamp();
+                var stamp = FileStamp.Of(file);
                 var tagFile = namedAs == null
                     ? TagLib.File.Create(file)
                     : TagLib.File.Create(
@@ -228,7 +233,9 @@ namespace Flower.Importer
                     ArtHeight      = artwork.Height,
                     ArtHash        = artwork.IsNone ? null : artwork.Hash,
 
-                    Path = file
+                    Path = file,
+                    FileStamp = stamp,
+                    KnownAt = knownAt,
                 };
             }
             catch (Exception ex)

@@ -42,17 +42,17 @@ public sealed record ReplacementOptions(
     DateTimeOffset? ReplacedAt = null,
     Func<string, string?>? FileStamp = null,
     bool DatesAreGiven = false,
-    DateTimeOffset? TagsEditedAt = null,
-    DateTimeOffset? ArtEditedAt = null,
-    TrackTagFieldSet TagFieldsEdited = TrackTagFieldSet.None);
+    TagEdits? TagEdits = null,
+    DateTimeOffset? ArtEditedAt = null);
 
 public sealed record ReplacementResult(
     ReplacementRefusal Refusal,
     string? Error = null,
     Track? Track = null,
-    DateTimeOffset? TagsEditedAt = null,
+    TagEdits? TagEdits = null,
     DateTimeOffset? ArtEditedAt = null,
-    DateTimeOffset? ReplacedAt = null)
+    DateTimeOffset? ReplacedAt = null,
+    Exception? Exception = null)
 {
     public bool Succeeded => Refusal == ReplacementRefusal.None;
 }
@@ -160,7 +160,7 @@ public sealed class SongFileReplacer(
         {
             PutBack();
             logger.LogWarning(ex, "Could not replace {Path} with its new version", LogPath.Short(oldPath));
-            return Refuse(ReplacementRefusal.CannotWrite, $"{name} could not be written.");
+            return Refuse(ReplacementRefusal.CannotWrite, $"{name} could not be written.") with { Exception = ex };
         }
         catch (Exception ex)
         {
@@ -180,24 +180,24 @@ public sealed class SongFileReplacer(
             LetGo(current, holding, oldPath, options.KeepOld && !sameAudio);
 
         var replacedAt = options.ReplacedAt ?? DateTimeOffset.UtcNow;
-        var (editedAt, repaintedAt, fields) = (options.TagsEditedAt, options.ArtEditedAt, options.TagFieldsEdited);
+        var (tagEdits, repaintedAt) = (options.TagEdits, options.ArtEditedAt);
         if (!options.DatesAreGiven)
         {
             // New tags are an edit, made wherever the file came from, and dated
-            // now so that every other device takes them (Track.TagsEditedAt). A
+            // now so that every other device takes them (Track.TagEdits). A
             // new version with the same tags is not one. The picture likewise.
-            fields = TrackTags.Differences(TrackTags.Of(current), TrackTags.Of(scanned));
-            editedAt = fields != TrackTagFieldSet.None ? replacedAt : null;
+            var fields = TrackTags.Differences(TrackTags.Of(current), TrackTags.Of(scanned));
+            tagEdits = fields != TrackTagFieldSet.None ? TagEdits.Of(fields, replacedAt) : null;
             repaintedAt = hadOld && !TrackArtwork.Same(oldArt, LocalAlbumArtReader.EmbeddedIn(target)) ? replacedAt : null;
         }
 
         library.RestoreExcludedPaths([target]);
         var replaced = library.AddScannedTrack(
-            scanned, tagsEditedAt: editedAt, artEditedAt: repaintedAt, fileReplacedAt: replacedAt,
-            fileStamp: options.FileStamp?.Invoke(target), editedTagFields: fields, replacing: current);
+            scanned, tagEdits: tagEdits, artEditedAt: repaintedAt, fileReplacedAt: replacedAt,
+            fileStamp: options.FileStamp?.Invoke(target), replacing: current);
         logger.LogInformation("Replaced the file of {TrackId} with {Quality}, in place of {OldQuality}",
             replaced.Id.ToKey(), AudioQuality.Of(replaced), AudioQuality.Of(current));
-        return new ReplacementResult(ReplacementRefusal.None, null, replaced, editedAt, repaintedAt, replacedAt);
+        return new ReplacementResult(ReplacementRefusal.None, null, replaced, tagEdits, repaintedAt, replacedAt);
     }
 
     // A file set aside by a replacement, put back as its song's file; the one

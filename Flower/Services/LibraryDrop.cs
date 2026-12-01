@@ -22,7 +22,11 @@ namespace Flower.Services;
 // song outside them would vanish from the next scan, and is not one an admin
 // device can mirror to its server, which names an upload by its path under a
 // library folder (LibraryMirrorService).
-public sealed class LibraryDrop(IReadOnlyList<string> libraryRoots, ILogger logger)
+//
+// copied hears where each song was copied to, as soon as it is. copyFile is a
+// test seam.
+public sealed class LibraryDrop(
+    IReadOnlyList<string> libraryRoots, ILogger logger, Action<string>? copied = null, Action<string, string>? copyFile = null)
 {
     public sealed record Result(IReadOnlyList<string> Files, int Copied, int Failed);
 
@@ -37,7 +41,7 @@ public sealed class LibraryDrop(IReadOnlyList<string> libraryRoots, ILogger logg
     private Result Prepare(IEnumerable<string> dropped, IProgress<SongProgress>? progress)
     {
         var files = new List<string>();
-        int copied = 0, failed = 0;
+        int copiedIn = 0, failed = 0;
         var paths = dropped.ToList();
         var roots = paths.Select(p => Directory.Exists(p) ? p : Path.GetDirectoryName(p)).OfType<string>();
         var sources = paths.SelectMany(SongsAt).Distinct(PathRules.For(roots)).ToList();
@@ -47,7 +51,7 @@ public sealed class LibraryDrop(IReadOnlyList<string> libraryRoots, ILogger logg
             switch (Place(sources[i], files))
             {
                 case true:
-                    copied++;
+                    copiedIn++;
                     break;
                 case null:
                     failed++;
@@ -56,7 +60,7 @@ public sealed class LibraryDrop(IReadOnlyList<string> libraryRoots, ILogger logg
             progress?.Report(new SongProgress(i + 1, sources.Count));
         }
 
-        return new Result(files, copied, failed);
+        return new Result(files, copiedIn, failed);
     }
 
     // Puts one song where the library will find it and adds that path to
@@ -78,7 +82,8 @@ public sealed class LibraryDrop(IReadOnlyList<string> libraryRoots, ILogger logg
             if (!alreadyThere)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                File.Copy(source, destination);
+                TagFileSave.CopyWhole(source, destination, copyFile);
+                copied?.Invoke(destination);
             }
             files.Add(destination);
             return !alreadyThere;

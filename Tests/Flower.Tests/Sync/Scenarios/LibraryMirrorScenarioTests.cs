@@ -29,6 +29,17 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
 {
     private static readonly DateTimeOffset Years = new(2016, 5, 1, 0, 0, 0, TimeSpan.Zero);
 
+    private sealed class ManualClock : TimeProvider
+    {
+        private long _now;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => _now;
+
+        public void Advance(TimeSpan by) => _now += by.Ticks;
+    }
+
     private sealed class Device : IDisposable
     {
         private readonly string _dataDirectory = Directory.CreateTempSubdirectory("flower-mirror-device").FullName;
@@ -40,9 +51,19 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         public Library Library { get; } = new([]);
         public LibrarySyncService LibrarySync { get; }
 
+        public ManualClock Clock { get; } = new();
+
+        // How long a file must go unchanged before it is sent. Off, except in
+        // the tests that are about it.
+        public TimeSpan StillFor { get; init; } = TimeSpan.Zero;
+
         // One for the life of the device, like the app's: what it has been
         // refused is remembered between syncs.
         private LibraryMirrorService? _mirror;
+
+        private LibraryMirrorService Mirror => _mirror ??= new LibraryMirrorService(
+            Library, Settings, LibrarySync, new SignedDeviceCredentials(Identity, Key),
+            NullLogger<LibraryMirrorService>.Instance) { Clock = Clock, StillFor = StillFor };
 
         // Flower's own folder, and a Music.app media folder - for a device
         // that, paired, picks no library folders (DeviceLibraryFolders).
@@ -92,26 +113,22 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
 
         // A title changed in Track Info, as either head's Save does it: into
         // the file if this device has one, onto the track, and announced.
-        public void EditTitle(string title, string newTitle)
-        {
-            var track = Single(title);
-            if (track.Path is { } path)
-            {
-                using var file = TagLib.File.Create(path);
-                file.Tag.Title = newTitle;
-                file.Save();
-            }
+        public void EditTitle(string title, string newTitle) => Edit(Single(title), TrackTagFields.Title, newTitle);
 
-            track.Title = newTitle;
-            Library.NotifyTagsEdited([track], TrackTagFieldSet.Title);
+        public void Edit(Track track, TrackTagField field, string text)
+        {
+            var edited = TrackTagEdits.Apply([track], [(field, text)], _ => true, NullLogger.Instance, library: Library);
+            Library.NotifyTagsEdited(edited, field.Set);
         }
 
         // A cover changed in Track Info, as AlbumArtEditor does it for a song
         // with a file here: into the file, and announced.
-        public void SetArt(string title, byte[] picture)
+        public void SetArt(string title, byte[] picture) => SetArt(Single(title), picture);
+
+        public void SetArt(Track track, byte[] picture)
         {
-            var track = Single(title);
-            Assert.True(AlbumArtWriter.TryWrite(track.Path!, picture, "image/png"));
+            Assert.True(Library.WritingTo(track.Path!, () => AlbumArtWriter.TryWrite(track.Path!, picture, "image/png")));
+            ArtworkDimensions.OfFile(track.Path!).ApplyTo(track);
             Library.NotifyTrackChanged(track, TrackChange.Artwork);
         }
 
@@ -157,7 +174,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         {
             UseOwnFolders();
             var folder = await new FlowerFolder(Settings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance).ClaimAsync();
-            var result = await new LibraryDrop([folder!], NullLogger.Instance).PrepareAsync(paths);
+            var result = await new LibraryDrop([folder!], NullLogger.Instance, Mirror.NoteWhole).PrepareAsync(paths);
             foreach (var file in result.Files)
                 Library.AddScannedTrack(_importer.ImportFile(file)!);
         }
@@ -167,6 +184,23 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         {
             UseOwnFolders();
             Library.UpdateTracks(_importer.Import(DeviceLibraryFolders.ScanPaths(Settings)));
+        }
+
+        // A scan that has read the files and not landed yet.
+        public List<Track> ReadFiles()
+        {
+            UseOwnFolders();
+            return _importer.Import(DeviceLibraryFolders.ScanPaths(Settings));
+        }
+
+        // Download, from a song's menu.
+        public async Task DownloadAsync(SimulatedFlowerServer server, string title)
+        {
+            UseOwnFolders();
+            var folder = new FlowerFolder(Settings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance);
+            var downloads = new LibraryDownloadService(
+                Library, Identity, Key, Settings, folder, NullLogger<LibraryDownloadService>.Instance);
+            Assert.Equal(TrackDownloadResult.Downloaded, await downloads.DownloadAsync(Single(title), server.Device));
         }
 
         // Both are per test, like PlatformDataDirectory.ForThisFlow, and each
@@ -195,9 +229,6 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
             PlatformDataDirectory.ForThisFlow = _dataDirectory;
             UseOwnFolders();
             Settings.PairedServerFingerprint = server.Fingerprint;
-            _mirror ??= new LibraryMirrorService(
-                Library, Settings, LibrarySync, new SignedDeviceCredentials(Identity, Key),
-                NullLogger<LibraryMirrorService>.Instance);
 
             var device = !away
                 ? server.Device
@@ -212,14 +243,25 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
                     Ip = System.Net.IPAddress.Parse("203.0.113.7"),
                 };
 
-            await _mirror.ReportVanishedAsync(device);
+            await Mirror.ReportVanishedAsync(device);
             await PullAsync(device);
-            await _mirror.PushTagEditsAsync(device);
-            await _mirror.PushArtEditsAsync(device);
-            var summary = await _mirror.UploadPendingAsync(device);
+            await Mirror.PushTagEditsAsync(device);
+            await Mirror.PushArtEditsAsync(device);
+            var summary = await Mirror.UploadPendingAsync(device);
             if (summary.Uploaded > 0)
                 await PullAsync(device);
             return summary;
+        }
+
+        // The same, and then again for as long as the app would be asked to.
+        public async Task SyncAndWaitAsync(SimulatedFlowerServer server)
+        {
+            var summary = await SyncAsync(server);
+            while (summary.TryAgainIn is { } wait)
+            {
+                Clock.Advance(wait);
+                summary = await SyncAsync(server);
+            }
         }
 
         public Task ReplaceAsync(SimulatedFlowerServer server, string title, string file, bool keepTags) =>
@@ -244,6 +286,9 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
     }
 
     private Device NewDevice(bool pairedSources = false) => Own(new Device(pairedSources));
+
+    private Device NewDeviceThatWaits(bool pairedSources = false) =>
+        Own(new Device(pairedSources) { StillFor = LibraryMirrorService.DefaultStillFor });
 
     private SimulatedFlowerServer NewServer(bool callerIsAdmin = true) =>
         Own(new SimulatedFlowerServer([], musicFolder: Path.Combine(DataDirectory, $"server-music-{Guid.NewGuid():N}"))
@@ -1779,6 +1824,130 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Empty(server.Library.RemovedTracks);
     }
 
+    // UF-25: a large song copied from a slow drive, with a scan and a sync
+    // landing halfway. The half that is there is not the song.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_song_still_being_copied_in_goes_up_once_and_whole(bool intoFlowersFolder)
+    {
+        var server = NewServer();
+        var mac = NewDeviceThatWaits(pairedSources: intoFlowersFolder);
+        mac.PairWith(server);
+        var whole = File.ReadAllBytes(TaggedAudioFile.Create(DataDirectory, "Slow drive/song.wav", "Song", duration: Length));
+        // A drop of nothing, which claims Flower's folder.
+        if (intoFlowersFolder)
+            await mac.DropAsync();
+        var arriving = intoFlowersFolder ? mac.FlowerPathOf("Artist/song.wav") : mac.PathOf("Artist/song.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(arriving)!);
+
+        foreach (var share in new[] { 4, 3, 2 })
+        {
+            File.WriteAllBytes(arriving, whole[..(whole.Length / share)]);
+            mac.Scan();
+            await mac.SyncAsync(server);
+            mac.Clock.Advance(LibraryMirrorService.DefaultStillFor / 2);
+        }
+        Assert.Empty(server.Library.Tracks);
+        Assert.False(Assert.Single(mac.Library.Tracks).IsLocallyDownloaded);
+
+        File.WriteAllBytes(arriving, whole);
+        mac.Scan();
+        var summary = await mac.SyncAsync(server);
+        Assert.Equal(0, summary.Uploaded);
+
+        // Nothing changes on disk from here on, so nothing but this starts
+        // the round that sends it.
+        mac.Clock.Advance(Assert.NotNull(summary.TryAgainIn));
+        summary = await mac.SyncAsync(server);
+
+        Assert.Equal(1, summary.Uploaded);
+        Assert.Null(summary.TryAgainIn);
+        Assert.Equal(whole, File.ReadAllBytes(Assert.Single(server.Library.Tracks).Path!));
+        Assert.Equal("Song", server.Library.Tracks.Single().Title);
+        Assert.Equal(intoFlowersFolder, mac.Single("Song").IsLocallyDownloaded);
+    }
+
+    // Flower did the copying, so it knows the song is all there.
+    [Fact]
+    public async Task A_dropped_song_goes_up_at_once()
+    {
+        var server = NewServer();
+        var mac = NewDeviceThatWaits(pairedSources: true);
+        mac.PairWith(server);
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+
+        var summary = await mac.SyncAsync(server);
+
+        Assert.Equal(1, summary.Uploaded);
+        Assert.Null(summary.TryAgainIn);
+    }
+
+    // Until something else writes to it.
+    [Fact]
+    public async Task A_dropped_song_changed_since_waits_like_any_other()
+    {
+        var server = NewServer();
+        var mac = NewDeviceThatWaits(pairedSources: true);
+        mac.PairWith(server);
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+        var path = mac.Single("New").Path!;
+        var whole = File.ReadAllBytes(TaggedAudioFile.Create(DataDirectory, "better.wav", "New", seed: 2, duration: Length));
+        File.WriteAllBytes(path, whole[..(whole.Length / 2)]);
+
+        Assert.Equal(0, (await mac.SyncAsync(server)).Uploaded);
+
+        File.WriteAllBytes(path, whole);
+        mac.Scan();
+        await mac.SyncAndWaitAsync(server);
+        Assert.Equal(whole, File.ReadAllBytes(Assert.Single(server.Library.Tracks).Path!));
+    }
+
+    // A new version is a copy like any other.
+    [Fact]
+    public async Task A_new_version_still_being_copied_in_waits_until_it_is_whole()
+    {
+        var server = NewServer();
+        var desktop = NewDeviceThatWaits();
+        desktop.AddFile("song.wav", "Song");
+        desktop.AddFile("other.wav", "Other", seed: 2);
+        desktop.Scan();
+        await desktop.SyncAndWaitAsync(server);
+        var begun = UploadsBegun(server);
+
+        var whole = File.ReadAllBytes(TaggedAudioFile.Create(DataDirectory, "song.wav", "Song", seed: 3, duration: Length));
+        File.WriteAllBytes(desktop.PathOf("song.wav"), whole[..(whole.Length / 2)]);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        Assert.Equal(begun, UploadsBegun(server));
+
+        File.WriteAllBytes(desktop.PathOf("song.wav"), whole);
+        desktop.Scan();
+        await desktop.SyncAndWaitAsync(server);
+
+        Assert.Equal(whole, File.ReadAllBytes(ServerPath(server, "song.wav")));
+    }
+
+    // One slow copy must not hold up the songs that are ready.
+    [Fact]
+    public async Task A_song_still_being_copied_in_does_not_hold_up_the_rest()
+    {
+        var server = NewServer();
+        var desktop = NewDeviceThatWaits();
+        desktop.AddFile("ready.wav", "Ready");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        desktop.Clock.Advance(LibraryMirrorService.DefaultStillFor);
+
+        desktop.AddFile("arriving.wav", "Arriving", seed: 2);
+        desktop.Scan();
+        var summary = await desktop.SyncAsync(server);
+
+        Assert.Equal(1, summary.Uploaded);
+        Assert.Equal(["Ready"], server.Library.Tracks.Select(t => t.Title));
+        Assert.NotNull(summary.TryAgainIn);
+    }
+
     // The server already had it: nothing goes up, and the copy is lent all the
     // same - or deleting it would take the server's song away.
     [Fact]
@@ -1798,6 +1967,134 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         var mine = mac.Single("New");
         Assert.NotNull(mine.Path);
         Assert.True(mine.IsLocallyDownloaded);
+    }
+
+    private static async Task BringInAsync(Device mac, bool dropped, string file)
+    {
+        if (dropped)
+        {
+            await mac.DropAsync(file);
+            return;
+        }
+
+        await mac.DropAsync();
+        var path = mac.FlowerPathOf("Grouper/Shade/new.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.Copy(file, path);
+        mac.Scan();
+    }
+
+    // The server's song was already listed here, streamed: the file is that
+    // song's, not a second one, and follows the server from then on.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_file_of_a_streamed_song_becomes_that_songs_file(bool dropped)
+    {
+        var server = NewServer();
+        var theirs = ServerFile(server, "Grouper/Shade/new.wav", "New");
+        var mac = NewDevice(pairedSources: true);
+        await mac.SyncAsync(server);
+        var streamed = mac.Single("New");
+        var begun = UploadsBegun(server);
+
+        await BringInAsync(mac, dropped, TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+        Assert.Equal(streamed.Id, Assert.Single(mac.Library.Tracks).Id);
+
+        await mac.SyncAsync(server);
+        Assert.Equal(begun, UploadsBegun(server));
+        Assert.True(Assert.Single(mac.Library.Tracks).IsLocallyDownloaded);
+
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        phone.EditTitle("New", "Renamed");
+        await phone.SyncAsync(server);
+        await mac.SyncAsync(server);
+
+        Assert.Equal("Renamed", theirs.Title);
+        Assert.Equal("Renamed", TitleIn(Assert.Single(mac.Library.Tracks).Path!));
+    }
+
+    // An edit the file does not have goes into it, whether the server has it
+    // already or is still owed it.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task A_file_of_a_streamed_song_takes_on_the_songs_edits(bool dropped, bool sent)
+    {
+        var server = NewServer();
+        ServerFile(server, "Grouper/Shade/new.wav", "New");
+        var mac = NewDevice(pairedSources: true);
+        await mac.SyncAsync(server);
+        mac.Edit(mac.Single("New"), TrackTagFields.Genre, "Drone");
+        if (sent)
+            await mac.SyncAsync(server);
+
+        await BringInAsync(mac, dropped, TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+        await mac.SyncAsync(server);
+        mac.Scan();
+
+        var mine = Assert.Single(mac.Library.Tracks);
+        Assert.Equal("Drone", mine.Genre);
+        using var file = TagLib.File.Create(mine.Path!);
+        Assert.Equal("Drone", file.Tag.FirstGenre);
+        Assert.Equal("Drone", Assert.Single(server.Library.Tracks).Genre);
+    }
+
+    // And its cover, which a file from before it was changed has not got.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_file_of_a_streamed_song_takes_on_the_songs_cover(bool dropped)
+    {
+        var server = NewServer();
+        ServerFile(server, "Grouper/Shade/new.wav", "New");
+        var desktop = NewDevice();
+        desktop.AddFile("Grouper/Shade/new.wav", "New");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        desktop.SetArt("New", Picture(3));
+        await desktop.SyncAsync(server);
+        var mac = NewDevice(pairedSources: true);
+        await mac.SyncAsync(server);
+
+        await BringInAsync(mac, dropped, TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+        await mac.SyncAsync(server);
+
+        Assert.Equal(Picture(3), LocalAlbumArtReader.EmbeddedIn(Assert.Single(mac.Library.Tracks).Path!)?.Bytes);
+    }
+
+    // Nor is an unsent edit lost with a file that cannot be written; what the
+    // server has is left for the next pull to offer again.
+    [Fact]
+    public void A_streamed_songs_unsent_edit_outlives_a_file_that_cannot_be_written()
+    {
+        var at = DateTimeOffset.UtcNow;
+        var library = new Library([new Track
+        {
+            Title = "New", Genre = "Drone", Comment = "Theirs", OriginDeviceFingerprint = "server", OriginTrackId = "1",
+            TagEdits = TagEdits.Of(TrackTagFieldSet.Genre | TrackTagFieldSet.Comment, at), TagFieldsToSend = TrackTagFieldSet.Genre,
+        }]);
+
+        library.AddScannedTrack(new Track { Title = "New", Path = Path.Combine(DataDirectory, "gone.wav") });
+
+        var track = Assert.Single(library.Tracks);
+        Assert.Equal("Drone", track.Genre);
+        Assert.Equal(TrackTagFieldSet.Genre, track.TagFieldsToSend);
+        Assert.Equal(TagEdits.Of(TrackTagFieldSet.Genre, at), track.TagEdits);
+    }
+
+    // With no title there is only the length to go by.
+    [Fact]
+    public void An_untitled_file_is_not_taken_for_a_streamed_song()
+    {
+        var library = new Library([new Track { OriginDeviceFingerprint = "server", OriginTrackId = "1", Duration = TimeSpan.FromSeconds(3) }]);
+
+        library.AddScannedTrack(new Track { Path = "/music/untitled.wav", Duration = TimeSpan.FromSeconds(3) });
+
+        Assert.Equal(2, library.Tracks.Count);
     }
 
     // A guest uploads nothing, so what it drops stays its own and goes nowhere.
@@ -2227,5 +2524,627 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
 
         Assert.Equal(before, File.ReadAllBytes(phone.PathOf("downloads/song.wav")));
         Assert.Equal(["song.wav"], Directory.EnumerateFiles(phone.PathOf("downloads")).Select(Path.GetFileName));
+    }
+
+    // ── Edits, scans and changes that meet ───────────────────────────────
+
+    private static byte[] Picture(int which) => SyntheticPng.Build(4 + which, 4 + which, red: (byte)(0x10 * which));
+
+    private static List<Track> ScanOf(SimulatedFlowerServer server) =>
+        new Importer.Importer(NullLogger<Importer.Importer>.Instance).Import([server.MusicFolder!]);
+
+    // UF-27: the scan read the song before the edit, and lands after it.
+    [Fact]
+    public async Task An_edit_made_while_a_scan_is_running_survives_it()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Before");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        var read = desktop.ReadFiles();
+        desktop.EditTitle("Before", "After");
+        desktop.Library.UpdateTracks(read);
+        await desktop.SyncAsync(server);
+
+        Assert.Equal("After", Assert.Single(desktop.Library.Tracks).Title);
+        Assert.Equal("After", server.Library.Tracks.Single().Title);
+        desktop.Scan();
+        Assert.Equal("After", Assert.Single(desktop.Library.Tracks).Title);
+    }
+
+    [Fact]
+    public async Task A_cover_changed_while_a_scan_is_running_survives_it()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        var read = desktop.ReadFiles();
+        desktop.SetArt("Song", Picture(1));
+        var hash = desktop.Single("Song").ArtHash;
+        desktop.Library.UpdateTracks(read);
+
+        Assert.Equal(hash, desktop.Single("Song").ArtHash);
+    }
+
+    // UF-28: a Track Info window opened before a scan finished holds tracks the
+    // library has replaced.
+    [Fact]
+    public async Task An_edit_saved_on_tracks_a_scan_has_replaced_reaches_the_server()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Before");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var held = desktop.Single("Before");
+
+        desktop.Scan();
+        var plays = desktop.Library.IncrementPlayCount(desktop.Single("Before")).PlayCount;
+        desktop.Edit(held, TrackTagFields.Title, "After");
+        await desktop.SyncAsync(server);
+
+        Assert.Equal("After", server.Library.Tracks.Single().Title);
+        Assert.Equal("After", desktop.Single("After").Title);
+        Assert.Equal(plays, desktop.Single("After").PlayCount);
+        Assert.Equal(1, UploadsBegun(server));
+    }
+
+    [Fact]
+    public async Task A_cover_saved_on_tracks_a_scan_has_replaced_reaches_the_server()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var held = desktop.Single("Song");
+
+        desktop.Scan();
+        desktop.SetArt(held, Picture(1));
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(Picture(1), LocalAlbumArtReader.EmbeddedIn(ServerPath(server, "song.wav"))?.Bytes);
+        Assert.Equal(1, UploadsBegun(server));
+    }
+
+    // UF-42: fetching a new version makes a pull long enough for a scan to land
+    // in. What it found has not been compared with anything: here, its own copy
+    // of a song the server has come by since the pull began.
+    [Fact]
+    public async Task Files_found_while_a_pull_is_running_are_compared_before_they_are_offered()
+    {
+        var server = NewServer();
+        var other = NewDevice();
+        other.AddFile("song.wav", "Song");
+        other.Scan();
+        await other.SyncAsync(server);
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        other.AddFile("song.wav", "Song", seed: 2);
+        other.Scan();
+        await other.SyncAsync(server);
+        var begun = UploadsBegun(server);
+
+        server.BeforeNextDownload = () =>
+        {
+            ServerFile(server, "known.wav", "Known");
+            desktop.AddFile("elsewhere/known.wav", "Known", seed: 9);
+            desktop.Scan();
+        };
+        await desktop.SyncAsync(server);
+
+        Assert.Null(server.BeforeNextDownload);
+        Assert.Equal(begun, UploadsBegun(server));
+        Assert.Equal(2, server.Library.Tracks.Count);
+        Assert.Equal(2, desktop.Library.Tracks.Count);
+        Assert.NotNull(desktop.Single("Known").OriginTrackId);
+    }
+
+    // UF-32: a re-ripped song is waiting for home when something of Flower's
+    // own writes to it, or the server stops listing it for a while.
+    [Theory]
+    [InlineData("a title edited here")]
+    [InlineData("a title edited elsewhere")]
+    [InlineData("a cover changed here")]
+    [InlineData("a cover changed elsewhere")]
+    [InlineData("a music folder the server lost for one scan")]
+    public async Task A_changed_file_waiting_for_home_still_goes_up_after(string what)
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        desktop.AddFile("song.wav", "Song", seed: 2);
+        desktop.Scan();
+        Assert.Equal(0, (await desktop.SyncAsync(server, away: true)).Uploaded);
+
+        switch (what)
+        {
+            case "a title edited here":
+                desktop.EditTitle("Song", "New");
+                break;
+            case "a title edited elsewhere":
+                phone.EditTitle("Song", "New");
+                await phone.SyncAsync(server);
+                break;
+            case "a cover changed here":
+                desktop.SetArt("Song", Picture(1));
+                break;
+            case "a cover changed elsewhere":
+                TrackArtwork.ApplyEdit(server.Library, [server.Library.Tracks.Single().Id.ToKey()], DateTimeOffset.UtcNow,
+                    new LocalAlbumArt(Picture(1), "image/png"), NullLogger.Instance);
+                break;
+            default:
+                server.Library.UpdateTracks([]);
+                await desktop.SyncAsync(server, away: true);
+                server.Library.UpdateTracks(ScanOf(server));
+                break;
+        }
+        await desktop.SyncAsync(server, away: true);
+
+        var summary = await desktop.SyncAsync(server);
+
+        Assert.Equal(1, summary.Uploaded);
+        Assert.Equal(AudioOf(desktop.PathOf("song.wav")), AudioOf(ServerPath(server, "song.wav")));
+        Assert.Equal(desktop.Library.Tracks.Single().Title, server.Library.Tracks.Single().Title);
+        Assert.Equal(0, (await desktop.SyncAsync(server)).Uploaded);
+    }
+
+    private static string AudioOf(string path) => new FakeAudioProbe().Decode(path)!.SampleHash;
+
+    // UF-29: two devices each edit another tag of one song while apart. The
+    // phone's came first, so the desktop's is newer, and both are kept.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Edits_to_different_tags_of_one_song_both_reach_everybody(bool phoneHasTheFile)
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var phone = NewDevice();
+        if (phoneHasTheFile)
+        {
+            phone.AddFile("song.wav", "Song");
+            phone.Scan();
+        }
+        await phone.SyncAsync(server);
+
+        phone.EditTitle("Song", "Phone's Title");
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        desktop.Edit(desktop.Single("Song"), TrackTagFields.Genre, "Desktop's Genre");
+        await desktop.SyncAsync(server);
+        await phone.SyncAsync(server);
+        await desktop.SyncAsync(server);
+
+        foreach (var library in new[] { server.Library, desktop.Library, phone.Library })
+        {
+            Assert.Equal("Phone's Title", Assert.Single(library.Tracks).Title);
+            Assert.Equal("Desktop's Genre", Assert.Single(library.Tracks).Genre);
+        }
+        Assert.Equal("Phone's Title", desktop.TitleInFile("song.wav"));
+        if (phoneHasTheFile)
+        {
+            using var file = TagLib.File.Create(phone.PathOf("song.wav"));
+            Assert.Equal("Desktop's Genre", file.Tag.FirstGenre);
+        }
+
+        // And it is over.
+        lock (server.Requests)
+            server.Requests.Clear();
+        await phone.SyncAsync(server);
+        await desktop.SyncAsync(server);
+        lock (server.Requests)
+            Assert.DoesNotContain(server.Requests, r => r.Contains("/api/admin"));
+    }
+
+    // Two tags edited at different times on one device, the older of which
+    // somebody else has edited since: only that one gives way.
+    [Fact]
+    public async Task Each_of_two_edits_is_held_to_its_own_date()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        var tablet = NewDevice();
+        await tablet.SyncAsync(server);
+
+        phone.EditTitle("Song", "Phone's Title");
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        tablet.EditTitle("Song", "Tablet's Title");
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        phone.Edit(phone.Single("Phone's Title"), TrackTagFields.Genre, "Phone's Genre");
+        await phone.SyncAsync(server);
+        await tablet.SyncAsync(server);
+        await phone.SyncAsync(server);
+
+        foreach (var library in new[] { server.Library, tablet.Library, phone.Library })
+        {
+            Assert.Equal("Tablet's Title", Assert.Single(library.Tracks).Title);
+            Assert.Equal("Phone's Genre", Assert.Single(library.Tracks).Genre);
+        }
+    }
+
+    // UF-30: the desktop replaces a song's file while the phone has edits of it
+    // that have not gone up.
+    [Fact]
+    public async Task A_new_version_of_a_file_takes_on_the_edits_not_yet_sent()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+
+        phone.EditTitle("Song", "Phone's Title");
+        phone.SetArt("Phone's Title", Picture(1));
+        desktop.AddFile("song.wav", "Song", seed: 2);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        await phone.SyncAsync(server);
+        await desktop.SyncAsync(server);
+
+        var copy = phone.Library.Tracks.Single().Path!;
+        Assert.Equal("Phone's Title", TitleIn(copy));
+        Assert.Equal(Picture(1), LocalAlbumArtReader.EmbeddedIn(copy)?.Bytes);
+        Assert.Equal(AudioOf(desktop.PathOf("song.wav")), AudioOf(copy));
+        Assert.Equal("Phone's Title", TitleIn(ServerPath(server, "song.wav")));
+        Assert.Equal("Phone's Title", desktop.TitleInFile("song.wav"));
+        Assert.Equal(Picture(1), desktop.ArtIn("song.wav"));
+        Assert.Equal(AudioOf(copy), AudioOf(ServerPath(server, "song.wav")));
+        Assert.Equal(0, (await phone.SyncAsync(server)).Uploaded);
+    }
+
+    private static string? TitleIn(string path)
+    {
+        using var file = TagLib.File.Create(path);
+        return file.Tag.Title;
+    }
+
+    // UF-31: edited while streamed, then downloaded before the edit had gone up.
+    [Fact]
+    public async Task A_streamed_song_edited_and_then_downloaded_keeps_the_edit()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+
+        phone.EditTitle("Song", "Edited");
+        await phone.DownloadAsync(server, "Edited");
+        await phone.SyncAsync(server);
+        phone.Scan();
+
+        Assert.Equal("Edited", TitleIn(Assert.Single(phone.Library.Tracks).Path!));
+        Assert.Equal("Edited", phone.Library.Tracks.Single().Title);
+        Assert.Equal("Edited", server.Library.Tracks.Single().Title);
+        Assert.Equal(0, UploadsBegun(server));
+    }
+
+    // The same with the edit reaching the server while the file was on its way.
+    [Fact]
+    public async Task An_edit_sent_while_the_song_was_downloading_is_in_the_download()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        var stale = File.ReadAllBytes(ServerPath(server, "song.wav"));
+
+        phone.EditTitle("Song", "Edited");
+        await phone.SyncAsync(server);
+        server.BeforeNextDownload = () => File.WriteAllBytes(ServerPath(server, "song.wav"), stale);
+        await phone.DownloadAsync(server, "Edited");
+
+        Assert.Equal("Edited", TitleIn(phone.Single("Edited").Path!));
+    }
+
+    // UF-33: the server's folder is missing for one scan, and the device edits
+    // the song meanwhile. Back again, it is the same song, and the edit goes.
+    [Fact]
+    public async Task A_song_the_server_lost_and_found_is_the_same_song_with_its_edits()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var id = server.Library.Tracks.Single().Id;
+
+        server.Library.UpdateTracks([]);
+        desktop.EditTitle("Song", "Edited");
+        await desktop.SyncAsync(server);
+        Assert.Null(desktop.Single("Edited").OriginTrackId);
+
+        server.Library.UpdateTracks(ScanOf(server));
+        await desktop.SyncAsync(server);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+
+        Assert.Equal(id, Assert.Single(server.Library.Tracks).Id);
+        Assert.Equal("Edited", server.Library.Tracks.Single().Title);
+        Assert.Equal(id.ToKey(), Assert.Single(desktop.Library.Tracks).OriginTrackId);
+        Assert.Equal(1, UploadsBegun(server));
+    }
+
+    // What was edited before the folder went is still an edit after, for the
+    // devices that had not heard.
+    [Fact]
+    public async Task A_server_that_lost_its_folder_for_a_scan_still_says_what_was_edited()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+
+        phone.EditTitle("Song", "Edited");
+        await phone.SyncAsync(server);
+        server.Library.UpdateTracks([]);
+        server.Library.UpdateTracks(ScanOf(server));
+        await desktop.SyncAsync(server);
+
+        Assert.Equal("Edited", desktop.TitleInFile("song.wav"));
+    }
+
+    // UF-34: what a paired computer holds is downloads, dropped songs included.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_song_in_Flowers_folder_retagged_in_another_program_reaches_the_server(bool dropped)
+    {
+        var server = NewServer();
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        if (dropped)
+        {
+            await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+            await mac.SyncAsync(server);
+        }
+        else
+        {
+            ServerFile(server, "new.wav", "New");
+            await mac.SyncAsync(server);
+            await mac.DownloadAsync(server, "New");
+            await mac.SyncAsync(server);
+        }
+        Assert.True(mac.Single("New").IsLocallyDownloaded);
+        var begun = UploadsBegun(server);
+
+        using (var file = TagLib.File.Create(mac.Single("New").Path!))
+        {
+            file.Tag.Title = "Retagged";
+            file.Save();
+        }
+        mac.Scan();
+        await mac.SyncAsync(server);
+
+        Assert.Equal("Retagged", Assert.Single(server.Library.Tracks).Title);
+        Assert.Equal(begun + 1, UploadsBegun(server));
+        Assert.True(Assert.Single(mac.Library.Tracks).IsLocallyDownloaded);
+        Assert.Equal(0, (await mac.SyncAsync(server)).Uploaded);
+    }
+
+    // And what Flower itself does to a download is not that.
+    [Fact]
+    public async Task A_download_edited_in_Flower_or_taking_anothers_edit_is_not_sent()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+        await phone.SyncAsync(server);
+        var tablet = NewDevice();
+        await tablet.SyncAsync(server);
+
+        phone.EditTitle("Song", "Phone's Title");
+        phone.SetArt("Phone's Title", Picture(1));
+        await phone.SyncAsync(server);
+        tablet.Edit(tablet.Single("Song"), TrackTagFields.Genre, "Tablet's Genre");
+        await tablet.SyncAsync(server);
+        await phone.SyncAsync(server);
+        phone.Scan();
+        await phone.SyncAsync(server);
+
+        Assert.Equal("Tablet's Genre", phone.Single("Phone's Title").Genre);
+        Assert.Equal(0, UploadsBegun(server));
+    }
+
+    // A listener's download is never sent, whatever has been done to it.
+    [Fact]
+    public async Task A_listeners_retagged_download_stays_where_it_is()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        server.CallerIsAdmin = false;
+        var guest = NewDevice(pairedSources: true);
+        guest.PairWith(server);
+        await guest.SyncAsync(server);
+        await guest.DownloadAsync(server, "Song");
+
+        using (var file = TagLib.File.Create(guest.Single("Song").Path!))
+        {
+            file.Tag.Title = "Mine";
+            file.Save();
+        }
+        guest.Scan();
+        await guest.SyncAsync(server);
+
+        Assert.Equal("Song", server.Library.Tracks.Single().Title);
+        Assert.Equal(0, UploadsBegun(server));
+    }
+
+    // A copy into Flower's folder that stalled for long enough to be sent as it
+    // stood, and then carried on.
+    [Fact]
+    public async Task A_copy_that_stalled_and_then_finished_is_sent_whole_in_the_end()
+    {
+        var server = NewServer();
+        var mac = NewDeviceThatWaits(pairedSources: true);
+        mac.PairWith(server);
+        await mac.DropAsync();
+        var whole = File.ReadAllBytes(TaggedAudioFile.Create(DataDirectory, "Slow drive/song.wav", "Song", duration: Length));
+        var arriving = mac.FlowerPathOf("Artist/song.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(arriving)!);
+        File.WriteAllBytes(arriving, whole[..(whole.Length / 2)]);
+        mac.Scan();
+        await mac.SyncAndWaitAsync(server);
+        Assert.Single(server.Library.Tracks);
+
+        File.WriteAllBytes(arriving, whole);
+        mac.Scan();
+        await mac.SyncAndWaitAsync(server);
+
+        Assert.Equal(whole, File.ReadAllBytes(Assert.Single(server.Library.Tracks).Path!));
+    }
+
+    // UF-35: on the server's own disk, by whatever program, and found by its scan.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_song_retagged_on_the_servers_disk_reaches_a_downloaded_copy(bool editedInFlowerBefore)
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+        if (editedInFlowerBefore)
+        {
+            phone.EditTitle("Song", "Edited");
+            await phone.SyncAsync(server);
+        }
+        var audio = AudioOf(phone.Library.Tracks.Single().Path!);
+
+        using (var file = TagLib.File.Create(ServerPath(server, "song.wav")))
+        {
+            file.Tag.Title = "Retagged";
+            file.Tag.Pictures = [new TagLib.Picture(new TagLib.ByteVector(Picture(1))) { Type = TagLib.PictureType.FrontCover, MimeType = "image/png" }];
+            file.Save();
+        }
+        server.Library.UpdateTracks(ScanOf(server));
+        lock (server.Requests)
+            server.Requests.Clear();
+        await phone.SyncAsync(server);
+
+        var copy = Assert.Single(phone.Library.Tracks);
+        Assert.Equal("Retagged", copy.Title);
+        Assert.Equal("Retagged", TitleIn(copy.Path!));
+        Assert.Equal(Picture(1), LocalAlbumArtReader.EmbeddedIn(copy.Path!)?.Bytes);
+        Assert.Equal(audio, AudioOf(copy.Path!));
+        // The tags and the picture, not the song again.
+        lock (server.Requests)
+            Assert.DoesNotContain(server.Requests, r => r.Contains(SimulatedFlowerServer.DownloadPath));
+    }
+
+    [Fact]
+    public async Task A_song_replaced_under_its_name_on_the_servers_disk_reaches_a_downloaded_copy()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+
+        TaggedAudioFile.Create(server.MusicFolder!, "song.wav", "Song", seed: 7, duration: TimeSpan.FromSeconds(1));
+        server.Library.UpdateTracks(ScanOf(server));
+        await phone.SyncAsync(server);
+
+        Assert.Equal(File.ReadAllBytes(ServerPath(server, "song.wav")), File.ReadAllBytes(phone.Library.Tracks.Single().Path!));
+    }
+
+    // A file restored from a backup, say: another date, and nothing else.
+    [Fact]
+    public async Task A_file_merely_touched_on_the_servers_disk_is_news_to_nobody()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+
+        File.SetLastWriteTimeUtc(ServerPath(server, "song.wav"), DateTime.UtcNow.AddDays(-3));
+        server.Library.UpdateTracks(ScanOf(server));
+
+        var song = server.Library.Tracks.Single();
+        Assert.Null(song.TagsEditedAt);
+        Assert.Null(song.ArtEditedAt);
+        Assert.Null(song.FileReplacedAt);
+
+        // Nor is an edit the server wrote itself.
+        TrackTags.ApplyEdits(server.Library,
+            [new TrackTagEditDto(song.Id.ToKey(), DateTimeOffset.UtcNow, new TrackTagsDto(Title: "Edited"), TrackTagFieldSet.Title)], NullLogger.Instance);
+        var edited = server.Library.Tracks.Single().TagEdits;
+        server.Library.UpdateTracks(ScanOf(server));
+        Assert.Equal(edited, server.Library.Tracks.Single().TagEdits);
+        Assert.Null(server.Library.Tracks.Single().FileReplacedAt);
+    }
+
+    // UF-36: a 404 for a cover the catalog says is there.
+    [Fact]
+    public async Task A_server_that_cannot_read_its_covers_costs_no_device_its_own()
+    {
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song");
+        desktop.Scan();
+        desktop.SetArt("Song", Picture(1));
+        await desktop.SyncAsync(server);
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+        var copy = phone.Single("Song").Path!;
+
+        desktop.SetArt("Song", Picture(2));
+        await desktop.SyncAsync(server);
+        server.CannotReadCovers = true;
+        await phone.SyncAsync(server);
+        Assert.Equal(Picture(1), LocalAlbumArtReader.EmbeddedIn(copy)?.Bytes);
+
+        // Asked again, though the catalog has not changed since.
+        server.CannotReadCovers = false;
+        await phone.SyncAsync(server);
+        Assert.Equal(Picture(2), LocalAlbumArtReader.EmbeddedIn(copy)?.Bytes);
+    }
+
+    // UF-38: a folder the server already has as a file.
+    [Fact]
+    public async Task A_file_the_server_cannot_place_does_not_hold_up_the_rest()
+    {
+        var server = NewServer();
+        File.WriteAllText(ServerPath(server, "Artist"), "not a folder");
+        var desktop = NewDevice();
+        desktop.AddFile("Artist/first.wav", "First", seed: 1);
+        desktop.AddFile("Other/second.wav", "Second", seed: 2);
+        desktop.Scan();
+
+        var summary = await desktop.SyncAsync(server);
+
+        Assert.Equal(1, summary.Uploaded);
+        Assert.Null(summary.StoppedBecause);
+        Assert.Null(desktop.Unwritten);
+        Assert.Equal(["Second"], server.Library.Tracks.Select(t => t.Title));
+
+        // And goes once it can.
+        File.Delete(ServerPath(server, "Artist"));
+        Assert.Equal(1, (await desktop.SyncAsync(server)).Uploaded);
     }
 }

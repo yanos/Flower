@@ -250,9 +250,9 @@ public sealed record LibraryUploadRequestDto(
 // TrackStateReportHeaders gives - so the device does not mistake its own
 // change for news and pull the whole catalog to learn about it.
 //
-// TagsEditedAt is set when the file was a new version of a song and its tags
-// differ from the old one's: the server dates that as an edit, so every other
-// device takes the new tags, and tells the sender the date so that the sender -
+// TagEdits is set when the file was a new version of a song and its tags
+// differ from the old one's: the server dates those as edited, so every other
+// device takes them, and tells the sender the dates so that the sender -
 // whose tags these already are - does not take them back as news.
 public sealed record LibraryUploadStatusDto(
     string? UploadId,
@@ -260,7 +260,7 @@ public sealed record LibraryUploadStatusDto(
     string? TrackId = null,
     System.DateTimeOffset? DateAdded = null,
     string? LibraryToken = null,
-    System.DateTimeOffset? TagsEditedAt = null,
+    TagEdits? TagEdits = null,
     // The same for the picture: set when the new version's artwork differs.
     System.DateTimeOffset? ArtEditedAt = null,
     // And for the file itself, always set for a new version: the date every

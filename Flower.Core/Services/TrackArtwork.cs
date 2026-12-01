@@ -44,7 +44,7 @@ public static class TrackArtwork
 
         library.ApplySyncedArt([.. results
             .Where(r => r.Written)
-            .Select(r => (r.Track, editedAt, (string?)null, ArtworkDimensions.OfFile(r.Track.Path!)))]);
+            .Select(r => (r.Track, editedAt, ArtworkDimensions.OfFile(r.Track.Path!)))]);
         return new LibraryArtEditResponseDto(
             results.Count(r => r.Written),
             [.. named.Where(x => notWritten.Contains(x.Track!)).Select(x => x.Id)],

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -224,6 +225,28 @@ public class LibraryDropTests : IDisposable
 
         Assert.Equal(["one.wav", "two.wav"], result.Files.Select(Path.GetFileName).Order());
         Assert.All(result.Files, f => Assert.StartsWith(Path.Combine(Library, "Artist", "Album"), f));
+    }
+
+    // UF-25: a scan landing in the middle of a copy must not find half a song,
+    // nor one that never finished.
+    [Fact]
+    public async Task Half_a_song_is_never_in_the_library()
+    {
+        var source = Song(Elsewhere, "song.wav", "Album", "Artist");
+        var found = new List<string>();
+
+        var result = await new LibraryDrop([Library], NullLogger.Instance, copyFile: (from, to) =>
+        {
+            var whole = File.ReadAllBytes(from);
+            File.WriteAllBytes(to, whole[..(whole.Length / 2)]);
+            found.AddRange(Flower.Importer.Importer.ScannableFiles(Library, Library, NullLogger.Instance));
+            throw new IOException("There is not enough space on the disk.");
+        }).PrepareAsync([source]);
+
+        Assert.Empty(found);
+        Assert.Equal(1, result.Failed);
+        Assert.Empty(result.Files);
+        Assert.Empty(Directory.EnumerateFiles(Library, "*", SearchOption.AllDirectories));
     }
 
     [Fact]

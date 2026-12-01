@@ -68,6 +68,32 @@ public class LibraryFolderWatcherTests : IDisposable
         return path;
     }
 
+    // On a server a song's changed file is what every device with a copy
+    // fetches, so half of one is not read.
+    [Fact]
+    public async Task A_servers_changed_file_is_read_once_it_has_stopped_changing()
+    {
+        _library.DatesChangedFiles = true;
+        using var watcher = NewWatcher();
+        var path = Song("Artist/Album", "one.wav", "One");
+        watcher.Note(path);
+        await watcher.FlushAsync();
+        Assert.Null(Assert.Single(_library.Tracks).FileReplacedAt);
+
+        SyntheticWav.CreateFile(Path.GetDirectoryName(path)!, "one.wav", TimeSpan.FromSeconds(2), SyntheticWav.Marker(2));
+        watcher.Note(path);
+        await watcher.FlushAsync();
+        Assert.Equal("One", Assert.Single(_library.Tracks).Title);
+
+        Song("Artist/Album", "one.wav", "Longer");
+        await watcher.FlushAsync();
+        Assert.Equal("One", Assert.Single(_library.Tracks).Title);
+
+        await watcher.FlushAsync();
+        Assert.Equal("Longer", Assert.Single(_library.Tracks).Title);
+        Assert.Equal(TrackTagFieldSet.Title, _library.Tracks.Single().TagFieldsEdited);
+    }
+
     [Fact]
     public async Task A_song_copied_into_a_library_folder_is_added_without_a_rescan()
     {

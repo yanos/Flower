@@ -279,6 +279,9 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             // merge is not mistaken for a local change.
             if (summary.Uploaded > 0)
                 RunTrackedSync(() => _librarySyncService?.SyncWithAsync(device) ?? Task.CompletedTask);
+
+            if (summary.TryAgainIn is { } wait)
+                UploadAgainAsync(device, wait).Forget(_logger, "Uploading again");
         }
         catch (Exception ex)
         {
@@ -289,6 +292,34 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             if (Interlocked.Decrement(ref _uploadsInFlight) == 0)
                 Dispatcher.UIThread.Post(NotifyIsSyncingChanged);
         }
+    }
+
+    private readonly CancellationTokenSource _disposed = new();
+    private int _uploadAgainPending;
+
+    // The round that sends files the last one left out for still arriving. One
+    // at a time, however many rounds ask for it: it asks again itself if they
+    // are not ready.
+    private async Task UploadAgainAsync(DiscoveredDevice device, TimeSpan wait)
+    {
+        if (Interlocked.CompareExchange(ref _uploadAgainPending, 1, 0) != 0)
+            return;
+
+        try
+        {
+            await Task.Delay(wait, _disposed.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _uploadAgainPending, 0);
+        }
+
+        // The server may have a new address since.
+        await UploadPendingAsync(_reachability?.PairedServerDevice is { } now && now.Fingerprint == device.Fingerprint ? now : device);
     }
 
     private void RunTrackedSync(Func<Task> syncCall)
@@ -1482,6 +1513,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
     {
         _logPushTimer.Stop();
         _subscriptions.Dispose();
+        _disposed.Cancel();
     }
 }
 

@@ -55,7 +55,8 @@ public static class TagFileSave
     // result over the song. edit returns false when there turned out to be
     // nothing to change, and the song is left as it was. Throws whatever the
     // copy, TagLib or the rename throws; the song is untouched when it does.
-    public static T Edit<T>(string path, Func<TagLib.File, (bool Changed, T Result)> edit)
+    // namedAs is the song's name, for a file that is not yet under it.
+    public static T Edit<T>(string path, Func<TagLib.File, (bool Changed, T Result)> edit, string? namedAs = null)
     {
         // The file a link points at is the one to change; replacing the link
         // itself would turn it into a copy.
@@ -77,7 +78,7 @@ public static class TagFileSave
                 // The type comes from the song's name, not the copy's, which
                 // is the point of the copy's name.
                 using (var tagFile = TagLib.File.Create(
-                           new TagLib.File.LocalFileAbstraction(copy), MimeTypeOf(target), TagLib.ReadStyle.Average))
+                           new TagLib.File.LocalFileAbstraction(copy), MimeTypeOf(namedAs ?? target), TagLib.ReadStyle.Average))
                 {
                     outcome = edit(tagFile);
                     if (outcome.Changed)
@@ -96,12 +97,12 @@ public static class TagFileSave
         }
     }
 
-    public static void Edit(string path, Action<TagLib.File> edit) =>
+    public static void Edit(string path, Action<TagLib.File> edit, string? namedAs = null) =>
         Edit(path, file =>
         {
             edit(file);
             return (true, 0);
-        });
+        }, namedAs);
 
     // Whether TagLib takes the song for corrupt and so refuses every save of
     // it ("File not writeable", whatever its permissions): stray bytes after
@@ -128,6 +129,25 @@ public static class TagFileSave
     // clears up if a crash leaves it behind.
     public static string TemporaryPathBeside(string path) =>
         Path.Combine(Path.GetDirectoryName(path) ?? ".", LeftoverPrefix + Guid.NewGuid().ToString("N") + LeftoverExtension);
+
+    // Copies a song in under such a name and renames it once all of it is
+    // there, so nothing ever finds half of it under its own. Throws when
+    // target exists, like the plain copy it stands in for.
+    public static void CopyWhole(string source, string target, Action<string, string>? copyFile = null)
+    {
+        var arriving = TemporaryPathBeside(target);
+        InProgress[arriving] = 0;
+        try
+        {
+            (copyFile ?? File.Copy)(source, arriving);
+            File.Move(arriving, target);
+        }
+        finally
+        {
+            TryDelete(arriving);
+            InProgress.TryRemove(arriving, out _);
+        }
+    }
 
     // Whether this is the copy of a save, by its name.
     public static bool IsLeftover(string path)

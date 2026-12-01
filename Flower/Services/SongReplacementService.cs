@@ -158,6 +158,7 @@ public class SongReplacementService(
             return "That file couldn't be read.";
         }
 
+        mirror.NoteWhole(target);
         library.RestoreExcludedPaths([target]);
         var added = library.AddScannedTrack(track);
         AlbumArtLoader.Invalidate(added);
@@ -202,6 +203,7 @@ public class SongReplacementService(
             if (!result.Succeeded)
                 return result.Error;
 
+            mirror.NoteWhole(result.Track!.Path!);
             AlbumArtLoader.Invalidate(result.Track!);
             return null;
         }
@@ -240,7 +242,10 @@ public class SongReplacementService(
 
             restored++;
             if (result.Track is { } track)
+            {
+                mirror.NoteWhole(track.Path!);
                 AlbumArtLoader.Invalidate(track);
+            }
         }
 
         return (restored, error);

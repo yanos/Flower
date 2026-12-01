@@ -58,7 +58,29 @@ public class RescanCarryForwardGuardTests
         nameof(Track.EncoderProfile),
         // Measured off the file's picture, or the cover file beside it.
         nameof(Track.ArtWidth), nameof(Track.ArtHeight), nameof(Track.ArtHash),
+        // Taken as the file was read.
+        nameof(Track.FileStamp),
     };
+
+    public static IEnumerable<object[]> ScannedProperties() =>
+        Rescannable.Where(name => name != nameof(Track.Path)).Select(name => new object[] { name });
+
+    // A scan that read a file before it was edited takes what it read from the
+    // song as it is now instead - all of it.
+    [Theory]
+    [MemberData(nameof(ScannedProperties))]
+    public void A_reading_older_than_an_edit_gives_way_to_what_the_library_has(string propertyName)
+    {
+        var property = typeof(Track).GetProperty(propertyName)!;
+        var previous = new Track { Path = "/music/song.mp3", Title = "Song", KnownAt = 2 };
+        var distinctive = Distinctive(property.PropertyType);
+        property.SetValue(previous, distinctive);
+        var library = new Library(new List<Track> { previous }, NullLogger<Library>.Instance);
+
+        library.UpdateTracks([new() { Path = "/music/song.mp3", Title = "Song", KnownAt = 1 }]);
+
+        Assert.Equal(distinctive, property.GetValue(Assert.Single(library.Tracks)));
+    }
 
     public static IEnumerable<object[]> PersistedProperties() =>
         typeof(Track)
@@ -120,6 +142,8 @@ public class RescanCarryForwardGuardTests
         if (underlying == typeof(uint))              return 4711u;
         if (underlying == typeof(bool))              return true;
         if (underlying == typeof(Flower.Services.TrackTagFieldSet)) return Flower.Services.TrackTagFieldSet.Lyrics;
+        if (underlying == typeof(Flower.Services.TagEdits))
+            return Flower.Services.TagEdits.Of(Flower.Services.TrackTagFieldSet.Lyrics, DateTimeOffset.UnixEpoch);
         if (underlying == typeof(TimeSpan))          return TimeSpan.FromSeconds(4711);
         if (underlying == typeof(DateTimeOffset))    return new DateTimeOffset(1999, 9, 9, 9, 9, 9, TimeSpan.Zero);
         if (underlying == typeof(Dictionary<string, int>)) return new Dictionary<string, int> { ["peer"] = 7 };

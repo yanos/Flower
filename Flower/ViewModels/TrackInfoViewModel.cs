@@ -458,7 +458,8 @@ public sealed class TrackInfoViewModel : ViewModelBase
                 if (compilation is { } isCompilation)
                     track.IsCompilation = isCompilation;
             },
-            failed: failed);
+            failed: failed,
+            library: _library);
 
         // NotifyTracksChanged, not UpdateTracks(Library.Tracks) - see
         // MainViewModel.SyncITunesPlayCountAsync on why passing Tracks back in

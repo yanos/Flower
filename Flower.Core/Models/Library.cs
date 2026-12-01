@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -112,7 +113,7 @@ namespace Flower.Models
     // something about its own copy that this copy should follow.
     public sealed class SyncedFileWork
     {
-        // The source has a newer tag edit (Track.TagsEditedAt).
+        // The source has newer tag edits (Track.TagEdits).
         public List<(Track Local, Track Remote)> NewerTags { get; } = [];
 
         // The source has newer artwork (Track.ArtEditedAt).
@@ -456,6 +457,11 @@ namespace Flower.Models
         // rather than being fixed when the library is built.
         public Func<string, bool>? IsOriginPaired { get; set; }
 
+        // True on a server: a file that changed on its disk is dated as an edit
+        // or a new version, which is how devices with copies of it hear. A
+        // device's own changed file is sent instead (Track.OriginFileStamp).
+        public bool DatesChangedFiles { get; set; }
+
         public Library(
             List<Track> tracks,
             ILogger<Library> logger,
@@ -609,13 +615,20 @@ namespace Flower.Models
                 foreach (var track in tracks)
                 {
                     if (track.Path != null && previousByPath.TryGetValue(track.Path, out var previous))
+                    {
                         CarryForwardMutableState(previous, track);
+                        DateChangedFile(previous, track);
+                    }
                     else if (previousMissingByKey.Remove(track.SyncKey, out var previousMoved))
                     {
-                        CarryForwardMutableState(previousMoved, track);
+                        if (previousMoved.Path == null)
+                            BecomeFileOf(previousMoved, track);
+                        else
+                            CarryForwardMutableState(previousMoved, track);
                         accountedFor.Add(previousMoved.Id);
                         if (TryMarkAsNewVersion(previousMoved, track))
                             continue;
+                        DateChangedFile(previousMoved, track);
 
                         // A file of this device's own, found somewhere new,
                         // that a paired server holds a copy of: the server is
@@ -633,7 +646,7 @@ namespace Flower.Models
 
                 // A file nothing resident accounts for may still be one this
                 // library has had before - see RemovedTracks.
-                var revived = ReviveRemoved(unrecognized, tracks);
+                var revived = ReviveRemoved(unrecognized, tracks, dateChanges: true);
 
                 // For everything the scan is responsible for, the scan's result
                 // IS the library: a track it did not produce is a track that is
@@ -717,6 +730,7 @@ namespace Flower.Models
                 {
                     track.Path = null;
                     track.IsLocallyDownloaded = false;
+                    track.OriginFileStamp = null;
                 }
                 deletedDownloadCount = deletedDownloads.Count;
 
@@ -832,10 +846,11 @@ namespace Flower.Models
                     CarryForwardMutableState(previous, track);
                     accountedFor.Add(previous.Id);
                     unrecognized.Remove(track);
-                    if (!TryMarkAsNewVersion(previous, track)
-                        && previous is { IsLocallyDownloaded: false, OriginTrackId.Length: > 0 })
+                    if (!TryMarkAsNewVersion(previous, track))
                     {
-                        track.MovedFromPath ??= previous.Path;
+                        DateChangedFile(previous, track);
+                        if (previous is { IsLocallyDownloaded: false, OriginTrackId.Length: > 0 })
+                            track.MovedFromPath ??= previous.Path;
                     }
 
                     _logger.LogInformation("{Old} was replaced by {New}; the song is the same",
@@ -861,12 +876,44 @@ namespace Flower.Models
 
             track.IsLocallyDownloaded = false;
             track.MovedFromPath = null;
-            if (track.OriginTrackId is { Length: > 0 })
+            if (track.OriginTrackId is { Length: > 0 } || track.WithdrawnByOrigin)
                 track.OriginFileStamp = ReplacedFileStamp;
             else
                 track.FileReplacedAt = DateTimeOffset.UtcNow;
             return true;
         }
+
+        // A server's own file, changed on its disk since it was last read: new
+        // audio is a new version, and new tags or a new picture are an edit of
+        // those, made now (DatesChangedFiles). Only a file that was really
+        // written to: an importer that reads a tag differently is not news.
+        //
+        // Whether the audio is new is told from its properties, which no tag
+        // edit moves. One with the very same properties is taken for a new
+        // version only when nothing else explains the file's new length.
+        private void DateChangedFile(Track previous, Track track)
+        {
+            if (!DatesChangedFiles || previous.FileStamp is not { } was || track.FileStamp is not { } now || was == now)
+                return;
+
+            var at = DateTimeOffset.UtcNow;
+            var fields = TrackTags.Differences(TrackTags.Of(previous), TrackTags.Of(track));
+            var newArt = previous.ArtHash != track.ArtHash;
+            var newAudio = (previous.Duration, previous.Bitrate, previous.SampleRate, previous.Channels, previous.BitsPerSample, previous.Codec)
+                           != (track.Duration, track.Bitrate, track.SampleRate, track.Channels, track.BitsPerSample, track.Codec);
+
+            if (fields != TrackTagFieldSet.None)
+                track.TagEdits = track.TagEdits.With(fields, After(at, track.TagEdits.Only(fields).Latest));
+            if (newArt)
+                track.ArtEditedAt = After(at, track.ArtEditedAt);
+            if (newAudio || fields == TrackTagFieldSet.None && !newArt && !FileStamp.SameLength(was, now))
+                track.FileReplacedAt = After(at, track.FileReplacedAt);
+        }
+
+        // When something done now is dated: later than what it replaces, even
+        // if that was dated by a clock that is ahead.
+        private static DateTimeOffset After(DateTimeOffset now, DateTimeOffset? replaced) =>
+            replaced is { } then && then >= now ? then.AddTicks(1) : now;
 
         // Track.OriginFileStamp of a file that has never been sent as it is:
         // no real file looks like this.
@@ -1209,7 +1256,7 @@ namespace Flower.Models
                 // went missing and returned is still the copy the server
                 // withdrew. See Track.WithdrawnByOrigin.
                 if (!owedToOrigin)
-                    copy.WithdrawnByOrigin = false;
+                    copy.WithdrawnTrackId = null;
 
                 var removed = new RemovedTrack(copy, now,
                     owedToOrigin && track is { OriginTrackId.Length: > 0, OriginDeviceFingerprint.Length: > 0 },
@@ -1251,8 +1298,10 @@ namespace Flower.Models
         // Restores whichever of these files the library has had before, and
         // returns the ids of the records used up. alsoPresent is everything
         // else about to be in the library, so an id is never handed out twice.
+        // dateChanges is for files a scan found (DateChangedFile): one that was
+        // uploaded is the sender's, which must not hear of it as news.
         // Callers hold _lock.
-        private List<Guid> ReviveRemoved(IReadOnlyList<Track> tracks, IEnumerable<Track> alsoPresent)
+        private List<Guid> ReviveRemoved(IReadOnlyList<Track> tracks, IEnumerable<Track> alsoPresent, bool dateChanges)
         {
             var revived = new List<Guid>();
             if (tracks.Count == 0 || _removed.Count == 0)
@@ -1270,6 +1319,8 @@ namespace Flower.Models
                     continue;
 
                 RestoreRemovedState(removed.Track, track, taken);
+                if (dateChanges)
+                    DateChangedFile(removed.Track, track);
                 revived.Add(removed.Track.Id);
             }
 
@@ -1347,7 +1398,11 @@ namespace Flower.Models
             track.ResumePosition           = was.ResumePosition;
             track.IgnoreWhenShuffling      = was.IgnoreWhenShuffling;
             track.VolumeAdjustment         = was.VolumeAdjustment;
-            track.WithdrawnByOrigin        = was.WithdrawnByOrigin;
+            track.WithdrawnTrackId         = was.WithdrawnTrackId;
+            track.TagEdits                 = was.TagEdits;
+            track.TagFieldsToSend          = was.TagFieldsToSend;
+            track.ArtEditedAt              = was.ArtEditedAt;
+            track.FileReplacedAt           = was.FileReplacedAt;
             track.SkipCount                = was.SkipCount;
             track.ImportedSkipCount        = was.ImportedSkipCount;
             MergeRemotePlayCounts(track, was.RemotePlayCounts);
@@ -1426,10 +1481,9 @@ namespace Flower.Models
         // older of that and whatever this library already knew wins - see
         // ApplyReportedOwnerState on why Date Added only moves backwards.
         //
-        // tagsEditedAt is for a file whose tags are known to have been edited
-        // on the way here - a new version of a song, sent because its device's
-        // copy changed. It is stamped after the carry-forward, which would
-        // otherwise put the old date back.
+        // tagEdits is for a file whose tags are known to have been edited on
+        // the way here - a new version of a song, sent because its device's
+        // copy changed. An edit of this device's own that is newer stays owed.
         //
         // fileReplacedAt and fileStamp are for the same thing seen from either
         // end: a new version of a song's file, put where the old one was. The
@@ -1440,9 +1494,8 @@ namespace Flower.Models
         // replacing is the song whose file this is, for a replacement of
         // another format, whose path says nothing of it.
         public Track AddScannedTrack(
-            Track track, DateTimeOffset? knownSince = null, DateTimeOffset? tagsEditedAt = null, DateTimeOffset? artEditedAt = null,
-            DateTimeOffset? fileReplacedAt = null, string? fileStamp = null,
-            TrackTagFieldSet editedTagFields = TrackTagFieldSet.None, Track? replacing = null)
+            Track track, DateTimeOffset? knownSince = null, TagEdits? tagEdits = null, DateTimeOffset? artEditedAt = null,
+            DateTimeOffset? fileReplacedAt = null, string? fileStamp = null, Track? replacing = null)
         {
             lock (_lock)
             {
@@ -1453,24 +1506,31 @@ namespace Flower.Models
                         : Tracks.FirstOrDefault(t => PathRules.Equals(t.Path, track.Path));
 
                 List<Guid> revived = [];
-                if (replaced != null)
+                if (replaced == null && track.Path != null && PlaceholderLike(track) is { } placeholder)
+                {
+                    replaced = placeholder;
+                    BecomeFileOf(placeholder, track);
+                }
+                else if (replaced != null)
+                {
                     CarryForwardMutableState(replaced, track);
+                    if (fileReplacedAt == null)
+                        DateChangedFile(replaced, track);
+                }
                 else
-                    revived = ReviveRemoved([track], []);
+                {
+                    revived = ReviveRemoved([track], [], dateChanges: false);
+                }
 
                 if (knownSince is { } since && since < track.DateAdded)
                     track.DateAdded = since;
-                if (tagsEditedAt is { } edited)
-                {
-                    track.TagsEditedAt = edited;
-                    track.TagFieldsEdited |= editedTagFields;
-                    track.TagFieldsToSend = TrackTagFieldSet.None;
-                }
+                if (tagEdits != null)
+                    TakeDates(track, tagEdits);
                 if (artEditedAt is { } repainted)
                     track.ArtEditedAt = repainted;
                 if (fileReplacedAt is { } replacedAt)
                     track.FileReplacedAt = replacedAt;
-                if (fileStamp != null && track.OriginFileStamp != null)
+                if (fileStamp != null)
                     track.OriginFileStamp = fileStamp;
 
                 var next = new List<Track>(Tracks.Count + 1);
@@ -1497,6 +1557,14 @@ namespace Flower.Models
             return track;
         }
 
+        // A server's dates for tags that are already here as it has them. An
+        // edit of this device's own that is older is settled by that.
+        private static void TakeDates(Track track, TagEdits theirs)
+        {
+            track.TagFieldsToSend &= track.TagEdits.NewerThan(theirs);
+            track.TagEdits = track.TagEdits.Newest(theirs);
+        }
+
         // The paired server now holds this device's file, under this id - what
         // an upload leaves behind (see LibraryMirrorService). The same stamps
         // MergeSyncedTracks puts on a local file the server also has, set here
@@ -1511,7 +1579,7 @@ namespace Flower.Models
         // which changes where the file is and nothing about it.
         public Track RecordOrigin(
             Track track, string originFingerprint, string originTrackId, string? originRelativePath,
-            DateTimeOffset? originDateAdded, string? fileStamp = null, DateTimeOffset? tagsEditedAt = null,
+            DateTimeOffset? originDateAdded, string? fileStamp = null, TagEdits? tagEdits = null,
             DateTimeOffset? artEditedAt = null, DateTimeOffset? fileReplacedAt = null)
         {
             Track current;
@@ -1524,18 +1592,15 @@ namespace Flower.Models
                 current.OriginFileExtension = current.Path is { } path
                     ? System.IO.Path.GetExtension(path).TrimStart('.').ToLowerInvariant()
                     : current.OriginFileExtension;
-                current.WithdrawnByOrigin = false;
+                current.WithdrawnTrackId = null;
                 current.MovedFromPath = null;
                 if (fileStamp != null)
                     current.OriginFileStamp = fileStamp;
                 // What the server now dates this song's tags, when sending the
                 // file is what changed them there: this device's are the same
                 // tags, and are not older.
-                if (tagsEditedAt != null)
-                {
-                    current.TagsEditedAt = tagsEditedAt;
-                    current.TagFieldsToSend = TrackTagFieldSet.None;
-                }
+                if (tagEdits != null)
+                    TakeDates(current, tagEdits);
                 if (artEditedAt != null)
                     current.ArtEditedAt = artEditedAt;
                 if (fileReplacedAt != null)
@@ -1684,7 +1749,10 @@ namespace Flower.Models
                     // "That server had this and dropped it" is a statement
                     // about a pairing that is ending. The next server has not
                     // been asked yet.
-                    track.WithdrawnByOrigin = false;
+                    // Nor is how its file compares with that server's copy.
+                    if (track.WithdrawnByOrigin)
+                        ClearOrigin(track);
+                    track.WithdrawnTrackId = null;
 
                     if (track.OriginDeviceFingerprint != originFingerprint)
                     {
@@ -1805,7 +1873,7 @@ namespace Flower.Models
         // Source tag) is one edit rather than two identical ones that are
         // easy to update only half of. LibraryTests pins that a rescan
         // preserves all of it.
-        private static void CarryForwardMutableState(Track previous, Track track)
+        private void CarryForwardMutableState(Track previous, Track track)
         {
             // First, and separately worth calling out: Id is this track's
             // identity everywhere else in the app (playlist membership, the
@@ -1828,11 +1896,10 @@ namespace Flower.Models
             // deleting this file reversible" for the mobile download UI, and that
             // stays true of a downloaded file the scan happens to see.
             track.IsLocallyDownloaded     = previous.IsLocallyDownloaded;
-            track.WithdrawnByOrigin       = previous.WithdrawnByOrigin;
+            track.WithdrawnTrackId        = previous.WithdrawnTrackId;
             track.MovedFromPath           = previous.MovedFromPath;
             track.OriginFileStamp         = previous.OriginFileStamp;
-            track.TagsEditedAt            = previous.TagsEditedAt;
-            track.TagFieldsEdited         = previous.TagFieldsEdited;
+            track.TagEdits                = previous.TagEdits;
             track.TagFieldsToSend         = previous.TagFieldsToSend;
             track.ArtEditedAt             = previous.ArtEditedAt;
             track.FileReplacedAt          = previous.FileReplacedAt;
@@ -1846,6 +1913,52 @@ namespace Flower.Models
             track.ImportedSkipCount        = previous.ImportedSkipCount;
             MergeRemotePlayCounts(track, previous.RemotePlayCounts);
             MergeRemoteSkipCounts(track, previous.RemoteSkipCounts);
+
+            // Edited, or read again, after this reading of the file: what it
+            // read is out of date. See Track.KnownAt.
+            if (track.KnownAt is { } read && previous.KnownAt > read && PathRules.Equals(previous.Path, track.Path))
+                track.TakeScannedFrom(previous);
+        }
+
+        // The streamed song a new file is of, told by its tags as a full scan
+        // tells it. An untitled file's identify nothing. Callers hold _lock.
+        private Track? PlaceholderLike(Track file) =>
+            string.IsNullOrWhiteSpace(file.Title)
+                ? null
+                : Tracks.FirstOrDefault(t => t.Path == null && t.OriginTrackId is { Length: > 0 } && t.SyncKey == file.SyncKey);
+
+        // A file found here of a song that was only streamed. The edits the
+        // song is dated with go into the file, which may predate them: it would
+        // otherwise pass for having them, and its old values go up in place of
+        // an unsent one. Its cover is left for the next pull to settle. Being
+        // the version it is is taken on trust (FileReplacedAt), or that pull
+        // would overwrite a file somebody just put here.
+        private void BecomeFileOf(Track placeholder, Track file)
+        {
+            CarryForwardMutableState(placeholder, file);
+            file.ArtEditedAt = null;
+
+            var tags = TrackTags.Of(placeholder);
+            var fields = TrackTags.Differences(TrackTags.Of(file), tags) & placeholder.TagEdits.Fields;
+            if (fields == TrackTagFieldSet.None)
+                return;
+
+            try
+            {
+                TrackTags.WriteToFile(file.Path!, tags, fields);
+                TrackTags.ApplyTo(file, tags, fields);
+                file.FileStamp = FileStamp.Of(file.Path!);
+                file.KnownAt = Stopwatch.GetTimestamp();
+            }
+            catch (Exception ex)
+            {
+                // TagLib throws more than its own types. An unsent edit still
+                // goes up; the rest is offered again by the next pull.
+                _logger.LogWarning(ex, "Could not write the edited tags into {Path}", LogPath.Short(file.Path!));
+                TrackTags.ApplyTo(file, tags, file.TagFieldsToSend);
+                file.TagEdits = file.TagEdits.Only(file.TagFieldsToSend);
+                file.KnownAt = Stopwatch.GetTimestamp();
+            }
         }
 
         // Applies a peer's known-songs catalog (see LibrarySyncService,
@@ -1932,7 +2045,7 @@ namespace Flower.Models
         //
         // fileWork collects the songs this device has a *file* of whose copy at
         // the source has changed in a way this one should follow: newer tags
-        // (Track.TagsEditedAt), newer artwork (Track.ArtEditedAt), a file that
+        // (Track.TagEdits), newer artwork (Track.ArtEditedAt), a file that
         // moved. They are handed back rather than applied, because applying
         // them means writing, moving or fetching a file, and files are the
         // caller's business (see LibrarySyncService, and ApplySyncedTags for
@@ -1993,7 +2106,7 @@ namespace Flower.Models
                         existing.OriginFileExtension = remote.OriginFileExtension;
                         existing.OriginRelativePath = remote.OriginRelativePath;
                         existing.OriginAlbumArtId = remote.OriginAlbumArtId;
-                        existing.WithdrawnByOrigin = false;
+                        existing.WithdrawnTrackId = null;
                         if (!ownersDevice || remote.DateAdded < existing.DateAdded)
                             existing.DateAdded = remote.DateAdded;
                         // A whole new file settles the other two: it has the
@@ -2062,8 +2175,7 @@ namespace Flower.Models
                     }
                     else
                     {
-                        ClearOrigin(track);
-                        track.WithdrawnByOrigin = true;
+                        Withdraw(track);
                         changed[track] = changed.GetValueOrDefault(track) | TrackChange.Origin;
                     }
                 }
@@ -2199,6 +2311,18 @@ namespace Flower.Models
             return changed.Count;
         }
 
+        // The source stopped listing this device's file. Which song of its it
+        // was is kept, and so is whether the file had changed since it was
+        // sent: the source may only have lost sight of its music folder.
+        private static void Withdraw(Track track)
+        {
+            var (id, stamp, movedFrom) = (track.OriginTrackId, track.OriginFileStamp, track.MovedFromPath);
+            ClearOrigin(track);
+            track.WithdrawnTrackId = id ?? "";
+            track.OriginFileStamp = stamp;
+            track.MovedFromPath = movedFrom;
+        }
+
         private static void ClearOrigin(Track track)
         {
             track.OriginDeviceFingerprint = null;
@@ -2234,19 +2358,25 @@ namespace Flower.Models
         // LibrarySyncMapper.ToPlaceholderTrack) rather than every tag on Track -
         // copying a field the wire never filled would blank out good data with a
         // default.
-        private static void RefreshPlaceholderMetadata(Track existing, Track remote)
+        //
+        // All but the tags edited here that the source has not got yet: they
+        // are on their way up, and would otherwise vanish until they arrive.
+        private static void RefreshPlaceholderMetadata(Track existing, Track remote, bool ownersDevice)
         {
             if (existing.Path != null)
                 return;
+
+            var mine = ownersDevice ? existing.TagEdits.NewerThan(remote.TagEdits) : TrackTagFieldSet.None;
+            var kept = mine == TrackTagFieldSet.None ? null : TrackTags.Of(existing);
+            var keptDates = kept == null ? TagEdits.None : existing.TagEdits.Only(mine);
 
             // Every tag, where the source sent every tag (TrackDto.Tags, for a
             // song somebody has edited); the fields below then restate the
             // ones a catalog always carries.
             if (remote.TagsEditedAt != null)
                 TrackTags.ApplyTo(existing, TrackTags.Of(remote));
-            existing.TagsEditedAt = remote.TagsEditedAt;
-            existing.TagFieldsEdited = remote.TagFieldsEdited;
-            existing.TagFieldsToSend = TrackTagFieldSet.None;
+            existing.TagEdits = remote.TagEdits.With(keptDates);
+            existing.TagFieldsToSend &= mine;
             existing.ArtEditedAt = remote.ArtEditedAt;
             existing.FileReplacedAt = remote.FileReplacedAt;
 
@@ -2280,19 +2410,22 @@ namespace Flower.Models
             existing.ArtistsSort = remote.ArtistsSort;
             existing.AlbumSort = remote.AlbumSort;
             existing.ComposersSort = remote.ComposersSort;
+
+            if (kept != null)
+                TrackTags.ApplyTo(existing, kept, mine);
         }
 
-        // Whose tags a matched song ends up with. The newest edit wins
-        // (Track.TagsEditedAt), and "never edited" is older than any edit.
+        // Whose tags a matched song ends up with. The newest edit of each tag
+        // wins (Track.TagEdits), and "never edited" is older than any edit.
         //
         // Editing a server's song is an owner's act, so there are two kinds of
         // device and they read the dates differently.
         //
         //  - An owner's device may have an edit of its own that the source has
-        //    not heard yet. Where its date is the newer one nothing is taken:
-        //    the edit is on its way up (LibraryMirrorService.PushTagEditsAsync),
-        //    and refreshing from the catalog now would undo it on screen until
-        //    the push lands.
+        //    not heard yet. A tag whose date here is the newer one is left
+        //    alone: the edit is on its way up
+        //    (LibraryMirrorService.PushTagEditsAsync), and refreshing it from
+        //    the catalog now would undo it on screen until the push lands.
         //  - Any other device has no edits of the source's songs to protect -
         //    it is not allowed to make one - so whatever the source says an
         //    owner edited is simply what the song's tags are.
@@ -2303,20 +2436,15 @@ namespace Flower.Models
         // device, so pairing rewrites nothing.
         private static void MergeTags(Track existing, Track remote, bool ownersDevice, SyncedFileWork? fileWork)
         {
-            var mineIsNewer = ownersDevice
-                              && existing.TagsEditedAt is { } mine
-                              && (remote.TagsEditedAt is not { } theirs || mine > theirs);
-
             if (existing.Path == null)
-            {
-                if (!mineIsNewer)
-                    RefreshPlaceholderMetadata(existing, remote);
-                return;
-            }
-
-            if (remote.TagsEditedAt != null && !mineIsNewer && existing.TagsEditedAt != remote.TagsEditedAt)
+                RefreshPlaceholderMetadata(existing, remote, ownersDevice);
+            else if (TagsToTake(existing, remote, ownersDevice) != TrackTagFieldSet.None)
                 fileWork?.NewerTags.Add((existing, remote));
         }
+
+        // Which of a song's tags this device should have from the source.
+        public static TrackTagFieldSet TagsToTake(Track existing, Track remote, bool ownersDevice) =>
+            ownersDevice ? remote.TagEdits.NewerThan(existing.TagEdits) : remote.TagEdits.DatedOtherThan(existing.TagEdits);
 
         // The artwork counterpart, by the same reading of the same kind of
         // date. Before MergeTags, which for a placeholder overwrites the date
@@ -2444,7 +2572,7 @@ namespace Flower.Models
         // SyncedFileWork, written by the caller after this returns.
         private readonly record struct MergedTrackState(
             string? OriginDeviceFingerprint, string? OriginTrackId, string? OriginFileExtension,
-            string? OriginRelativePath, string? OriginAlbumArtId, bool WithdrawnByOrigin,
+            string? OriginRelativePath, string? OriginAlbumArtId, string? WithdrawnTrackId,
             DateTimeOffset DateAdded,
             int RemoteCountDevices, long RemoteCountTotal, int ImportedPlayCount,
             int RemoteSkipDevices, long RemoteSkipTotal, int ImportedSkipCount,
@@ -2453,7 +2581,7 @@ namespace Flower.Models
             bool RememberPlaybackPosition, TimeSpan? ResumePosition, bool IgnoreWhenShuffling, int VolumeAdjustment,
             TrackTagsDto? PlaceholderTags, TimeSpan Duration, int Bitrate, int SampleRate, int Channels,
             int BitsPerSample, string? Codec, string? EncoderProfile,
-            DateTimeOffset? TagsEditedAt, DateTimeOffset? ArtEditedAt, DateTimeOffset? FileReplacedAt,
+            TagEdits TagEdits, DateTimeOffset? ArtEditedAt, DateTimeOffset? FileReplacedAt,
             int ArtWidth, int ArtHeight, string? ArtHash)
         {
             public static MergedTrackState Of(Track track)
@@ -2467,7 +2595,7 @@ namespace Flower.Models
 
                 return new MergedTrackState(
                     track.OriginDeviceFingerprint, track.OriginTrackId, track.OriginFileExtension,
-                    track.OriginRelativePath, track.OriginAlbumArtId, track.WithdrawnByOrigin,
+                    track.OriginRelativePath, track.OriginAlbumArtId, track.WithdrawnTrackId,
                     track.DateAdded,
                     track.RemotePlayCounts.Count, total, track.ImportedPlayCount,
                     track.RemoteSkipCounts.Count, skips, track.ImportedSkipCount,
@@ -2476,7 +2604,7 @@ namespace Flower.Models
                     track.RememberPlaybackPosition, track.ResumePosition, track.IgnoreWhenShuffling, track.VolumeAdjustment,
                     track.Path == null ? TrackTags.Of(track) : null, track.Duration, track.Bitrate, track.SampleRate,
                     track.Channels, track.BitsPerSample, track.Codec, track.EncoderProfile,
-                    track.TagsEditedAt, track.ArtEditedAt, track.FileReplacedAt,
+                    track.TagEdits, track.ArtEditedAt, track.FileReplacedAt,
                     track.ArtWidth, track.ArtHeight, track.ArtHash);
             }
 
@@ -2485,8 +2613,8 @@ namespace Flower.Models
             public TrackChange ChangesTo(MergedTrackState after)
             {
                 TrackChange change = 0;
-                if ((OriginDeviceFingerprint, OriginTrackId, OriginFileExtension, OriginRelativePath, OriginAlbumArtId, WithdrawnByOrigin)
-                    != (after.OriginDeviceFingerprint, after.OriginTrackId, after.OriginFileExtension, after.OriginRelativePath, after.OriginAlbumArtId, after.WithdrawnByOrigin))
+                if ((OriginDeviceFingerprint, OriginTrackId, OriginFileExtension, OriginRelativePath, OriginAlbumArtId, WithdrawnTrackId)
+                    != (after.OriginDeviceFingerprint, after.OriginTrackId, after.OriginFileExtension, after.OriginRelativePath, after.OriginAlbumArtId, after.WithdrawnTrackId))
                     change |= TrackChange.Origin;
                 if (DateAdded != after.DateAdded)
                     change |= TrackChange.DateAdded;
@@ -2503,8 +2631,8 @@ namespace Flower.Models
                 if (ResumePosition != after.ResumePosition)
                     change |= TrackChange.ResumePosition;
                 if (PlaceholderTags != after.PlaceholderTags
-                    || (Duration, Bitrate, SampleRate, Channels, BitsPerSample, Codec, EncoderProfile, TagsEditedAt, FileReplacedAt)
-                    != (after.Duration, after.Bitrate, after.SampleRate, after.Channels, after.BitsPerSample, after.Codec, after.EncoderProfile, after.TagsEditedAt, after.FileReplacedAt))
+                    || (Duration, Bitrate, SampleRate, Channels, BitsPerSample, Codec, EncoderProfile, TagEdits, FileReplacedAt)
+                    != (after.Duration, after.Bitrate, after.SampleRate, after.Channels, after.BitsPerSample, after.Codec, after.EncoderProfile, after.TagEdits, after.FileReplacedAt))
                     change |= TrackChange.Tags;
                 if ((ArtEditedAt, ArtWidth, ArtHeight, ArtHash) != (after.ArtEditedAt, after.ArtWidth, after.ArtHeight, after.ArtHash))
                     change |= TrackChange.Artwork;
@@ -2621,6 +2749,13 @@ namespace Flower.Models
                 return playedTrack;
 
             return PathIndex().TryGetValue(playedTrack.Path, out var current) ? current : playedTrack;
+        }
+
+        // The song whose file this is, if there is one.
+        public Track? FindByPath(string path)
+        {
+            lock (_lock)
+                return PathIndex().GetValueOrDefault(path);
         }
 
         // Called under _lock, but invalidated by NotifyTracksChanged without
@@ -3119,42 +3254,126 @@ namespace Flower.Models
         // about to be told to re-read anyway, or rebuilds it fresh. What
         // matters is that the next resolve rebuilds rather than trusting an
         // index that predates a new Path.
-        public void NotifyTracksChanged(IReadOnlyList<Track> changed, TrackChange change)
+        //
+        // The tracks may be ones a scan has replaced since they were handed
+        // out - a Track Info window left open across one - so the change is
+        // carried over to the library's own (TakeChange).
+        public void NotifyTracksChanged(IReadOnlyList<Track> changed, TrackChange change) =>
+            NotifyTracksChanged(changed, change, TrackTagFieldSet.All, stampTags: false);
+
+        private void NotifyTracksChanged(IReadOnlyList<Track> changed, TrackChange change, TrackTagFieldSet fields, bool stampTags)
         {
             if (changed.Count == 0)
                 return;
 
-            // A tag edit made here, by a person, just now - which is the only
-            // thing this method is called with Tags for (Track Info, on either
-            // head). Stamped so the edit can travel: see Track.TagsEditedAt.
-            if ((change & TrackChange.Tags) != 0)
-            {
-                var now = DateTimeOffset.UtcNow;
-                foreach (var track in changed)
-                    track.TagsEditedAt = now;
-            }
-
-            // Likewise new artwork (AlbumArtEditor) - see Track.ArtEditedAt.
-            if ((change & TrackChange.Artwork) != 0)
-            {
-                var now = DateTimeOffset.UtcNow;
-                foreach (var track in changed)
-                    track.ArtEditedAt = now;
-            }
-
+            var current = new List<Track>(changed.Count);
             var changes = new Dictionary<Track, TrackChange>(ReferenceEqualityComparer.Instance);
-            foreach (var track in changed)
-                changes[track] = change;
+            lock (_lock)
+            {
+                var now = DateTimeOffset.UtcNow;
+                foreach (var track in changed)
+                {
+                    var known = ResolveCurrent(track);
+                    if (!ReferenceEquals(known, track))
+                        TakeChange(known, track, change, fields);
+
+                    // An edit made here, by a person, just now, stamped so that
+                    // it can travel: see Track.TagEdits.
+                    if (stampTags)
+                    {
+                        known.TagEdits = known.TagEdits.With(fields, After(now, known.TagEdits.Only(fields).Latest));
+                        known.TagFieldsToSend |= fields;
+                    }
+
+                    // Likewise new artwork (AlbumArtEditor) - see Track.ArtEditedAt.
+                    if ((change & TrackChange.Artwork) != 0)
+                        known.ArtEditedAt = After(now, known.ArtEditedAt);
+
+                    if ((change & (TrackChange.Tags | TrackChange.Artwork)) != 0)
+                        known.KnownAt = Stopwatch.GetTimestamp();
+
+                    // What holds the old one may ask it what it still owes.
+                    track.TagEdits = known.TagEdits;
+                    track.TagFieldsToSend = known.TagFieldsToSend;
+                    track.ArtEditedAt = known.ArtEditedAt;
+
+                    current.Add(known);
+                    changes[known] = change;
+                }
+            }
+
             BumpTokensFor(changes);
 
             Persist(() =>
             {
-                foreach (var track in changed)
+                foreach (var track in current)
                     _store!.Upsert(track);
             });
 
-            RaiseTrackChanged(changed, change);
+            RaiseTrackChanged(current, change);
         }
+
+        // What was changed in place on a track the library no longer holds, put
+        // on the one it does. Nothing else of it: the rest is as old as it is.
+        private static void TakeChange(Track known, Track changed, TrackChange change, TrackTagFieldSet fields)
+        {
+            if ((change & TrackChange.Tags) != 0)
+                TrackTags.ApplyTo(known, TrackTags.Of(changed), fields);
+            if ((change & TrackChange.Artwork) != 0)
+                ArtworkDimensions.Of(changed).ApplyTo(known);
+            if ((change & TrackChange.Options) != 0)
+            {
+                known.RememberPlaybackPosition = changed.RememberPlaybackPosition;
+                known.IgnoreWhenShuffling = changed.IgnoreWhenShuffling;
+                known.VolumeAdjustment = changed.VolumeAdjustment;
+                if (!changed.RememberPlaybackPosition)
+                    known.ResumePosition = changed.ResumePosition;
+            }
+            if ((change & TrackChange.File) != 0)
+            {
+                known.Path = changed.Path;
+                known.IsLocallyDownloaded = changed.IsLocallyDownloaded;
+                known.OriginFileStamp = changed.OriginFileStamp;
+                known.FileStamp = changed.FileStamp;
+                known.Bitrate = changed.Bitrate;
+                known.SampleRate = changed.SampleRate;
+                known.Channels = changed.Channels;
+                known.BitsPerSample = changed.BitsPerSample;
+                known.Codec = changed.Codec;
+                known.EncoderProfile = changed.EncoderProfile;
+            }
+        }
+
+        // Around a write of Flower's own to a song's file: a file that was
+        // still the one the server has goes on being it, apart from the edit,
+        // which travels by itself (Track.OriginFileStamp). One that had changed
+        // before the write is still to be sent.
+        public T WritingTo<T>(string path, Func<T> write)
+        {
+            var before = FileStamp.Of(path);
+            var result = write();
+            if (before == null || FileStamp.Of(path) is not { } after || after == before)
+                return result;
+
+            lock (_lock)
+            {
+                if (PathIndex().TryGetValue(path, out var track))
+                {
+                    if (track.FileStamp == before)
+                        track.FileStamp = after;
+                    if (track.OriginFileStamp == before)
+                        track.OriginFileStamp = after;
+                }
+            }
+
+            return result;
+        }
+
+        public void WritingTo(string path, Action write) => WritingTo(path, () =>
+        {
+            write();
+            return true;
+        });
 
         // Tags that were edited somewhere else, arriving: on a server, from an
         // owner's device (TrackTags.ApplyEdits); on a device, from its server,
@@ -3166,14 +3385,11 @@ namespace Flower.Models
         // change announced as this device's own would be stamped as a new edit
         // and sent straight back.
         //
-        // FileStamp is what the file looks like now that the tags are in it,
-        // for a file whose changes this device uploads (Track.OriginFileStamp):
-        // the write changed the file, and it is still the same as the server's.
-        //
-        // Fields are the tags the edit changes, and only those are applied: a
-        // song keeps every other value exactly as its file has it.
-        public void ApplySyncedTags(
-            IReadOnlyList<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, DateTimeOffset EditedAt, string? FileStamp, TrackTagFieldSet EditedFields)> edits)
+        // Fields are the values the edit changes here, and only those are
+        // applied: a song keeps every other value exactly as its file has it.
+        // Dates are of every tag the edit covers, those it changed nothing
+        // about included.
+        public void ApplySyncedTags(IReadOnlyList<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, TagEdits Dates)> edits)
         {
             if (edits.Count == 0)
                 return;
@@ -3181,15 +3397,13 @@ namespace Flower.Models
             var changed = new List<Track>(edits.Count);
             lock (_lock)
             {
-                foreach (var (track, tags, fields, editedAt, fileStamp, editedFields) in edits)
+                foreach (var (track, tags, fields, dates) in edits)
                 {
                     var current = ResolveCurrent(track);
                     TrackTags.ApplyTo(current, tags, fields);
-                    current.TagsEditedAt = editedAt;
-                    current.TagFieldsEdited = editedFields;
-                    current.TagFieldsToSend = TrackTagFieldSet.None;
-                    if (fileStamp != null && current.OriginFileStamp != null)
-                        current.OriginFileStamp = fileStamp;
+                    current.TagEdits = current.TagEdits.With(dates);
+                    current.TagFieldsToSend &= ~dates.Fields;
+                    current.KnownAt = Stopwatch.GetTimestamp();
                     changed.Add(current);
                 }
 
@@ -3210,7 +3424,7 @@ namespace Flower.Models
         // persisted, and announced as Remote for the reason above. Artwork is
         // what the file's picture measures now that it is written - the
         // caller's to say, since this class reads no files.
-        public void ApplySyncedArt(IReadOnlyList<(Track Track, DateTimeOffset EditedAt, string? FileStamp, ArtworkDimensions Artwork)> edits)
+        public void ApplySyncedArt(IReadOnlyList<(Track Track, DateTimeOffset EditedAt, ArtworkDimensions Artwork)> edits)
         {
             if (edits.Count == 0)
                 return;
@@ -3218,13 +3432,12 @@ namespace Flower.Models
             var changed = new List<Track>(edits.Count);
             lock (_lock)
             {
-                foreach (var (track, editedAt, fileStamp, artwork) in edits)
+                foreach (var (track, editedAt, artwork) in edits)
                 {
                     var current = ResolveCurrent(track);
                     current.ArtEditedAt = editedAt;
                     artwork.ApplyTo(current);
-                    if (fileStamp != null && current.OriginFileStamp != null)
-                        current.OriginFileStamp = fileStamp;
+                    current.KnownAt = Stopwatch.GetTimestamp();
                     changed.Add(current);
                 }
 
@@ -3244,20 +3457,11 @@ namespace Flower.Models
 
         // A person edited these tags of these songs, here: what is sent to the
         // server is these fields and no others (Track.TagFieldsToSend).
-        public void NotifyTagsEdited(IReadOnlyList<Track> edited, TrackTagFieldSet fields)
-        {
-            foreach (var track in edited)
-            {
-                track.TagFieldsEdited |= fields;
-                track.TagFieldsToSend |= fields;
-            }
-
-            NotifyTracksChanged(edited, TrackChange.Tags);
-        }
+        public void NotifyTagsEdited(IReadOnlyList<Track> edited, TrackTagFieldSet fields) =>
+            NotifyTracksChanged(edited, TrackChange.Tags, fields, stampTags: true);
 
         // The server has taken these fields of an edit. Bookkeeping, so written
-        // and not announced. A song edited again since keeps everything owed,
-        // because the newer edit may have changed the same field.
+        // and not announced. A field edited again since is still owed.
         public void SettleSentTags(IReadOnlyList<(Track Track, DateTimeOffset EditedAt, TrackTagFieldSet Sent)> sent)
         {
             var changed = new List<Track>(sent.Count);
@@ -3266,10 +3470,7 @@ namespace Flower.Models
                 foreach (var (track, editedAt, fields) in sent)
                 {
                     var current = ResolveCurrent(track);
-                    if (current.TagsEditedAt != editedAt)
-                        continue;
-
-                    current.TagFieldsToSend &= ~fields;
+                    current.TagFieldsToSend &= ~(fields & ~current.TagEdits.NewerThan(TagEdits.Of(fields, editedAt)));
                     changed.Add(current);
                 }
             }

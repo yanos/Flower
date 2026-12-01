@@ -83,7 +83,7 @@ public static class AlbumArtWriter
 
                 foreach (var song in songs)
                 {
-                    results.Add((song, folderWritten && TryRemove(song.Path!, logger)));
+                    results.Add((song, folderWritten && library.WritingTo(song.Path!, () => TryRemove(song.Path!, logger))));
                     handled.Add(song.Path!);
                     done?.Invoke(song);
                 }
@@ -95,7 +95,8 @@ public static class AlbumArtWriter
             if (track.Path is not { Length: > 0 } path || !handled.Add(path))
                 continue;
 
-            results.Add((track, art != null ? TryWrite(path, art.Bytes, art.MimeType, logger) : TryRemove(path, logger)));
+            results.Add((track, library.WritingTo(path, () =>
+                art != null ? TryWrite(path, art.Bytes, art.MimeType, logger) : TryRemove(path, logger))));
             done?.Invoke(track);
         }
 
@@ -104,21 +105,38 @@ public static class AlbumArtWriter
 
     // The folder's cover, as cover.<its type>, in place of any cover.* or
     // folder.* already there - the reader takes the first of those it lists,
-    // so one left behind could still be the one drawn.
+    // so one left behind could still be the one drawn. Those go last, once the
+    // new one is in place whole: a full disk must not cost the album its cover.
     public static bool TryWriteCoverFile(string folder, LocalAlbumArt art, ILogger? logger = null)
     {
+        var target = Path.Combine(folder, "cover" + LocalAlbumArtReader.ExtensionForMimeType(art.MimeType));
+        var arriving = TagFileSave.TemporaryPathBeside(target);
         try
         {
-            var target = Path.Combine(folder, "cover" + LocalAlbumArtReader.ExtensionForMimeType(art.MimeType));
-            foreach (var old in CoverFiles(folder).Where(f => !f.Equals(target, StringComparison.Ordinal)))
+            File.WriteAllBytes(arriving, art.Bytes);
+            File.Move(arriving, target, overwrite: true);
+
+            // Not by name alone: "Cover.jpg" is this very file where case is ignored.
+            var ignoresCase = PathRules.For([folder]).IgnoresCase(target);
+            foreach (var old in CoverFiles(folder).Where(f => !f.Equals(target, ignoresCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
                 File.Delete(old);
-            File.WriteAllBytes(target, art.Bytes);
             return true;
         }
         catch (Exception ex)
         {
             logger?.LogWarning(ex, "Could not write the album art into {Folder}", folder);
             return false;
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(arriving);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Left for a sweep (TagFileSave.ClearIfLeftover).
+            }
         }
     }
 
@@ -149,7 +167,9 @@ public static class AlbumArtWriter
     // now loses to the embedded picture written here, which is the intended
     // outcome, but it is still there. Removing the embedded picture therefore
     // reveals it again rather than leaving the album blank.
-    public static bool TryWrite(string path, byte[] bytes, string mimeType, ILogger? logger = null)
+    //
+    // namedAs is the song's name, for a file that is not yet under it.
+    public static bool TryWrite(string path, byte[] bytes, string mimeType, ILogger? logger = null, string? namedAs = null)
     {
         try
         {
@@ -162,7 +182,7 @@ public static class AlbumArtWriter
                         MimeType = mimeType,
                         Description = "Cover",
                     },
-                ]);
+                ], namedAs);
             return true;
         }
         catch (Exception ex)
@@ -175,14 +195,15 @@ public static class AlbumArtWriter
     // Drops every picture, not just the front cover: the reader takes the first
     // picture of any type, so leaving a back cover or a band photo behind would
     // read as "the remove did nothing" rather than as a partial success.
-    public static bool TryRemove(string path, ILogger? logger = null)
+    public static bool TryRemove(string path, ILogger? logger = null, string? namedAs = null)
     {
         try
         {
             // Opened to read first, because a song with no pictures needs no
             // copy made of it, and removing an album's covers asks this of
             // every song in it.
-            using (var tagFile = TagLib.File.Create(path))
+            using (var tagFile = TagLib.File.Create(
+                       new TagLib.File.LocalFileAbstraction(path), TagFileSave.MimeTypeOf(namedAs ?? path), TagLib.ReadStyle.None))
             {
                 if (tagFile.Tag.Pictures.Length == 0)
                     return true;
@@ -191,7 +212,7 @@ public static class AlbumArtWriter
             TagFileSave.Edit(path, tagFile =>
             {
                 tagFile.Tag.Pictures = [];
-            });
+            }, namedAs);
             return true;
         }
         catch (Exception ex)

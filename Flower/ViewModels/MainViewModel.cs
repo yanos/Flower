@@ -40,6 +40,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     private AppSettings _appSettings;
     private IMusicImporter? _importer;
     private readonly FlowerFolder? _flowerFolder;
+    private readonly LibraryMirrorService? _libraryMirror;
     private MainPlaylist?      _mainPlaylist;
     private DeviceIdentity? _deviceIdentity;
 
@@ -1846,6 +1847,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         Library                = library;
         _replacement           = replacement;
         _flowerFolder          = flowerFolder;
+        _libraryMirror         = libraryMirrorService;
         SmartPlaylists         = smartPlaylists;
         _playlistControlViewModel = playlistControlViewModel;
         Volume                 = volume;
@@ -3152,7 +3154,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         string? outcome;
         using (var busy = _busy.BeginScope("Adding songs…"))
         {
-            var result = await new LibraryDrop(roots, _logger).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
+            var result = await new LibraryDrop(roots, _logger, path => _libraryMirror?.NoteWhole(path)).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
             _logger.LogInformation("Dropped songs: {Count} to add, {Copied} copied into {Root}, {Failed} could not be copied",
                 result.Files.Count, result.Copied, roots[0], result.Failed);
 

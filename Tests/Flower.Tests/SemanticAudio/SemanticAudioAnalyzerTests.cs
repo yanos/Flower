@@ -165,7 +165,7 @@ public class SemanticAudioAnalyzerTests : IDisposable
 
         song.Title = "Renamed";
         song.Genre = "Jazz";
-        song.TagsEditedAt = DateTimeOffset.UtcNow;
+        song.TagEdits = Flower.Services.TagEdits.Of(Flower.Services.TrackTagFieldSet.Title, DateTimeOffset.UtcNow);
         song.ArtEditedAt = DateTimeOffset.UtcNow;
         Pass(6);
 

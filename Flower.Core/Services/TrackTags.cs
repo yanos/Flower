@@ -86,12 +86,13 @@ public enum TrackTagFieldSet : uint
     All = (1u << 28) - 1,
 }
 
-// One song's edit, on its way to the server: POST /api/admin/library/tags.
+// One edit of a song, on its way to the server: POST /api/admin/library/tags.
 // TrackId is the server's id for the song (Track.OriginTrackId). EditedAt is
 // when the edit was made, by the editing device's clock - what decides between
-// two devices that edited the same song, and what every other device compares
-// against to know the server's tags are newer than its own copy's. Fields are
-// the tags edited; nothing else in Tags is applied.
+// two devices that edited the same tag, and what every other device compares
+// against to know the server's is newer than its own copy's. Fields are the
+// tags edited; nothing else in Tags is applied. A song whose tags were edited
+// at different times is sent as several of these.
 public sealed record TrackTagEditDto(string TrackId, DateTimeOffset EditedAt, TrackTagsDto Tags, TrackTagFieldSet Fields);
 
 public sealed record LibraryTagEditsRequestDto(List<TrackTagEditDto> Edits);
@@ -222,8 +223,11 @@ public static class TrackTags
     // fields: whatever else the file holds (a second genre, a tag Flower does
     // not read) stays as it is. Throws what TagLib throws - a caller decides
     // what a file it cannot write means.
-    public static void WriteToFile(string path, TrackTagsDto tags, TrackTagFieldSet fields = TrackTagFieldSet.All) =>
-        TagFileSave.Edit(path, file => Write(file, tags, fields));
+    //
+    // namedAs is the song's name, for a file that is not yet under it.
+    public static void WriteToFile(
+        string path, TrackTagsDto tags, TrackTagFieldSet fields = TrackTagFieldSet.All, string? namedAs = null) =>
+        TagFileSave.Edit(path, file => Write(file, tags, fields), namedAs);
 
     public static void Write(TagLib.File file, TrackTagsDto tags, TrackTagFieldSet fields)
     {
@@ -296,26 +300,27 @@ public static class TrackTags
     // reads, and a library that disagreed with it would only agree again by
     // losing the edit.
     //
-    // The newest edit wins. One the library already has something as new or
-    // newer for is dropped without a word - the device that sent it gets the
-    // newer tags back on its next pull.
+    // The newest edit of each tag wins. One the library already has something
+    // as new or newer for is dropped without a word - the device that sent it
+    // gets the newer value back on its next pull.
     public static LibraryTagEditsResponseDto ApplyEdits(Library library, IReadOnlyList<TrackTagEditDto> edits, ILogger logger)
     {
-        var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, DateTimeOffset EditedAt, string? FileStamp, TrackTagFieldSet EditedFields)>();
+        var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, TagEdits Dates)>();
         var notWritten = new List<string>();
         foreach (var edit in edits)
         {
             if (library.Find(edit.TrackId) is not { Path: { } path } track)
                 continue;
-            if (track.TagsEditedAt is { } known && known >= edit.EditedAt)
-                continue;
-            if (edit.Fields == TrackTagFieldSet.None)
+
+            var dates = TagEdits.Of(edit.Fields & TrackTagFieldSet.All, edit.EditedAt);
+            dates = dates.Only(dates.NewerThan(track.TagEdits));
+            if (dates.Fields == TrackTagFieldSet.None)
                 continue;
 
             try
             {
-                WriteToFile(path, edit.Tags, edit.Fields);
-                applied.Add((track, edit.Tags, edit.Fields, edit.EditedAt, null, track.TagFieldsEdited | edit.Fields));
+                library.WritingTo(path, () => WriteToFile(path, edit.Tags, dates.Fields));
+                applied.Add((track, edit.Tags, dates.Fields, dates));
             }
             catch (Exception ex)
             {
@@ -325,7 +330,7 @@ public static class TrackTags
         }
 
         library.ApplySyncedTags(applied);
-        return new LibraryTagEditsResponseDto(applied.Count, notWritten, library.ChangeToken);
+        return new LibraryTagEditsResponseDto(applied.Count, [.. notWritten.Distinct()], library.ChangeToken);
     }
 
     public static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -290,7 +290,14 @@ namespace Flower.Models
         // would otherwise be handed straight back by the laptop that still
         // holds a copy, and no removal would ever stay removed. The file is
         // still this device's and still plays; it is only not offered.
-        public bool WithdrawnByOrigin { get; set; }
+        [JsonIgnore]
+        public bool WithdrawnByOrigin => WithdrawnTrackId != null;
+
+        // The id that server knew it by, for as long as it is withdrawn. A
+        // server whose music folder was missing for one scan lists the song
+        // again under that id, by when its tags here may have been edited.
+        // Empty for one withdrawn before this was kept.
+        public string? WithdrawnTrackId { get; set; }
 
         // Where this file was before a scan found it somewhere else, kept until
         // the paired server has been told - null for a file that has not moved,
@@ -314,26 +321,41 @@ namespace Flower.Models
         // changed here since - its tags edited, its artwork replaced, the file
         // re-ripped - and is sent again (LibraryMirrorService). Tags live in
         // the file, so sending the file is how a tag edit travels.
+        //
+        // A write of Flower's own carries it along (Library.WritingTo): the
+        // edit reaches the server as an edit, so the file is otherwise still
+        // the one the server has. A file that had already changed stays changed.
         public string? OriginFileStamp { get; set; }
 
-        // When this song's tags were last edited by a person, in Flower, on any
-        // device - null for a song nobody has edited, whose tags are simply
-        // whatever its file arrived with.
+        // What this file looked like when its tags were last read, or written
+        // by Flower. Null for a placeholder.
+        public string? FileStamp { get; set; }
+
+        // When, on this process's clock, these tags were last read from the
+        // file or written to it. A scan takes minutes; one that read the file
+        // before an edit must not put the old tags back (Library.UpdateTracks).
+        [JsonIgnore]
+        internal long? KnownAt { get; set; }
+
+        // Which of this song's tags a person has edited, in Flower, on any
+        // device, and when - nothing for a song nobody has edited, whose tags
+        // are simply whatever its file arrived with.
         //
         // It is what lets a tag edit travel. Stamped where the edit is made
-        // (Library.NotifyTracksChanged), carried up to the paired server, and
-        // served from there with the catalog; every device then compares it
-        // with its own. A server's that is newer means the server's tags are
-        // the ones to have, and they are applied - to a placeholder's
+        // (Library.NotifyTagsEdited), carried up to the paired server, and
+        // served from there with the catalog; every device then compares each
+        // tag's date with its own. A server's that is newer means the server's
+        // value is the one to have, and it is applied - to a placeholder's
         // metadata, and into the file of a device that has one. A device's own
-        // that is newer is an edit still on its way up. The newest edit wins,
-        // whichever device made it.
-        public DateTimeOffset? TagsEditedAt { get; set; }
+        // that is newer is an edit still on its way up. The newest edit of each
+        // tag wins, whichever device made it.
+        public Flower.Services.TagEdits TagEdits { get; set; } = Flower.Services.TagEdits.None;
 
-        // Which tags a person has edited, ever. Set on the server and handed
-        // to devices with the catalog, so that a device with its own copy of
-        // the file takes those tags and keeps the rest of what its file says.
-        public Flower.Services.TrackTagFieldSet TagFieldsEdited { get; set; }
+        [JsonIgnore]
+        public DateTimeOffset? TagsEditedAt => TagEdits.Latest;
+
+        [JsonIgnore]
+        public Flower.Services.TrackTagFieldSet TagFieldsEdited => TagEdits.Fields;
 
         // The tags edited on this device that the server has not taken yet:
         // all a push sends. The other values on a streamed song may simply
@@ -341,7 +363,7 @@ namespace Flower.Models
         public Flower.Services.TrackTagFieldSet TagFieldsToSend { get; set; }
 
         // The same for the artwork: when this song's picture was last changed
-        // by a person, in Flower, on any device. Travels the way TagsEditedAt
+        // by a person, in Flower, on any device. Travels the way TagEdits
         // does - stamped where the change is made, sent to the server with the
         // picture, served with the catalog - and a device whose own is older
         // fetches the picture and puts it into its copy of the file.
@@ -598,6 +620,53 @@ namespace Flower.Models
             return copy;
         }
 
+        // Everything a scan reads from the file, as that song has it. A field
+        // the importer fills goes here too; RescanCarryForwardGuardTests fails
+        // until it does.
+        internal void TakeScannedFrom(Track other)
+        {
+            Title = other.Title;
+            Subtitle = other.Subtitle;
+            Artists = other.Artists;
+            AlbumArtists = other.AlbumArtists;
+            TitleSort = other.TitleSort;
+            ArtistsSort = other.ArtistsSort;
+            ComposersSort = other.ComposersSort;
+            IsCompilation = other.IsCompilation;
+            Album = other.Album;
+            AlbumSort = other.AlbumSort;
+            Year = other.Year;
+            TrackNumber = other.TrackNumber;
+            TrackCount = other.TrackCount;
+            DiscNumber = other.DiscNumber;
+            DiscCount = other.DiscCount;
+            Composers = other.Composers;
+            Conductor = other.Conductor;
+            RemixedBy = other.RemixedBy;
+            Genre = other.Genre;
+            BeatsPerMinute = other.BeatsPerMinute;
+            InitialKey = other.InitialKey;
+            Grouping = other.Grouping;
+            Publisher = other.Publisher;
+            ISRC = other.ISRC;
+            Comment = other.Comment;
+            Description = other.Description;
+            Copyright = other.Copyright;
+            Lyrics = other.Lyrics;
+            Duration = other.Duration;
+            Bitrate = other.Bitrate;
+            SampleRate = other.SampleRate;
+            Channels = other.Channels;
+            BitsPerSample = other.BitsPerSample;
+            Codec = other.Codec;
+            EncoderProfile = other.EncoderProfile;
+            ArtWidth = other.ArtWidth;
+            ArtHeight = other.ArtHeight;
+            ArtHash = other.ArtHash;
+            FileStamp = other.FileStamp;
+            KnownAt = other.KnownAt;
+        }
+
         // Every stored field the same, where Equals asks only whether they are
         // the same song. What lets a rescan that found nothing new leave the
         // change token alone (Library.UpdateTracks). A field added to Track
@@ -649,11 +718,11 @@ namespace Flower.Models
             && OriginRelativePath == other.OriginRelativePath
             && OriginAlbumArtId == other.OriginAlbumArtId
             && IsLocallyDownloaded == other.IsLocallyDownloaded
-            && WithdrawnByOrigin == other.WithdrawnByOrigin
+            && WithdrawnTrackId == other.WithdrawnTrackId
             && MovedFromPath == other.MovedFromPath
             && OriginFileStamp == other.OriginFileStamp
-            && TagsEditedAt == other.TagsEditedAt
-            && TagFieldsEdited == other.TagFieldsEdited
+            && FileStamp == other.FileStamp
+            && TagEdits == other.TagEdits
             && TagFieldsToSend == other.TagFieldsToSend
             && ArtEditedAt == other.ArtEditedAt
             && FileReplacedAt == other.FileReplacedAt

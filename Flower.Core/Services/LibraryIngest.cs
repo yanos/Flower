@@ -38,6 +38,10 @@ public enum IngestOutcome
     // operator changes something.
     CannotWrite,
 
+    // The music folder takes files, and not this one: a name too long for its
+    // disk, a folder's name that is already a file's.
+    CannotPlace,
+
     // No such upload in progress - a server restarted mid-file answers this,
     // and beginning again picks the staged bytes back up - or no such song,
     // for a move.
@@ -64,6 +68,7 @@ public sealed record IngestResult(
     {
         IngestOutcome.Conflict => (409, ProblemCodes.Conflict),
         IngestOutcome.CannotWrite => (503, ProblemCodes.CannotWrite),
+        IngestOutcome.CannotPlace => (422, ProblemCodes.CannotPlace),
         IngestOutcome.UnknownUpload => (404, ProblemCodes.NotFound),
         IngestOutcome.Corrupt => (422, ProblemCodes.Corrupt),
         IngestOutcome.LesserVersion => (409, ProblemCodes.LesserVersion),
@@ -339,7 +344,7 @@ public sealed class LibraryIngest
             // about the music folder, not the file, and once it is fixed the
             // next attempt completes from here without sending anything again.
             _logger.LogWarning(ex, "Could not move an uploaded file into place at {Path}", LogPath.Short(session.Target));
-            return Refuse(IngestOutcome.CannotWrite, CannotWrite);
+            return NotPlaced(ex, session.Target, session.RelativePath);
         }
 
         _sessions.Remove(uploadId);
@@ -367,7 +372,7 @@ public sealed class LibraryIngest
         // that is not about the file, and the next attempt carries on from
         // here. Any other refusal is final for these bytes.
         if (result.Refusal == ReplacementRefusal.CannotWrite)
-            return Refuse(IngestOutcome.CannotWrite, CannotWrite);
+            return NotPlaced(result.Exception, session.Target, session.RelativePath);
 
         _sessions.Remove(uploadId);
         if (!result.Succeeded)
@@ -386,7 +391,7 @@ public sealed class LibraryIngest
         return new IngestResult(IngestOutcome.Completed,
             new LibraryUploadStatusDto(
                 null, session.Length, replaced.Id.ToKey(), replaced.DateAdded, _library.ChangeToken,
-                result.TagsEditedAt, result.ArtEditedAt, result.ReplacedAt,
+                result.TagEdits, result.ArtEditedAt, result.ReplacedAt,
                 LibraryDtoMapper.RelativePathOf(replaced, PathRules.For(_libraryRoots()))));
     }
 
@@ -453,7 +458,7 @@ public sealed class LibraryIngest
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     _logger.LogWarning(ex, "Could not move {From} to {To}", LogPath.Short(from), LogPath.Short(target));
-                    return Refuse(IngestOutcome.CannotWrite, CannotWrite);
+                    return NotPlaced(ex, target, request.RelativePath);
                 }
 
                 _library.RestoreExcludedPaths([target]);
@@ -470,6 +475,20 @@ public sealed class LibraryIngest
             _gate.Release();
         }
     }
+
+    // Whether a file that could not be put in place says something about the
+    // music folder - every other file would be told the same, and its owner has
+    // something to fix - or only about itself.
+    private static IngestResult NotPlaced(Exception? why, string target, string relativePath) =>
+        IsDiskFull(why) || !CanWriteWhere(target)
+            ? Refuse(IngestOutcome.CannotWrite, CannotWrite)
+            : Refuse(IngestOutcome.CannotPlace, $"This server's disk does not take a file called {relativePath}.");
+
+    // A full disk still takes an empty file, so the probe does not see it.
+    // ENOSPC and EDQUOT (macOS, Linux); ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL.
+    private static bool IsDiskFull(Exception? ex) => ex is IOException && (OperatingSystem.IsWindows()
+        ? ex.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027)
+        : ex.HResult is 28 or 69 or 122);
 
     private const string CannotWrite = "This server cannot write to its music folder - it may be mounted read-only.";
 

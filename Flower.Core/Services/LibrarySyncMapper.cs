@@ -139,8 +139,7 @@ public static class LibrarySyncMapper
             track.Title ??= song.Title;
         }
 
-        track.TagsEditedAt = song.TagsEditedAt;
-        track.TagFieldsEdited = song.TagFields;
+        track.TagEdits = song.TagEdits ?? TagEdits.None;
         track.ArtEditedAt = song.ArtEditedAt;
         track.FileReplacedAt = song.FileReplacedAt;
         return track;

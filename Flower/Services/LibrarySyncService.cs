@@ -177,8 +177,41 @@ public class LibrarySyncService
     // with what the server has before any of them is offered to it.
     private void OnLibraryChanged(object? sender, EventArgs e)
     {
-        if (!t_mergingPulledCatalog)
+        if (t_mergingPulledCatalog)
+            return;
+
+        lock (_tokenLock)
+        {
+            _libraryChanges++;
             _lastSeenTokens.Clear();
+        }
+    }
+
+    // How often that has happened, so that a pull it lands in the middle of -
+    // fetching files can make one minutes long - does not then record a
+    // catalog it never compared those files with.
+    private readonly object _tokenLock = new();
+    private long _libraryChanges;
+
+    private long LibraryChanges
+    {
+        get
+        {
+            lock (_tokenLock)
+                return _libraryChanges;
+        }
+    }
+
+    private bool TryRecordToken(string fingerprint, string token, long asOf)
+    {
+        lock (_tokenLock)
+        {
+            if (_libraryChanges != asOf)
+                return false;
+
+            _lastSeenTokens[fingerprint] = token;
+            return true;
+        }
     }
 
     private readonly Library _library;
@@ -234,10 +267,31 @@ public class LibrarySyncService
     // a real peer to sync against. See docs/ARCHITECTURE-REVIEW.md Tier 5.6.
     public virtual async Task<LibrarySyncResult> SyncWithAsync(DiscoveredDevice device)
     {
+        // Again at once when the library changed under a pull, since nothing
+        // else will ask: a change landing during a sync starts no other
+        // (PeerSyncCoordinator.IsMergingOwnSync). Not for ever, though.
+        var result = await PullAsync(device);
+        for (var again = 0; again < 2 && result is { Result.Success: true, LibraryMoved: true }; again++)
+        {
+            _logger.LogInformation("The library changed while it was syncing with {Alias}; comparing again", device.Alias);
+            var next = await PullAsync(device);
+            result = (next.Result with
+            {
+                AddedCount = result.Result.AddedCount + next.Result.AddedCount,
+                Unchanged = result.Result.Unchanged && next.Result.Unchanged,
+            }, next.LibraryMoved);
+        }
+
+        return result.Result;
+    }
+
+    // LibraryMoved is a pull that went through and was out of date by its end.
+    private async Task<(LibrarySyncResult Result, bool LibraryMoved)> PullAsync(DiscoveredDevice device)
+    {
         if (string.IsNullOrEmpty(device.Fingerprint))
         {
             _logger.LogTrace("Library sync skipped for {Alias}: no resolved fingerprint yet", device.Alias);
-            return new LibrarySyncResult(false, 0, 0);
+            return (new LibrarySyncResult(false, 0, 0), false);
         }
 
         _logger.LogInformation("Library sync starting with {Alias} ({Fingerprint}) at {EndPoint}",
@@ -258,8 +312,10 @@ public class LibrarySyncService
                     device.Alias, fetch.ETag);
                 // Nothing new to merge - but a new version of a file that was
                 // held back for home last time is still owed, and this may be
-                // home.
+                // home. Tags and covers that could not be put in place, likewise.
                 await ApplyNewerFilesAsync(device, []);
+                ApplyNewerTags(device, []);
+                await ApplyNewerArtAsync(device, []);
                 // Nor plays, maybe: the catalog's token does not move for
                 // them (Library.ListeningToken). Asked only when the server
                 // says there are some, which /info told this device already.
@@ -277,7 +333,7 @@ public class LibrarySyncService
                         _logger.LogDebug(ex, "Library sync with {Alias}: catalog unchanged, but GET /listening failed", device.Alias);
                     }
                 }
-                return new LibrarySyncResult(true, 0, 0, Unchanged: true);
+                return (new LibrarySyncResult(true, 0, 0, Unchanged: true), false);
             }
 
             placeholders = fetch.Tracks;
@@ -298,7 +354,7 @@ public class LibrarySyncService
             if (PeerResponses.IsDeviceUnknown(ex))
                 PeerTrustRejected?.Invoke(this, new PeerTrustRejectedEventArgs { Fingerprint = device.Fingerprint, Alias = device.Alias });
 
-            return new LibrarySyncResult(false, 0, 0, Failure: Classify(ex));
+            return (new LibrarySyncResult(false, 0, 0, Failure: Classify(ex)), false);
         }
 
         _logger.LogInformation("Library sync with {Alias}: fetched {SongCount} song(s) from their catalog", device.Alias, fetchedCount);
@@ -329,6 +385,8 @@ public class LibrarySyncService
         // merge and carried out just below.
         var fileWork = new SyncedFileWork();
 
+        // Before the merge reads the library, not after.
+        var libraryChanges = LibraryChanges;
         int removedCount;
         t_mergingPulledCatalog = true;
         try
@@ -358,7 +416,7 @@ public class LibrarySyncService
         DeleteLentCopies(lentAndRemoved);
         ApplyMoves(fileWork.Moved);
         await ApplyNewerFilesAsync(device, fileWork.NewerFile);
-        ApplyNewerTags(fileWork.NewerTags);
+        ApplyNewerTags(device, fileWork.NewerTags);
         await ApplyNewerArtAsync(device, fileWork.NewerArt);
         foreach (var track in fileWork.StaleArt)
             AlbumArtLoader.Invalidate(track);
@@ -383,8 +441,7 @@ public class LibrarySyncService
         // the token any earlier would mean a failure between fetch and persist
         // leaves this device claiming to have content it never stored, and the
         // next sync would be answered 304.
-        if (servedToken != null)
-            _lastSeenTokens[device.Fingerprint] = servedToken;
+        var libraryMoved = servedToken != null && !TryRecordToken(device.Fingerprint, servedToken, libraryChanges);
         if (servedListeningToken != null)
             _lastSeenListeningTokens[device.Fingerprint] = servedListeningToken;
         else
@@ -421,7 +478,7 @@ public class LibrarySyncService
         if (_appSettings.ShareLogsWithPairedServer)
             await PushLogSnapshotAsync(device);
 
-        return new LibrarySyncResult(true, fetchedCount, addedCount);
+        return (new LibrarySyncResult(true, fetchedCount, addedCount), libraryMoved);
     }
 
     // The request itself is RemoteLibraryImporter's - the same class the
@@ -575,6 +632,30 @@ public class LibrarySyncService
     // is a 304, and a file that was waiting for home would wait for ever.
     private readonly ConcurrentDictionary<string, List<(Track Local, Track Remote)>> _filesOwed = new();
 
+    // The same for tags and covers, whose file or picture could not be had.
+    private readonly ConcurrentDictionary<string, List<(Track Local, Track Remote)>> _tagsOwed = new();
+    private readonly ConcurrentDictionary<string, List<(Track Local, Track Remote)>> _artOwed = new();
+
+    // What was found, with what is still owed from before. The newest finding
+    // about a song replaces an older one.
+    private static List<(Track Local, Track Remote)> Owing(
+        List<(Track Local, Track Remote)> owed, IReadOnlyList<(Track Local, Track Remote)> found)
+    {
+        lock (owed)
+        {
+            var foundIds = found.Select(f => f.Local.Id).ToHashSet();
+            owed.RemoveAll(o => foundIds.Contains(o.Local.Id));
+            owed.AddRange(found);
+            return [.. owed];
+        }
+    }
+
+    private static void Settle(List<(Track Local, Track Remote)> owed, Track local)
+    {
+        lock (owed)
+            owed.RemoveAll(o => o.Local.Id == local.Id);
+    }
+
     // A song's file was replaced on the server by a new version, and this
     // device has a copy of the old one: the new one is downloaded and put
     // where the copy was, so that every copy of a song is the same file - a
@@ -587,23 +668,12 @@ public class LibrarySyncService
     //
     // Not over a change of this device's own that is still waiting to go up.
     // That copy is itself a newer version, about to replace the server's; the
-    // one made last wins, as it does for everything else here.
+    // one made last wins, as it does for everything else here. An edit waiting
+    // to go up is not that: it is made again in the new file.
     private async Task ApplyNewerFilesAsync(DiscoveredDevice device, IReadOnlyList<(Track Local, Track Remote)> found)
     {
         var owed = _filesOwed.GetOrAdd(device.Fingerprint, _ => []);
-        List<(Track Local, Track Remote)> pending;
-        lock (owed)
-        {
-            // The newest finding about a song replaces an older one.
-            foreach (var item in found)
-            {
-                owed.RemoveAll(o => o.Local.Id == item.Local.Id);
-                owed.Add(item);
-            }
-
-            pending = [.. owed];
-        }
-
+        var pending = Owing(owed, found);
         if (pending.Count == 0)
             return;
 
@@ -634,10 +704,7 @@ public class LibrarySyncService
             }
 
             if (settled)
-            {
-                lock (owed)
-                    owed.RemoveAll(o => o.Local.Id == local.Id);
-            }
+                Settle(owed, local);
         }
 
         if (replaced > 0)
@@ -696,6 +763,19 @@ public class LibrarySyncService
         var incoming = $"{path}.{replacedAt.UtcTicks}.incoming";
         await client.DownloadTrackAsync(id, incoming);
 
+        // Read after the download, which takes as long as the file is large.
+        var keptArt = false;
+        if (device.WeAreAdmin)
+        {
+            var owed = current.TagFieldsToSend & current.TagEdits.NewerThan(remote.TagEdits);
+            keptArt = current.ArtEditedAt is { } mine && !(remote.ArtEditedAt >= mine);
+            if (!RemakeEdits(current, path, incoming, owed, keptArt))
+            {
+                System.IO.File.Delete(incoming);
+                return true;
+            }
+        }
+
         // A version this device cannot read must not cost it the copy it can,
         // and an owner's own file is set aside where there is a screen to put
         // it back from. A download's old version is the server's to keep.
@@ -713,9 +793,8 @@ public class LibrarySyncService
                     ReplacedAt: replacedAt,
                     FileStamp: LibraryMirrorService.StampOf,
                     DatesAreGiven: true,
-                    TagsEditedAt: remote.TagsEditedAt,
-                    ArtEditedAt: remote.ArtEditedAt,
-                    TagFieldsEdited: remote.TagFieldsEdited));
+                    TagEdits: remote.TagEdits,
+                    ArtEditedAt: keptArt ? current.ArtEditedAt : remote.ArtEditedAt));
         }
         finally
         {
@@ -741,22 +820,49 @@ public class LibrarySyncService
         return true;
     }
 
+    // The edits made to this copy that the server has not got yet, made in the
+    // version about to take its place. False when they cannot be, which leaves
+    // this device with the copy that has them.
+    private bool RemakeEdits(Track track, string path, string incoming, TrackTagFieldSet owed, bool art)
+    {
+        try
+        {
+            if (owed != TrackTagFieldSet.None)
+                TrackTags.WriteToFile(incoming, TrackTags.Of(track), owed, namedAs: path);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Keeping this device's copy of {Path}: the new version does not take the tags edited here", LogPath.Short(path));
+            return false;
+        }
+
+        if (!art)
+            return true;
+
+        return LocalAlbumArtReader.EmbeddedIn(path) is { } picture
+            ? AlbumArtWriter.TryWrite(incoming, picture.Bytes, picture.MimeType, _logger, namedAs: path)
+            : AlbumArtWriter.TryRemove(incoming, _logger, namedAs: path);
+    }
+
     private const string CoverArtPath = "/api/flower/v1/cover-art";
 
     // Artwork somebody changed on another device, fetched from the server and
     // put into this device's own copies of those songs. The file first, as for
     // tags: a song told about a picture its file never got would be offered it
     // by no later pull.
-    private async Task ApplyNewerArtAsync(DiscoveredDevice device, IReadOnlyList<(Track Local, Track Remote)> newer)
+    private async Task ApplyNewerArtAsync(DiscoveredDevice device, IReadOnlyList<(Track Local, Track Remote)> found)
     {
-        if (newer.Count == 0)
-            return;
-
-        var applied = new List<(Track Track, DateTimeOffset EditedAt, string? FileStamp, ArtworkDimensions Artwork)>();
-        foreach (var (local, remote) in newer)
+        var owed = _artOwed.GetOrAdd(device.Fingerprint, _ => []);
+        var applied = new List<(Track Track, DateTimeOffset EditedAt, ArtworkDimensions Artwork)>();
+        foreach (var (local, remote) in Owing(owed, found))
         {
-            if (local.Path is not { } path || remote.ArtEditedAt is not { } editedAt || remote.OriginTrackId is not { } id)
+            if (Current(local, remote) is not { Path: { } path } current
+                || remote.ArtEditedAt is not { } editedAt || remote.OriginTrackId is not { } id
+                || current.ArtEditedAt == editedAt || device.WeAreAdmin && current.ArtEditedAt > editedAt)
+            {
+                Settle(owed, local);
                 continue;
+            }
 
             try
             {
@@ -764,11 +870,18 @@ public class LibrarySyncService
                 await request.AddPeerCredentialsAsync(_credentials, []);
                 using var response = await Http.SendAsync(request);
 
-                // No picture there is an answer too: it was removed.
+                // No picture there, which is an answer only if the catalog says
+                // so too: a server that cannot read its own file finds none.
                 bool written;
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
-                    written = AlbumArtWriter.TryRemove(path, _logger);
+                    if (remote.ArtWidth > 0)
+                    {
+                        _logger.LogDebug("{Alias} has no picture to give for {Path} just now; will ask again", device.Alias, LogPath.Short(path));
+                        continue;
+                    }
+
+                    written = _library.WritingTo(path, () => AlbumArtWriter.TryRemove(path, _logger));
                 }
                 else
                 {
@@ -777,18 +890,19 @@ public class LibrarySyncService
                     var mimeType = LocalAlbumArtReader.MimeTypeForBytes(bytes)
                                    ?? response.Content.Headers.ContentType?.MediaType ?? "image/jpeg";
                     written = TrackArtwork.Same(LocalAlbumArtReader.EmbeddedIn(path), new LocalAlbumArt(bytes, mimeType))
-                              || AlbumArtWriter.TryWrite(path, bytes, mimeType, _logger);
+                              || _library.WritingTo(path, () => AlbumArtWriter.TryWrite(path, bytes, mimeType, _logger));
                 }
 
                 if (!written)
                     continue;
 
-                applied.Add((local, editedAt, LibraryMirrorService.StampOf(path), ArtworkDimensions.OfFile(path)));
-                AlbumArtLoader.Invalidate(local);
+                applied.Add((current, editedAt, ArtworkDimensions.OfFile(path)));
+                Settle(owed, local);
+                AlbumArtLoader.Invalidate(current);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.IO.IOException)
             {
-                // Left as it was, and offered again by the next pull.
+                // Left as it was, and tried again by the next sync.
                 _logger.LogDebug(ex, "Could not fetch newer artwork for {Path}", LogPath.Short(path));
             }
         }
@@ -798,6 +912,11 @@ public class LibrarySyncService
             _logger.LogInformation("Applied artwork changed on another device to {Count} song(s) on this one", applied.Count);
     }
 
+    // The song as the library has it now, if it is still that song of the
+    // server's: what was found about it may be several syncs old.
+    private Track? Current(Track local, Track remote) =>
+        _library.Tracks.FirstOrDefault(t => t.Id == local.Id) is { } current && current.OriginTrackId == remote.OriginTrackId ? current : null;
+
     // Tags somebody edited on another device, written into this device's own
     // copies of those songs - the last leg of an edit's journey: device,
     // server, every other device.
@@ -806,34 +925,35 @@ public class LibrarySyncService
     // told about an edit its file never got would lose the edit at the next
     // launch and - having recorded it as received - never be offered it
     // again. A file that cannot be written is therefore left entirely alone,
-    // and is offered the same tags by the next pull.
-    private void ApplyNewerTags(IReadOnlyList<(Track Local, Track Remote)> newer)
+    // and tried again by the next sync.
+    private void ApplyNewerTags(DiscoveredDevice device, IReadOnlyList<(Track Local, Track Remote)> found)
     {
-        if (newer.Count == 0)
-            return;
-
-        var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, DateTimeOffset EditedAt, string? FileStamp, TrackTagFieldSet EditedFields)>();
-        foreach (var (local, remote) in newer)
+        var owed = _tagsOwed.GetOrAdd(device.Fingerprint, _ => []);
+        var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, TagEdits Dates)>();
+        foreach (var (local, remote) in Owing(owed, found))
         {
-            if (local.Path is not { } path || remote.TagsEditedAt is not { } editedAt)
+            if (Current(local, remote) is not { Path: { } path } current
+                || Library.TagsToTake(current, remote, device.WeAreAdmin) is var take && take == TrackTagFieldSet.None)
+            {
+                Settle(owed, local);
                 continue;
-
-            var tags = TrackTags.Of(remote);
-            var mine = TrackTags.Of(local);
+            }
 
             // Only what somebody edited, and only where this file differs. A
             // tag nobody touched is this file's own to keep, whatever the
             // server's copy says. Nothing to write means this device made the
             // edit, or both made the same one, and only the date is news.
-            var fields = TrackTags.Differences(mine, tags) & remote.TagFieldsEdited;
+            var tags = TrackTags.Of(remote);
+            var fields = TrackTags.Differences(TrackTags.Of(current), tags) & take;
             try
             {
+                // Writing tags into the file changes it, and it has not thereby
+                // become something to upload.
                 if (fields != TrackTagFieldSet.None)
-                    TrackTags.WriteToFile(path, tags, fields);
+                    _library.WritingTo(path, () => TrackTags.WriteToFile(path, tags, fields));
 
-                // What the file looks like now. Writing tags into it changed
-                // it, and it has not thereby become something to upload.
-                applied.Add((local, tags, fields, editedAt, LibraryMirrorService.StampOf(path), remote.TagFieldsEdited));
+                applied.Add((current, tags, fields, remote.TagEdits.Only(take)));
+                Settle(owed, local);
             }
             catch (Exception ex)
             {
@@ -1185,7 +1305,6 @@ public class LibrarySyncService
     private void SeedKnownServerState(string peerFingerprint, IReadOnlyList<Track> served)
     {
         var known = _knownServerState.GetOrAdd(peerFingerprint, _ => new ConcurrentDictionary<string, TrackStateSnapshot>());
-        var tagEdits = new ConcurrentDictionary<string, DateTimeOffset>();
         var artEdits = new ConcurrentDictionary<string, DateTimeOffset>();
         foreach (var track in served)
         {
@@ -1193,19 +1312,19 @@ public class LibrarySyncService
                 continue;
 
             known[originTrackId] = TrackStateSnapshot.Of(track);
-            if (track.TagsEditedAt is { } editedAt)
-                tagEdits[originTrackId] = editedAt;
             if (track.ArtEditedAt is { } repaintedAt)
                 artEdits[originTrackId] = repaintedAt;
         }
 
         // Replaced whole, unlike the state above: a song absent from here is
         // one the server has no edit for, and that is an answer too.
-        _knownServerTagEdits[peerFingerprint] = tagEdits;
         _knownServerArtEdits[peerFingerprint] = artEdits;
     }
 
-    // The same for artwork.
+    // How new the cover is that a server holds for each of its songs, as of the
+    // last catalog it served and whatever this device has sent it since. What
+    // LibraryMirrorService compares a cover changed here against, to tell one
+    // still owed to the server from one the server already has.
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, DateTimeOffset>> _knownServerArtEdits = new();
 
     public virtual DateTimeOffset? ServerArtEditedAt(string fingerprint, string trackId) =>
@@ -1213,18 +1332,6 @@ public class LibrarySyncService
 
     public virtual void NoteServerArtEditedAt(string fingerprint, string trackId, DateTimeOffset editedAt) =>
         _knownServerArtEdits.GetOrAdd(fingerprint, _ => new ConcurrentDictionary<string, DateTimeOffset>())[trackId] = editedAt;
-
-    // How new the tags are that a server holds for each of its songs, as of
-    // the last catalog it served and whatever this device has sent it since.
-    // What LibraryMirrorService compares a local edit against, to tell one
-    // still owed to the server from one the server already has.
-    private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, DateTimeOffset>> _knownServerTagEdits = new();
-
-    public virtual DateTimeOffset? ServerTagsEditedAt(string fingerprint, string trackId) =>
-        _knownServerTagEdits.TryGetValue(fingerprint, out var edits) && edits.TryGetValue(trackId, out var at) ? at : null;
-
-    public virtual void NoteServerTagsEditedAt(string fingerprint, string trackId, DateTimeOffset editedAt) =>
-        _knownServerTagEdits.GetOrAdd(fingerprint, _ => new ConcurrentDictionary<string, DateTimeOffset>())[trackId] = editedAt;
 
     // Per-peer, in-memory, and per-track: the highest total this device has
     // successfully told that peer, and the last thing that peer said about the
