@@ -185,6 +185,28 @@ public class TrackListBuilderTests
         Assert.Null(rows[2].RunCover);
     }
 
+    // Songs with no album are adjacent under an album sort without being one
+    // album: one's picture is not lent to the rest.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Songs_with_no_album_are_each_a_run_of_their_own(string? album)
+    {
+        var bare = T("Bare", artist: "A", album: album!);
+        var covered = T("Covered", artist: "B", album: album!);
+        covered.ArtWidth = covered.ArtHeight = 500;
+        var alsoBare = T("Also Bare", artist: "C", album: album!);
+
+        var rows = TrackListBuilder.Build([bare, covered, alsoBare], null, "Album", true);
+
+        Assert.All(rows, row =>
+        {
+            Assert.True(row.IsFirstInAlbumGroup);
+            Assert.Equal(1, row.AlbumGroupSize);
+            Assert.Null(row.RunCover);
+        });
+    }
+
     // Descending used to be implemented as Enumerable.Reverse over the fully
     // sorted sequence, which reverses ties as well as the primary key - so
     // Album-descending also listed every album's own tracks back to front.

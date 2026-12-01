@@ -199,9 +199,15 @@ public static class TrackListBuilder
         int i = 0;
         while (i < tracks.Count)
         {
-            var albumKey = tracks[i].Album ?? "";
-            int j = i;
-            while (j < tracks.Count && (tracks[j].Album ?? "") == albumKey) j++;
+            // A song with no album is a run of its own, drawn with its own
+            // cover: having no album in common is not sharing one.
+            var album = tracks[i].Album;
+            int j = i + 1;
+            if (!string.IsNullOrEmpty(album))
+            {
+                while (j < tracks.Count && tracks[j].Album == album)
+                    j++;
+            }
             int groupSize = j - i;
 
             // One answer for the whole run, since the art cell it greys out
