@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -225,6 +227,48 @@ public sealed class TrackTagsTests : IDisposable
         Assert.Equal([track.Id.ToKey()], response.NotWritten);
         Assert.Equal("Before", track.Title);
         Assert.Null(track.TagsEditedAt);
+    }
+
+    // UF-57: an older edit of two songs writes the first and stalls on the
+    // second; a newer edit of the first finishes meanwhile. The file and the
+    // library must still end up agreeing, on the newer.
+    [Fact]
+    public async Task An_older_edit_held_up_halfway_does_not_undo_a_newer_one_in_the_library()
+    {
+        var first = TaggedAudioFile.Create(_root, "first.wav", "Before");
+        var second = TaggedAudioFile.Create(_root, "second.wav", "Before");
+        var one = new Track { Title = "Before", Path = first };
+        var two = new Track { Title = "Before", Path = second };
+        var library = new Library([one, two]);
+        var at = DateTimeOffset.UtcNow;
+        static string TitleIn(string path)
+        {
+            using var file = TagLib.File.Create(path);
+            return file.Tag.Title;
+        }
+
+        Task older;
+        Task newer;
+        using (TagFileSave.Hold(second))
+        {
+            older = Task.Run(() => TrackTags.ApplyEdits(library,
+            [
+                new TrackTagEditDto(one.Id.ToKey(), at, new TrackTagsDto(Title: "Older"), TrackTagFieldSet.Title),
+                new TrackTagEditDto(two.Id.ToKey(), at, new TrackTagsDto(Title: "Older"), TrackTagFieldSet.Title),
+            ], NullLogger.Instance), TestContext.Current.CancellationToken);
+            SpinWait.SpinUntil(() => TitleIn(first) == "Older", TimeSpan.FromSeconds(1));
+            newer = Task.Run(() => TrackTags.ApplyEdits(library,
+                [new TrackTagEditDto(one.Id.ToKey(), at.AddMinutes(1), new TrackTagsDto(Title: "Newer"), TrackTagFieldSet.Title)],
+                NullLogger.Instance), TestContext.Current.CancellationToken);
+            // Not awaited: a hold is let go on the thread that took it.
+            newer.Wait(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+        }
+        await Task.WhenAll(older, newer);
+
+        Assert.Equal("Newer", TitleIn(first));
+        Assert.Equal("Newer", one.Title);
+        Assert.Equal(at.AddMinutes(1), one.TagEdits.At(TrackTagFieldSet.Title));
+        Assert.Equal("Older", two.Title);
     }
 
     // Which is newer is asked of each tag.

@@ -308,8 +308,14 @@ public static class TrackTags
     // The newest edit of each tag wins. One the library already has something
     // as new or newer for is dropped without a word - the device that sent it
     // gets the newer value back on its next pull.
+    //
+    // The songs' files are held from the first date compared to the library
+    // brought up to date: an older edit stalled on one file, with a newer one
+    // finishing meanwhile, left file and library disagreeing (UF-57). Another
+    // edit of the same songs waits its turn and compares its dates after.
     public static LibraryTagEditsResponseDto ApplyEdits(Library library, IReadOnlyList<TrackTagEditDto> edits, ILogger logger)
     {
+        using var held = TagFileSave.Hold([.. edits.Select(e => library.Find(e.TrackId)?.Path).OfType<string>().Distinct()]);
         var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, TagEdits Dates)>();
         var notWritten = new List<string>();
         foreach (var edit in edits)
