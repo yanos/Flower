@@ -73,6 +73,34 @@ ios_resolve_device() {
   esac
 }
 
+# Installs an app on the device, retrying when the connection, not the
+# install, failed. Over Wi-Fi, CoreDevice drops its tunnel to an idle phone,
+# awake or not, so after a minutes-long build the install has to bring it
+# back, and that first attempt is often reset ("CoreDeviceError error 4000",
+# "Connection reset by peer"); the next one succeeds. Any other failure, such
+# as a profile not covering the phone, is reported at once.
+ios_install_app() {
+  local device="$1" app="$2" attempt log status
+  log=$(mktemp)
+  for attempt in 1 2 3; do
+    set +e
+    xcrun devicectl device install app --device "$device" "$app" 2>&1 | tee "$log"
+    status=${PIPESTATUS[0]}
+    set -e
+    if [ "$status" -eq 0 ]; then
+      rm -f "$log"
+      return 0
+    fi
+    if ! grep -q -e "CoreDeviceError error 4000" -e "ControlChannelConnectionError" "$log" || [ "$attempt" -eq 3 ]; then
+      break
+    fi
+    echo "==> Could not reach the device; retrying (keeping the phone awake and unlocked helps)"
+    sleep 3
+  done
+  rm -f "$log"
+  return "$status"
+}
+
 # Prints the path of an installed provisioning profile that covers both this
 # app and this device; returns non-zero when there is none.
 #

@@ -125,8 +125,7 @@ else
 fi
 
 echo "==> Installing to device $DEVICE_ID"
-xcrun devicectl device install app \
-  --device "$DEVICE_ID" "$APP_PATH"
+ios_install_app "$DEVICE_ID" "$APP_PATH"
 
 echo "==> Launching $FLOWER_BUNDLE_ID"
 xcrun devicectl device process launch \
