@@ -44,6 +44,19 @@ public sealed class TrackTagsTests : IDisposable
         Assert.Equal(Everything, TrackTags.Of(scanned));
     }
 
+    // UF-45: a year typed as a date was written as none, erasing the file's.
+    [Fact]
+    public void A_year_that_is_not_a_number_leaves_the_files_year_alone()
+    {
+        var path = TaggedAudioFile.Create(_root, "song.wav", "Before");
+        TrackTags.WriteToFile(path, Everything);
+
+        TrackTags.WriteToFile(path, Everything with { Year = "1999-05-01" }, TrackTagFieldSet.Year);
+
+        var scanned = new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance).ImportFile(path)!;
+        Assert.Equal("1997", scanned.Year);
+    }
+
     [Fact]
     public void Tags_applied_to_a_track_are_the_tags_it_reports()
     {

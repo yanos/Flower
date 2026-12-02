@@ -186,6 +186,9 @@ public static class TrackTags
 
     public static uint ParseUnsigned(string? text) => uint.TryParse(text?.Trim(), out var value) ? value : 0;
 
+    public static bool IsUnsignedOrBlank(string? text) =>
+        string.IsNullOrWhiteSpace(text) || uint.TryParse(text.Trim(), out _);
+
     // Which fields of the two differ.
     public static TrackTagFieldSet Differences(TrackTagsDto a, TrackTagsDto b) =>
         TrackTagFieldSet.None
@@ -248,8 +251,10 @@ public static class TrackTags
             tag.Disc = tags.DiscNumber;
         if (fields.HasFlag(TrackTagFieldSet.DiscCount))
             tag.DiscCount = tags.DiscCount;
-        // Track.Year is the raw string; a tag's year is a number.
-        if (fields.HasFlag(TrackTagFieldSet.Year))
+        // Track.Year is the raw string; a tag's year is a number. One that is
+        // not ("1999-05-01") leaves the file's year alone rather than erase it
+        // (UF-45); Track Info refuses it before it gets here.
+        if (fields.HasFlag(TrackTagFieldSet.Year) && IsUnsignedOrBlank(tags.Year))
             tag.Year = ParseUnsigned(tags.Year);
         if (fields.HasFlag(TrackTagFieldSet.Genre))
             tag.Genres = tags.Genre is { } genre ? [genre] : [];

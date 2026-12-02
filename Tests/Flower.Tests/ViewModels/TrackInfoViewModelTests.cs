@@ -49,6 +49,44 @@ public class TrackInfoViewModelTests : PinnedDataDirectory
         Assert.Equal("Debaser", song.Title);
     }
 
+    // UF-45: "1999-05-01" or "3/12" in a number box is refused, not saved
+    // as none.
+    [Theory]
+    [InlineData("1999-05-01")]
+    [InlineData("3/12")]
+    public void A_number_box_holding_something_else_is_refused_and_nothing_is_saved(string typed)
+    {
+        var song = Song("Debaser");
+        song.Year = "1989";
+        song.TrackNumber = 1;
+        var info = Open(new Library([song]), [song]);
+        info.Title.Text = "Debaser (Demo)";
+        info.Year.Text = typed;
+        info.TrackNumber.Text = typed;
+
+        Assert.Empty(info.Save());
+
+        Assert.NotNull(info.SaveError);
+        Assert.Equal(typed, info.Year.Text);
+        Assert.Equal("Debaser", song.Title);
+        Assert.Equal("1989", song.Year);
+        Assert.Equal(1u, song.TrackNumber);
+    }
+
+    [Fact]
+    public void An_emptied_number_box_is_saved_as_none()
+    {
+        var song = Song("Debaser");
+        song.Year = "1989";
+        var info = Open(new Library([song]), [song]);
+        info.Year.Text = " ";
+
+        info.Save();
+
+        Assert.Null(info.SaveError);
+        Assert.Null(song.Year);
+    }
+
     // What plays from a server is a private copy whose Path is the stream's
     // URL. Editing that copy always failed, and left the library's song alone.
     [Fact]

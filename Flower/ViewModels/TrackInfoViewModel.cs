@@ -446,6 +446,15 @@ public sealed class TrackInfoViewModel : ViewModelBase
         if (edits.Count == 0 && compilation == null)
             return [];
 
+        // A number tag holds only a number: "1999-05-01" would be written as
+        // none, erasing the year (UF-45). Nothing is saved, and what was
+        // typed stays to be corrected.
+        if (edits.FirstOrDefault(e => !e.Tag.Accepts(e.Text)) is { Tag.NumberNamed: { } number })
+        {
+            SaveError = $"The {number} must be a whole number, such as {(number == "year" ? "1999" : "3")}.";
+            return [];
+        }
+
         var failed = new List<Track>();
         var edited = TrackTagEdits.Apply(
             Tracks,

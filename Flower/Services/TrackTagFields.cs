@@ -11,9 +11,17 @@ namespace Flower.Services;
 // Track Info supplies text; parsing produces a masked draft shared by the
 // local save and sync paths. Field application belongs to TrackTags in Core.
 public sealed class TrackTagField(
-    TrackTagFieldSet set, Func<Track, string> display, Func<TrackTagsDto, string?, TrackTagsDto> edit)
+    TrackTagFieldSet set, Func<Track, string> display, Func<TrackTagsDto, string?, TrackTagsDto> edit, string? numberNamed = null)
 {
     public TrackTagFieldSet Set { get; } = set;
+
+    // Set for a tag the file holds as a number, naming it for the message
+    // that refuses anything else (UF-45).
+    public string? NumberNamed { get; } = numberNamed;
+
+    // Text the tag can hold: anything, or for a number, a whole one or none.
+    public bool Accepts(string text) => NumberNamed == null || TrackTags.IsUnsignedOrBlank(text);
+
     public Func<Track, string> Display { get; } = display;
     public Func<TrackTagsDto, string?, TrackTagsDto> Edit { get; } = edit;
 }
@@ -24,13 +32,13 @@ public static class TrackTagFields
     public static readonly TrackTagField Artists = new(TrackTagFieldSet.Artists, t => t.Artists ?? "", (draft, v) => draft with { Artists = TrackTags.Blank(v) });
     public static readonly TrackTagField Album = new(TrackTagFieldSet.Album, t => t.Album ?? "", (draft, v) => draft with { Album = TrackTags.Blank(v) });
     public static readonly TrackTagField AlbumArtists = new(TrackTagFieldSet.AlbumArtists, t => t.AlbumArtists ?? "", (draft, v) => draft with { AlbumArtists = TrackTags.Blank(v) });
-    public static readonly TrackTagField TrackNumber = new(TrackTagFieldSet.TrackNumber, t => t.TrackNumber > 0 ? t.TrackNumber.ToString() : "", (draft, v) => draft with { TrackNumber = TrackTags.ParseUnsigned(v) });
-    public static readonly TrackTagField TrackCount = new(TrackTagFieldSet.TrackCount, t => t.TrackCount > 0 ? t.TrackCount.ToString() : "", (draft, v) => draft with { TrackCount = TrackTags.ParseUnsigned(v) });
-    public static readonly TrackTagField DiscNumber = new(TrackTagFieldSet.DiscNumber, t => t.DiscNumber > 0 ? t.DiscNumber.ToString() : "", (draft, v) => draft with { DiscNumber = TrackTags.ParseUnsigned(v) });
-    public static readonly TrackTagField DiscCount = new(TrackTagFieldSet.DiscCount, t => t.DiscCount > 0 ? t.DiscCount.ToString() : "", (draft, v) => draft with { DiscCount = TrackTags.ParseUnsigned(v) });
-    public static readonly TrackTagField Year = new(TrackTagFieldSet.Year, t => t.Year ?? "", (draft, v) => draft with { Year = TrackTags.Blank(v) });
+    public static readonly TrackTagField TrackNumber = new(TrackTagFieldSet.TrackNumber, t => t.TrackNumber > 0 ? t.TrackNumber.ToString() : "", (draft, v) => draft with { TrackNumber = TrackTags.ParseUnsigned(v) }, "track number");
+    public static readonly TrackTagField TrackCount = new(TrackTagFieldSet.TrackCount, t => t.TrackCount > 0 ? t.TrackCount.ToString() : "", (draft, v) => draft with { TrackCount = TrackTags.ParseUnsigned(v) }, "track count");
+    public static readonly TrackTagField DiscNumber = new(TrackTagFieldSet.DiscNumber, t => t.DiscNumber > 0 ? t.DiscNumber.ToString() : "", (draft, v) => draft with { DiscNumber = TrackTags.ParseUnsigned(v) }, "disc number");
+    public static readonly TrackTagField DiscCount = new(TrackTagFieldSet.DiscCount, t => t.DiscCount > 0 ? t.DiscCount.ToString() : "", (draft, v) => draft with { DiscCount = TrackTags.ParseUnsigned(v) }, "disc count");
+    public static readonly TrackTagField Year = new(TrackTagFieldSet.Year, t => t.Year ?? "", (draft, v) => draft with { Year = TrackTags.Blank(v) }, "year");
     public static readonly TrackTagField Genre = new(TrackTagFieldSet.Genre, t => t.Genre ?? "", (draft, v) => draft with { Genre = TrackTags.Blank(v) });
-    public static readonly TrackTagField BeatsPerMinute = new(TrackTagFieldSet.BeatsPerMinute, t => t.BeatsPerMinute > 0 ? t.BeatsPerMinute.ToString() : "", (draft, v) => draft with { BeatsPerMinute = TrackTags.ParseUnsigned(v) });
+    public static readonly TrackTagField BeatsPerMinute = new(TrackTagFieldSet.BeatsPerMinute, t => t.BeatsPerMinute > 0 ? t.BeatsPerMinute.ToString() : "", (draft, v) => draft with { BeatsPerMinute = TrackTags.ParseUnsigned(v) }, "BPM");
     public static readonly TrackTagField InitialKey = new(TrackTagFieldSet.InitialKey, t => t.InitialKey ?? "", (draft, v) => draft with { InitialKey = TrackTags.Blank(v) });
     public static readonly TrackTagField Grouping = new(TrackTagFieldSet.Grouping, t => t.Grouping ?? "", (draft, v) => draft with { Grouping = TrackTags.Blank(v) });
     public static readonly TrackTagField Composers = new(TrackTagFieldSet.Composers, t => t.Composers ?? "", (draft, v) => draft with { Composers = TrackTags.Blank(v) });

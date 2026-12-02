@@ -4,7 +4,7 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-43 to UF-45, UF-47, UF-49, UF-50, UF-52 and UF-57
+**Status:** UF-40, UF-41, UF-43, UF-44, UF-47, UF-49, UF-50, UF-52 and UF-57
 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
 sync, tag and cover editing, changes from several sources, local against
 downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
@@ -51,9 +51,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   reported.** Reproduced (`LibraryMirrorService.cs:991`). It is only logged, and the
   unchanged file is not offered again, so it stays on the one device. Fix: show the
   refusal, and a way out of it.
-- **UF-45 — A year or number typed as "1999-05-01" or "3/12" erases that tag in the
-  file.** Reproduced for the year (`TrackTags.cs:253`). `ParseUnsigned` reads it as
-  0. Fix: refuse what is not a number before saving.
 - **UF-49 — A download is not checked to be a song.** Reproduced
   (`LibraryDownloadService.cs:75`). A page answered with 200, from a proxy or a
   captive portal, is saved as the song, and downloading again answers that it is
