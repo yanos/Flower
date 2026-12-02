@@ -27,11 +27,15 @@ handful of friends or family also listening.
 
 ## No Users Yet
 
-No released users and no data anyone depends on. **Backward compatibility is
-not a constraint**: change the sync protocol, on-disk JSON, the server DB
-schema, config keys and defaults outright, and delete the old path rather than
-keeping a fallback. Flower speaks only its own protocol (OpenSubsonic was
-removed; `docs/SYNC-PLAN.md`, "OpenSubsonic, built and removed").
+Only the owner uses Flower so far. Keep compatibility work proportionate:
+prefer optional API additions, explicitly advertised capabilities, and writes
+that name the fields they change. Missing fields preserve existing state;
+unknown feature definitions must not be silently overwritten. See `docs/API.md`
+for the contract. An intentional breaking protocol change is still allowed,
+with an explicit major-version boundary; don't build indefinite compatibility
+layers. On-disk formats, config and defaults may still change directly, with
+SQLite schema changes expressed as migrations. Flower speaks only its own
+protocol (OpenSubsonic was removed; `docs/SYNC-PLAN.md`).
 
 ## Docs
 

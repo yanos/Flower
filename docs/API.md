@@ -2,7 +2,16 @@
 
 HTTP API for clients connecting to `Flower.Server`. Most routes require a paired device; exceptions are noted below. Flower uses its own protocol and doesn't support Subsonic clients.
 
-**Compatibility:** The API may change between early releases. Check your app and server versions when integrating.
+**Compatibility:** Discovery advertises `protocolMajor`, `serverVersion` and
+`capabilities`. New optional fields and new capabilities extend the current
+major; changed meanings or required fields need an intentional compatibility
+boundary. Readers ignore unknown object properties. Writes preserve omitted
+fields and explicitly name fields they replace. Do not infer capability from
+the application version or from the legacy discovery `version: "2.0"`.
+
+The selective-write contract is the current early-release baseline: update
+both app and server when adopting it. Clients do not send selective track-state
+reports to a server that has not advertised support.
 
 For server installation, use [Self-hosting](SELF-HOSTING.md). For the trust
 model, see [Security](SECURITY.md). The route implementations are in
@@ -269,6 +278,7 @@ with a nonce are signed.
 |---|---|
 | `alias` | The name actually announced, which differs from the configured one when another server already had it |
 | `fingerprint`, `publicKey` | What a client pins, and checks against a pairing invite's `fp` |
+| `protocolMajor`, `serverVersion`, `capabilities` | Flower's protocol major (currently `1`), server build, and supported extension identifiers. Capability describes implementation, not permission or whether a feature is enabled. Missing or unknown identifiers grant no feature support |
 | `trustsCaller` | `true` verified; `false` no key on file for the claimed fingerprint, told only to a caller whose request is self-signed by that fingerprint's key (a revoked device still holds it), and believed by a client only when the answer is signed; `null` otherwise: no identity claimed, a fingerprint claimed without its key, or a signature that merely failed |
 | `libraryToken` | Change token for the catalog. Paired clients poll this route about every 5s and sync when it moves. A play does not move it |
 | `listeningToken` | Change token for the catalog's listening: plays, when last played, resume positions. Moves on every play, where `libraryToken` does not. **Verified administrators only**, `null` otherwise. An owner's device that sees only this one move asks `GET /listening` for the songs that moved |
@@ -285,6 +295,13 @@ A verified call also carries the device's current `X-Flower-Alias`, and this is
 where a rename lands in the server's device list. A signed call's answer is
 signed back (see "What the server signs back"); a client unpairs on
 `trustsCaller: false` only when it is.
+
+Current capabilities: `track-state.selective.v1`, `sync.echo-transition.v1`,
+`catalog.metadata.v1`, `plays.durable.v1`, `playlists.selective.v1`,
+`listening.delta.v1`, `playlists.revisions.v1`, `cover-art.batch.v1`,
+`album-progress.v1`, and `stream-tickets.v1`. Feature-specific discovery
+fields such as `vibePlaylists` still describe availability. Clients refuse
+sync against an explicitly unsupported protocol major.
 
 ## Pairing
 
@@ -391,11 +408,17 @@ body's `ListeningToken` (the listening as of this body). A guest's body has no
 identity (`Id`, `AlbumId`, `ArtistId`, `CoverArt`), tags, technical fields,
 `RelativePath` below the library folder, per-device `PlayCounts` keyed by
 fingerprint, `DateAdded`, `LastPlayed`, `Starred`, the per-track
-playback options, and three kinds of edit date — `TagEdits` (with the full `Tags`
-when set), `ArtEditedAt`, `FileReplacedAt` — that tell a device holding its own
+playback options, and three kinds of edit date — `TagEdits`, `ArtEditedAt`,
+`FileReplacedAt` — that tell a device holding its own
 copy that the server's is newer. `TagEdits` dates each edited tag by itself, as
 `<fields>@<UTC ticks>` separated by `;`, where `fields` is a bit mask of
 `TrackTagFieldSet`.
+
+`Tags` carries catalog metadata even for unedited files: composer, BPM,
+grouping, comment and the other rule inputs must reach streaming clients too.
+Lyrics are included only when the song carries explicit tag edits. `Tags`
+being present is not evidence of an edit; only `TagEdits` authorizes applying
+metadata to a client's own file.
 
 `Removed` lists the ids of songs taken out on purpose. A device drops its own
 copy only for a song *named* here, never for one merely absent from `Songs` — a
@@ -424,10 +447,19 @@ after restoring a backup, is pushed back.
 
 ```json
 {"Changes": [
-  {"Id": "…", "BaseRevision": 1763990000123, "Playlist": { … }},
+  {"Id": "…", "BaseRevision": 1763990000123, "Fields": ["Name"], "Playlist": {"Id": "…", "Name": "Renamed"}},
   {"Id": "…", "BaseRevision": 1763990000456, "Delete": true}
 ]}
 ```
+
+`Fields` names only properties to replace: `Name`, `Tracks`, `Rules`,
+`IsFolder`, `ParentId`, `SortKey`, `VibePrompt`, `VibeInstrumental`. Other
+properties survive unchanged, including ones introduced by a newer server.
+Naming a nullable property and setting it to null explicitly clears it.
+Existing-playlist writes require `Fields`; unknown field names are refused
+with `400 invalid-request`. New playlists (`BaseRevision: 0`) may omit it and
+supply a complete definition. Malformed changes are rejected before applying
+any of the batch.
 
 `BaseRevision` is the server's revision the change is based on, `0` for a
 playlist the device has no version of. Each change succeeds or fails on its
@@ -473,7 +505,9 @@ returns `409 conflict`. Fetch `GET /library` to establish a new baseline.
 
 Events, not totals, because a browser tab has no durable counter to state a
 total from. `EventId` makes a retry safe: the server drops one the same device
-has already sent, remembering up to 5,000 per device for six hours. An event
+has already sent, remembering up to 5,000 per device for six hours in SQLite.
+The event ID and count commit together, so a lost answer remains safe to retry
+after a server restart, within those bounds. A failed write remains retryable. An event
 is a play heard, sent once it has been: the play count and `LastPlayed` move
 together. An event with `"Skipped": true` is a skip instead, and moves the skip
 count alone.
@@ -492,6 +526,17 @@ limit it is a `400`.
 report of plays alone moves only the listening token. A star, an option or a
 `DateAdded` moves the library token.
 
+Every value except `TrackId` is optional. Omitted or null settings leave the
+server's existing values untouched; explicit `false` or `0` replaces them.
+Clients compare each field with the fetched baseline and send only fields that
+changed, so reporting a play cannot reset an unrelated setting. To clear a
+resume position, send `ResumePositionChanged: true` with no position; a
+non-null `ResumePositionSeconds` also marks it changed. `LastPlayedAt` names
+the listen the position belongs to. Settings edits do not require a play.
+Resume positions must be finite, nonnegative and representable as a TimeSpan;
+counts must be nonnegative and volume adjustment is -100 through 100.
+The entire batch is validated before any mutation.
+
 Totals, not events: `Count` is this device's own play count for the track —
 plays counted in Flower — filed under the fingerprint the signature proved and
 merged by max, so re-sending converges. `SkipCount` is the same for skips.
@@ -505,8 +550,13 @@ raises it, to the highest any admin device reports, so two Macs sharing one
 Music.app history count it once. `ImportedSkipCount` is Music.app's skip
 count, by the same rule.
 
-Store the returned tokens so the next poll doesn't fetch changes the client
-just reported.
+The response also carries `X-Flower-Previous-Library-Token` and
+`X-Flower-Previous-Listening-Token`, captured with the resulting tokens under
+the library lock. Suppress an echo only when the previous token is one the
+client actually fetched or reached through an already verified transition.
+A resulting token alone may include unrelated edits and never proves that
+the client caused everything it covers. Mirroring responses do not establish
+that transition; their resulting token alone must not suppress a pull.
 
 ### `POST /album-progress`
 
@@ -938,7 +988,10 @@ A paired client polls `/info`, compares tokens, and opens a sync session only
 when one has moved. A session can include a conditional `GET /library`, a listening delta,
 playlist changes, a `/track-state` report, an `/album-progress` exchange and
 a `/log/report`, according to what changed. A client that is refused with `429` backs off for a full
-window rather than retrying into it.
+window rather than retrying into it. Failed catalog, listening or playlist
+work stays pending and retries on an independent timer with 5–60 second
+backoff, even if discovery reports no further changes. A fresh changed token
+may start a new attempt; the rate-limit cool-off still applies.
 
 ## Where to read next
 

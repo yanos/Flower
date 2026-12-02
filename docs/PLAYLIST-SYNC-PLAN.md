@@ -10,6 +10,14 @@ versioned and merged between devices and `Flower.Server`.
 **Status (November 2026): built.** Phase 1 fixed UF-18, UF-20 and UF-24,
 phase 2 UF-19, UF-21 and UF-22, and phase 3 UF-23. Nothing in this plan is left.
 
+December 2026 API hardening: changes to an existing playlist now carry an
+explicit `Fields` list. The server checks its revision and applies only those
+fields, preserving properties introduced after the client was built. A
+name-only patch does not replace its tracks or its smart/Vibe definition.
+Sessions report success or failure to the coordinator, so a failed GET or push
+is retried even when discovery's token does not move. `API.md` is the current
+wire reference; the descriptions below record the original implementation.
+
 ## Why patching stops working
 
 Recent fixes (UF-6, UF-7, UF-10, UF-17) were each correct and each worked around

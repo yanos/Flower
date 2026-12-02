@@ -7,6 +7,26 @@
 
 Two related goals, unified by one decision below: sync music (files + metadata) between Flower desktop (Windows/macOS/Linux) and Flower mobile (iOS/Android) across all six desktop×phone permutations; and support "self-hosting," where a server (user's NAS/home box/VPS, or another Flower app on the network) holds a canonical library that other Flower apps stream/sync against.
 
+### API hardening — December 2026
+
+Discovery now advertises Flower's protocol major, server build and explicit
+capabilities independently of the inherited LocalSend version. New fields are
+optional; writes preserve omitted values. Track-state reports send only changed
+settings, distinguish clearing a resume position from omitting it, and validate
+the complete batch before mutation. A client keeps unsupported writes pending.
+Playlist writes name their writable fields, so properties a client does not
+know survive its edit. See `API.md` for the current contract.
+
+Echo suppression requires an exact before/after token transition whose
+predecessor the client fetched or already verified. Mirroring's resulting token
+alone is not such a proof. Failed sync work retries independently of discovery
+changes, with bounded backoff and the existing rate-limit cool-off.
+
+Unedited songs now carry the metadata smart-playlist evaluation needs. Browser
+play-event IDs and their count updates commit together in SQLite (migration
+24), retaining the existing six-hour / 5,000-per-device retry bounds across
+server restarts. A failed commit publishes no in-memory listening change.
+
 ## Architecture prerequisite (decided)
 
 iOS owns its music files itself — its own sandboxed Documents-folder library, imported/read via TagLib, same as desktop's `Importer` scans `~/Music`. **No `MPMediaLibrary`/Apple Music integration.** `Track.Path` stays a plain filesystem path on iOS. (This overturned an earlier cross-platform proposal to read iOS's library through `MPMediaLibrary`; that document is gone, and the reason it was wrong is the paragraph below, which is the part worth keeping.)
