@@ -238,6 +238,14 @@ public sealed class SongFileReplacer(
 
         if (!File.Exists(record.Path))
         {
+            // Deleted by hand since: nothing is left to put back. A drive that
+            // is away is not that, and its file is still on it (UF-58).
+            if (RootOf(record.Path) is not { } root || !LibraryFolders.WasDeleted(record.Path, root))
+            {
+                return Refuse(ReplacementRefusal.CannotWrite,
+                    $"{Path.GetFileName(record.OriginalPath)} can't be reached. Connect the drive it is on, then try again.");
+            }
+
             library.ForgetReplacedFiles([record.Path]);
             return new ReplacementResult(ReplacementRefusal.None);
         }

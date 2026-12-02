@@ -65,6 +65,46 @@ public sealed class SongFileReplacerTests : PinnedDataDirectory
         Assert.NotNull(Open().Tracks.Single().FileReplacedAt);
     }
 
+    // UF-58: Restore with the drive away found no file, reported success and
+    // dropped the record, leaving the old file with nothing to restore it from.
+    [Fact]
+    public void Restoring_a_replaced_file_whose_drive_is_away_says_so_and_keeps_it_on_record()
+    {
+        var path = TaggedAudioFile.Create(Music, "song.wav", "Song", seed: 1);
+        var oldAudio = AudioOf(path);
+        var incoming = TaggedAudioFile.Create(DataDirectory, "incoming.wav", "Song", seed: 9);
+        var library = Open();
+        Scan(library);
+        Assert.True(Replacer(library).Replace(library.Tracks.Single(), incoming, ".wav", new ReplacementOptions(Confirmed: true)).Succeeded);
+        var setAside = library.ReplacedFiles.Single().Path;
+
+        Directory.Move(Music, Music + "-away");
+        var whileAway = Replacer(library).Restore(setAside);
+        Directory.Move(Music + "-away", Music);
+
+        Assert.False(whileAway.Succeeded);
+        Assert.Contains("can't be reached", whileAway.Error);
+        Assert.Equal(setAside, library.ReplacedFiles.Single().Path);
+        Assert.True(Replacer(library).Restore(setAside).Succeeded);
+        Assert.Equal(oldAudio, AudioOf(path));
+    }
+
+    [Fact]
+    public void Restoring_a_replaced_file_deleted_by_hand_forgets_it()
+    {
+        var path = TaggedAudioFile.Create(Music, "song.wav", "Song", seed: 1);
+        var incoming = TaggedAudioFile.Create(DataDirectory, "incoming.wav", "Song", seed: 9);
+        var library = Open();
+        Scan(library);
+        Replacer(library).Replace(library.Tracks.Single(), incoming, ".wav", new ReplacementOptions(Confirmed: true));
+        var setAside = library.ReplacedFiles.Single().Path;
+
+        File.Delete(setAside);
+
+        Assert.True(Replacer(library).Restore(setAside).Succeeded);
+        Assert.Empty(library.ReplacedFiles);
+    }
+
     // UF-48: a replacement stopped at any point - the app killed, the phone
     // out of battery - must leave the song a whole file at its path. So the
     // path is never seen empty, from first rename to last.
