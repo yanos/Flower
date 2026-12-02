@@ -2370,11 +2370,13 @@ namespace Flower.Models
             var kept = mine == TrackTagFieldSet.None ? null : TrackTags.Of(existing);
             var keptDates = kept == null ? TagEdits.None : existing.TagEdits.Only(mine);
 
-            // Every tag, where the source sent every tag (TrackDto.Tags, for a
-            // song somebody has edited); the fields below then restate the
-            // ones a catalog always carries.
+            // Extended catalog metadata is independent of edits. An absent
+            // Tags object leaves fields an older/partial catalog did not send
+            // alone. Unedited catalogs omit lyrics, so preserve those too.
             if (remote.TagsEditedAt != null)
                 TrackTags.ApplyTo(existing, TrackTags.Of(remote));
+            else if (remote.HasCatalogMetadata)
+                TrackTags.ApplyTo(existing, TrackTags.Of(remote), TrackTagFieldSet.All & ~TrackTagFieldSet.Lyrics);
             existing.TagEdits = remote.TagEdits.With(keptDates);
             existing.TagFieldsToSend &= mine;
             existing.ArtEditedAt = remote.ArtEditedAt;

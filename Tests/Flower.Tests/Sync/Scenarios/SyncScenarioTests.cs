@@ -233,6 +233,26 @@ public class SyncScenarioTests : PinnedDataDirectory
         Assert.True(client.LibrarySync.CausedPeerListeningToken(server.Fingerprint, server.Library.ListeningToken));
     }
 
+    [Fact]
+    public async Task Unedited_metadata_refreshes_existing_placeholders_and_survives_a_partial_catalog()
+    {
+        var source = ServerTrack("One");
+        source.Composers = "Bach";
+        using var server = new SimulatedFlowerServer([source]);
+        var client = NewClient();
+        await client.PullLibraryAsync(server);
+        Assert.Equal("Bach", client.Single("One").Composers);
+        server.Library.Tracks.Single().Composers = "Mozart";
+        server.Library.NotifyLibraryChanged();
+        await client.PullLibraryAsync(server);
+        Assert.Equal("Mozart", client.Single("One").Composers);
+
+        var partial = LibraryDtoMapper.ToTrackDto(server.Library.Tracks.Single(), server.Fingerprint) with { Tags = null };
+        client.Library.MergeSyncedTracks(server.Fingerprint,
+            [LibrarySyncMapper.ToPlaceholderTrack(partial, server.Fingerprint, client.Key.Fingerprint)]);
+        Assert.Equal("Mozart", client.Single("One").Composers);
+    }
+
     // Nothing pulled yet, so nothing for plays to land on: the catalog first.
     [Fact]
     public async Task Plays_before_any_catalog_ask_for_the_catalog()

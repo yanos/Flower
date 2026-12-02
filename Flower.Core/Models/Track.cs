@@ -337,6 +337,12 @@ namespace Flower.Models
         [JsonIgnore]
         internal long? KnownAt { get; set; }
 
+        // Presence of the optional catalog Tags object on an incoming track.
+        // Only the mapper/merge uses it; absence must not blank metadata that
+        // this client already knows. It is not an edit or persisted state.
+        [JsonIgnore]
+        internal bool HasCatalogMetadata { get; set; }
+
         // Which of this song's tags a person has edited, in Flower, on any
         // device, and when - nothing for a song nobody has edited, whose tags
         // are simply whatever its file arrived with.

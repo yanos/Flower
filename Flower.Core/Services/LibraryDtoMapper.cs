@@ -175,7 +175,9 @@ public static class LibraryDtoMapper
             DiscNumber: track.DiscNumber > 0 ? (int)track.DiscNumber : null,
             DiscCount: track.DiscCount > 0 ? (int)track.DiscCount : null,
             TagEdits: track.TagsEditedAt != null ? track.TagEdits : null,
-            Tags: track.TagsEditedAt != null ? TrackTags.Of(track) : null,
+            // Rule inputs and Track Info must not depend on whether Flower
+            // edited the file. Lyrics travel only with an explicit edit.
+            Tags: track.TagsEditedAt != null ? TrackTags.Of(track) : TrackTags.Of(track) with { Lyrics = null },
             ArtEditedAt: track.ArtEditedAt,
             FileReplacedAt: track.FileReplacedAt,
             ArtWidth: track.ArtWidth > 0 ? track.ArtWidth : null,

@@ -158,16 +158,9 @@ public sealed record TrackDto(
     // the same as Track above.
     int? DiscNumber = null,
     int? DiscCount = null,
-    // Flower-specific. Which of this song's tags a person has edited, and when
-    // each was (Track.TagEdits), and - only for a song that has been - the whole
-    // of what they now are. A receiving device takes the ones dated later than
-    // its own: into a placeholder's metadata, and into its own copy of the file
-    // if it has one, whose other tags it keeps. Sent whole rather than as the
-    // handful of fields above because an edit can touch any tag Track Info
-    // shows, and most of those have no field here; sent only for edited songs
-    // because for every other one the fields above are all a placeholder is
-    // ever shown with, and sixteen thousand copies of "no composer, no comment,
-    // no lyrics" are sixteen thousand too many.
+    // Per-field edit dates, separate from catalog metadata. Tags carries
+    // rule inputs even for unedited songs, so its presence is never an edit.
+    // Lyrics are omitted for unedited songs to keep the catalog bounded.
     TagEdits? TagEdits = null,
     TrackTagsDto? Tags = null,
     // Flower-specific. When this song's artwork was last changed by a person

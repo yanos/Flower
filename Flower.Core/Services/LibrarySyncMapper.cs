@@ -126,10 +126,11 @@ public static class LibrarySyncMapper
             // See TrackDto.ArtWidth - nor one to look for a picture in.
             ArtWidth = song.ArtWidth ?? 0,
             ArtHeight = song.ArtHeight ?? 0,
+            HasCatalogMetadata = song.Tags != null,
         };
 
-        // A song whose tags somebody has edited arrives with all of them (see
-        // TrackDto.Tags), and they replace the handful mapped above - the same
+        // Catalog metadata arrives independently of edit dates. It replaces
+        // the handful mapped above - the same
         // values for those, plus every tag that has no field of its own on the
         // wire. The title keeps its fallback: the server names an untitled
         // song after its file, and the tags alone would leave it nameless.
