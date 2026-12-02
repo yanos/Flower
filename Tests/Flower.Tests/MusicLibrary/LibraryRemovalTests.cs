@@ -246,4 +246,44 @@ public class LibraryRemovalTests : PinnedDataDirectory
 
         Assert.Equal(["/music/b.mp3", "/music/a.mp3"], library.ExcludedPaths.Select(e => e.Path));
     }
+
+    // UF-51: a removed song's file gone, and another one at its path since -
+    // a better rip of the album - is not the file that was removed, so Delete
+    // Files leaves it, after a restart too.
+    [Fact]
+    public void Deleting_removed_files_leaves_a_different_file_now_at_the_same_path()
+    {
+        var dbPath = Path.Combine(DataDirectory, "flower.db");
+        var music = Path.Combine(DataDirectory, "music");
+        var path = TaggedAudioFile.Create(music, "song.wav", "Old rip", seed: 1);
+        var (library, _) = Open(dbPath, [File(path, "Old rip")]);
+        LibraryRemoval.Remove(library, library.Tracks, deleteFiles: false, NullLogger.Instance);
+
+        System.IO.File.Delete(path);
+        TaggedAudioFile.Create(music, "song.wav", "New rip", seed: 9);
+        var newRip = System.IO.File.ReadAllBytes(path);
+        var (restarted, _) = Open(dbPath);
+        var (deleted, notDeleted) = LibraryRemoval.DeleteRemovedFiles(restarted, [path], [music], NullLogger.Instance);
+
+        Assert.Equal((0, 1), (deleted, notDeleted));
+        Assert.Equal(newRip, System.IO.File.ReadAllBytes(path));
+    }
+
+    // The file that was removed is still the one deleted.
+    [Fact]
+    public void Deleting_removed_files_deletes_the_removed_file_after_a_restart()
+    {
+        var dbPath = Path.Combine(DataDirectory, "flower.db");
+        var music = Path.Combine(DataDirectory, "music");
+        var path = TaggedAudioFile.Create(music, "song.wav", "Song");
+        var (library, _) = Open(dbPath, [File(path, "Song")]);
+        LibraryRemoval.Remove(library, library.Tracks, deleteFiles: false, NullLogger.Instance);
+
+        var (restarted, _) = Open(dbPath);
+        var (deleted, notDeleted) = LibraryRemoval.DeleteRemovedFiles(restarted, [path], [music], NullLogger.Instance);
+
+        Assert.Equal((1, 0), (deleted, notDeleted));
+        Assert.False(System.IO.File.Exists(path));
+        Assert.Empty(restarted.ExcludedPaths);
+    }
 }

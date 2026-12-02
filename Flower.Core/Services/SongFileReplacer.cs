@@ -66,7 +66,9 @@ public sealed record ReplacementResult(
 // and then set aside (Library.ReplacedFiles) if its audio was different, or
 // deleted if the two differ in tags and artwork alone.
 //
-// Not safe for two replacements of one song at once; callers serialise.
+// Each holds the song's file (TagFileSave.Hold) from first look to last
+// rename, so a tag save, or another replacement, takes its turn before or
+// after, never halfway through.
 public sealed class SongFileReplacer(
     Library library, Importer.Importer importer, IAudioProbe probe, Func<IReadOnlyList<string>> libraryRoots, ILogger logger,
     Action<string, string>? moveAcrossVolumes = null)
@@ -91,6 +93,10 @@ public sealed class SongFileReplacer(
         var sameKind = string.Equals(Path.GetExtension(oldPath), extension, StringComparison.OrdinalIgnoreCase);
         var target = sameKind ? oldPath : Path.ChangeExtension(oldPath, extension);
         var name = Path.GetFileName(target);
+        using var held = TagFileSave.Hold(oldPath, target);
+        if (library.Tracks.FirstOrDefault(t => t.Id == track.Id)?.Path != oldPath)
+            return Refuse(ReplacementRefusal.CannotWrite, $"{name} changed while it was being replaced; try again.");
+
         if (!Importer.Importer.IsImportable(target) || importer.ReadAs(newFile, target) is not { } incoming)
             return Refuse(ReplacementRefusal.Unreadable, $"The new version of {name} is not an audio file that can be read.");
 
@@ -131,6 +137,13 @@ public sealed class SongFileReplacer(
 
         void PutBack()
         {
+            // The same single step back, for the same reason.
+            if (inPlace && sameKind && File.Exists(target) && File.Exists(holding))
+            {
+                File.Replace(holding, target, newFile, ignoreMetadataErrors: true);
+                return;
+            }
+
             if (inPlace && File.Exists(target))
                 File.Move(target, newFile, overwrite: true);
             else if (beside != null && File.Exists(beside))
@@ -143,14 +156,29 @@ public sealed class SongFileReplacer(
         try
         {
             beside = MoveBeside(newFile, target);
-            if (hadOld)
-                File.Move(oldPath, holding);
 
-            // Removed from the library and only waiting to be cleaned up.
-            if (!sameKind && File.Exists(target))
-                LibraryRemoval.TrashOrDelete(target);
-            File.Move(beside, target);
-            inPlace = true;
+            // The song's path never stands empty, so a process stopped at any
+            // point leaves a whole file there, old or new (UF-48).
+            if (sameKind && hadOld)
+            {
+                // Links the old file to holding (copies it, where links are
+                // not to be had), then renames the new one over it in one step.
+                File.Replace(beside, target, holding, ignoreMetadataErrors: true);
+                inPlace = true;
+            }
+            else
+            {
+                // Removed from the library and only waiting to be cleaned up.
+                if (!sameKind && File.Exists(target))
+                    LibraryRemoval.TrashOrDelete(target);
+                File.Move(beside, target);
+                inPlace = true;
+
+                // Stopped before this, both files are there: a song twice
+                // over, which a scan shows, rather than one lost.
+                if (hadOld)
+                    File.Move(oldPath, holding);
+            }
 
             if (options.KeepTags)
                 CarryTags(current, hadOld ? holding : null, oldPath, target, oldArt == null && drawnArt != null);
@@ -223,6 +251,7 @@ public sealed class SongFileReplacer(
             return result;
         }
 
+        using var held = TagFileSave.Hold(record.OriginalPath);
         try
         {
             if (File.Exists(record.OriginalPath))

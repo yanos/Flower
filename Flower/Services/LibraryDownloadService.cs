@@ -72,7 +72,7 @@ public class LibraryDownloadService
             var destination = ResolveDestination(track, folder);
             Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? folder);
 
-            await client.DownloadTrackAsync(originTrackId, destination);
+            destination = await client.DownloadTrackAsync(originTrackId, destination, () => FallbackDestination(track, folder));
 
             // A scan or a sync may have replaced the track meanwhile.
             track = _library.Tracks.FirstOrDefault(t => t.Id == track.Id) ?? track;
@@ -149,10 +149,16 @@ public class LibraryDownloadService
     // Falls back to the old id-based name whenever the origin sent no relative
     // path (a third-party server - see Track.OriginRelativePath) or sent one
     // that sanitizes away to nothing.
-    private string ResolveDestination(Track track, string folder)
+    // Named for the song's id, so unique by construction.
+    private static string FallbackDestination(Track track, string folder)
     {
         var extension = string.IsNullOrEmpty(track.OriginFileExtension) ? "mp3" : track.OriginFileExtension;
-        var fallback = Path.Combine(folder, $"{track.Id:N}.{extension}");
+        return Path.Combine(folder, $"{track.Id:N}.{extension}");
+    }
+
+    private string ResolveDestination(Track track, string folder)
+    {
+        var fallback = FallbackDestination(track, folder);
 
         if (SafeRelativePath(track.OriginRelativePath) is not { } relative)
             return fallback;

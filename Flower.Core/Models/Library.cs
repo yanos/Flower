@@ -994,10 +994,12 @@ namespace Flower.Models
         // nothing left for a scan to be kept away from.
         public int ForgetExcludedPaths(IReadOnlyCollection<string> paths) => TakeOffExcludedList(paths);
 
-        public bool IsExcludedPath(string path)
+        public bool IsExcludedPath(string path) => FindExcludedPath(path) != null;
+
+        public ExcludedPath? FindExcludedPath(string path)
         {
             lock (_excludedGate)
-                return _excludedPaths.ContainsKey(path);
+                return _excludedPaths.GetValueOrDefault(path);
         }
 
         private int TakeOffExcludedList(IReadOnlyCollection<string> paths)
@@ -1040,7 +1042,7 @@ namespace Flower.Models
                 return;
 
             var now = DateTimeOffset.UtcNow;
-            var stored = new List<string>(paths.Count);
+            var stored = new List<ExcludedPath>(paths.Count);
             lock (_excludedGate)
             {
                 // Under the spelling already on the list, where there is one,
@@ -1048,8 +1050,9 @@ namespace Flower.Models
                 foreach (var path in paths)
                 {
                     var spelling = _excludedPaths.TryGetValue(path, out var existing) ? existing.Path : path;
-                    _excludedPaths[path] = new ExcludedPath(spelling, now);
-                    stored.Add(spelling);
+                    var excluded = new ExcludedPath(spelling, now, FileStamp.Of(path));
+                    _excludedPaths[path] = excluded;
+                    stored.Add(excluded);
                 }
             }
 
@@ -1741,6 +1744,7 @@ namespace Flower.Models
         {
             int removedCount;
             var dropped = new HashSet<Guid>();
+            var listenedTo = new List<Track>();
             lock (_lock)
             {
                 var kept = new List<Track>(Tracks.Count);
@@ -1763,12 +1767,19 @@ namespace Flower.Models
                     if (track.Path == null)
                     {
                         dropped.Add(track.Id);
+                        if (HasOwnListening(track))
+                            listenedTo.Add(track);
                         continue;
                     }
 
                     ClearOrigin(track);
                     kept.Add(track);
                 }
+
+                // Plays and skips here may not have reached that server yet.
+                // Kept on record, so that pairing again brings the song back
+                // as itself with them (ReviveRemovedAsPlaceholders).
+                RememberRemoved(listenedTo, owedToOrigin: false, deliberate: false);
 
                 removedCount = Tracks.Count - kept.Count;
                 Tracks = kept;
@@ -1789,6 +1800,9 @@ namespace Flower.Models
             LibraryChanged?.Invoke(this, EventArgs.Empty);
             return removedCount;
         }
+
+        private static bool HasOwnListening(Track track) =>
+            track.PlayCount > 0 || track.SkipCount > 0 || track.LastPlayedAt != null;
 
         // Points every playlist at the Track instances now in Tracks.
         //
@@ -2069,6 +2083,13 @@ namespace Flower.Models
             TrackChange inPlace;
             lock (_lock)
             {
+                // Unpaired while this catalog was on its way: its songs would
+                // be placeholders nothing can play. Under the lock that
+                // RemoveTracksFromOrigin takes, so one runs wholly before the
+                // other.
+                if (IsOriginPaired is { } paired && !paired(sourceDeviceFingerprint))
+                    return 0;
+
                 var matches = SyncedTrackMatcher.Match(Tracks, sourceDeviceFingerprint, incoming);
                 var claimed = new HashSet<Track>(ReferenceEqualityComparer.Instance);
                 var newcomers = new List<Track>();

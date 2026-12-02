@@ -108,8 +108,18 @@ public static class LibraryRemoval
         var rules = PathRules.For(roots);
         foreach (var path in paths)
         {
-            if (!library.IsExcludedPath(path) && library.FindReplacedFile(path) == null)
+            var excluded = library.FindExcludedPath(path);
+            if (excluded == null && library.FindReplacedFile(path) == null)
                 continue;
+
+            // A file at a removed song's path that does not look as it did then
+            // is another one put there since (UF-51): never deleted for it.
+            if (excluded != null && File.Exists(path) && FileStamp.Of(path) != excluded.FileStamp)
+            {
+                logger.LogWarning("Not deleting {Path}: it has changed since its song was removed", LogPath.Short(path));
+                notDeleted++;
+                continue;
+            }
 
             try
             {

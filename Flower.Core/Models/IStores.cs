@@ -51,14 +51,17 @@ namespace Flower.Models
     {
         IReadOnlyList<ExcludedPath> LoadExcludedPaths();
 
-        void AddExcludedPaths(IReadOnlyCollection<string> paths);
+        void AddExcludedPaths(IReadOnlyCollection<ExcludedPath> paths);
 
         // Settings' "Removed Songs" Restore - see Library.RestoreExcludedPaths.
         void RemoveExcludedPaths(IReadOnlyCollection<string> paths);
     }
 
-    // A file removed from the library and kept on disk, and when.
-    public sealed record ExcludedPath(string Path, DateTimeOffset ExcludedAt);
+    // A file removed from the library and kept on disk, and when. FileStamp is
+    // what the file looked like then (null if it was not there), so that one
+    // put at the same path since is not taken for it (LibraryRemoval
+    // .DeleteRemovedFiles).
+    public sealed record ExcludedPath(string Path, DateTimeOffset ExcludedAt, string? FileStamp = null);
 
     // A song's old file, set aside when a new one took its place
     // (SongFileReplacer). Title and Quality are for the list it is shown in.

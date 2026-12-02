@@ -267,6 +267,22 @@ namespace Flower.Persistence.Sql
             );
             CREATE INDEX IF NOT EXISTS play_events_received ON play_events(received_at);
             """,
+
+            // 25: what a removed file looked like (ExcludedPath.FileStamp), so
+            // Delete Files leaves alone another file put at its path since. A
+            // rebuild rather than ADD COLUMN, so it runs on a table that has the
+            // column already. Rows from before have no stamp, and Delete Files
+            // leaves their files alone too.
+            """
+            CREATE TABLE excluded_paths_stamped (
+                path        TEXT    NOT NULL PRIMARY KEY,
+                excluded_at INTEGER NOT NULL,
+                file_stamp  TEXT
+            );
+            INSERT INTO excluded_paths_stamped (path, excluded_at) SELECT path, excluded_at FROM excluded_paths;
+            DROP TABLE excluded_paths;
+            ALTER TABLE excluded_paths_stamped RENAME TO excluded_paths;
+            """,
         ];
 
         public static int LatestVersion => BaselineVersion + Steps.Count;

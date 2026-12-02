@@ -973,15 +973,21 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         // relaunch carrying the same rows forward through a rescan that found
         // nothing (see Library.RemoveTracksFromOrigin, and the carry-forward
         // predicate in UpdateTracks that now refuses to keep them either).
-        if (_appSettings.PairedServerFingerprint is { } origin)
+        //
+        // The fingerprint is cleared first, so a sync still under way cannot
+        // merge that server's catalog back in once they are gone
+        // (Library.MergeSyncedTracks asks IsOriginPaired).
+        var origin = _appSettings.PairedServerFingerprint;
+        _appSettings.PairedServerFingerprint = null;
+        if (origin != null)
             _library?.RemoveTracksFromOrigin(origin);
 
         // Drops the TLS pin along with the pairing - see PairWithServer for
         // why it was recorded. A certificate this device would have accepted
         // on the strength of a pairing should stop being acceptable the moment
         // the pairing does.
-        if (_appSettings.PairedServerFingerprint is { } paired && _trustedPeerStore != null)
-            _ = _trustedPeerStore.RevokeAsync(paired);
+        if (origin != null && _trustedPeerStore != null)
+            _ = _trustedPeerStore.RevokeAsync(origin);
 
         // Before the save below, so one write covers both this and the fields
         // cleared underneath it. The addresses are that server's account of
@@ -990,7 +996,6 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         // them behind costs.
         _reachability?.ForgetReportedAddresses();
 
-        _appSettings.PairedServerFingerprint = null;
         _appSettings.PairedServerAlias = null;
         _appSettings.PairedServerIconEmoji = "";
         _appSettings.PairedServerIconToken = "";

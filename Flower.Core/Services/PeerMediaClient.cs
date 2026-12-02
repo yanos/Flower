@@ -122,7 +122,12 @@ public class PeerMediaClient
     // /download rather than /stream, which is what it asked for before and only
     // ever worked because the two serve identical bytes. The difference is the
     // Content-Disposition filename, which is the whole reason the route exists.
-    public async Task DownloadTrackAsync(string id, string destinationPath)
+    //
+    // Returns where the file was put. With elsewhere, the destination is only
+    // a choice made before the transfer: a file that has appeared there since
+    // is somebody's, never overwritten, and the download goes where elsewhere
+    // says instead. Without it, the destination is the caller's own to replace.
+    public async Task<string> DownloadTrackAsync(string id, string destinationPath, Func<string>? elsewhere = null)
     {
         var partPath = destinationPath + PartialSuffix;
         var versionPath = partPath + VersionSuffix;
@@ -153,8 +158,10 @@ public class PeerMediaClient
 
         // Only now does the file take the name the library will record, so a
         // half-downloaded track is never mistaken for a playable one.
-        File.Move(partPath, destinationPath, overwrite: true);
+        var finalPath = elsewhere != null && File.Exists(destinationPath) ? elsewhere() : destinationPath;
+        File.Move(partPath, finalPath, overwrite: elsewhere == null);
         File.Delete(versionPath);
+        return finalPath;
     }
 
     // Writes the track to partPath, appending to what is already there when

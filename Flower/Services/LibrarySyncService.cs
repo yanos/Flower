@@ -754,9 +754,29 @@ public class LibrarySyncService
         // Named for the version, so a part left over from fetching an older
         // one is never resumed into this one.
         var incoming = $"{path}.{replacedAt.UtcTicks}.incoming";
+        var stampBefore = LibraryMirrorService.StampOf(path);
         await client.DownloadTrackAsync(id, incoming);
 
-        // Read after the download, which takes as long as the file is large.
+        // The download takes as long as the file is large, and what was
+        // decided before it is decided again now, holding the file: no await
+        // from here on, since a hold belongs to its thread.
+        using var held = TagFileSave.Hold(path);
+        current = _library.Tracks.FirstOrDefault(t => t.Id == local.Id);
+        if (current?.Path != path || current.OriginTrackId != id || current.OriginDeviceFingerprint != device.Fingerprint
+            || _appSettings.PairedServerFingerprint != device.Fingerprint)
+        {
+            // Unpaired, or moved on: no longer this server's version to apply.
+            System.IO.File.Delete(incoming);
+            return true;
+        }
+
+        if (LibraryMirrorService.StampOf(path) != stampBefore)
+        {
+            // Changed here meanwhile: the next sync decides again.
+            System.IO.File.Delete(incoming);
+            return false;
+        }
+
         var keptArt = false;
         if (device.WeAreAdmin)
         {

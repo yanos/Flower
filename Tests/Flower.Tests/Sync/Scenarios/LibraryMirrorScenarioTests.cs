@@ -80,6 +80,8 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
             MediaFolder = Path.Combine(_dataDirectory, "Media.localized");
             Directory.CreateDirectory(Path.Combine(MediaFolder, "Music"));
             Settings = new AppSettings { LibraryPaths = pairedSources ? [] : [MusicFolder] };
+            // As the app wires it (App.axaml.cs).
+            Library.IsOriginPaired = fingerprint => SyncRolePolicy.MayRequestFrom(Settings.PairedServerFingerprint, fingerprint);
             LibrarySync = new LibrarySyncService(
                 Library, Identity, Key, Settings,
                 new ServerStarBaselineStore(NullLogger<ServerStarBaselineStore>.Instance),
@@ -3146,5 +3148,130 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         // And goes once it can.
         File.Delete(ServerPath(server, "Artist"));
         Assert.Equal(1, (await desktop.SyncAsync(server)).Uploaded);
+    }
+
+    // A file put where a download was headed while it was on its way is not
+    // overwritten when the download finishes; the song lands beside it.
+    [Fact]
+    public async Task A_file_arriving_at_a_downloads_destination_mid_transfer_is_kept()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song", seed: 1);
+        var phone = NewDevice(pairedSources: true);
+        await phone.SyncAsync(server);
+        var destination = phone.FlowerPathOf("song.wav");
+        byte[]? theirs = null;
+        server.BeforeNextDownload = () =>
+        {
+            TaggedAudioFile.Create(phone.FlowerFolderPath, "song.wav", "Their own file", seed: 9);
+            theirs = File.ReadAllBytes(destination);
+        };
+
+        await phone.DownloadAsync(server, "Song");
+
+        Assert.Equal(theirs, File.ReadAllBytes(destination));
+        var downloaded = phone.Single("Song").Path!;
+        Assert.NotEqual(destination, downloaded);
+        Assert.Equal(File.ReadAllBytes(ServerPath(server, "song.wav")), File.ReadAllBytes(downloaded));
+    }
+
+    // An owner's change to their own file, made while the server's new version
+    // of it was downloading, is not overwritten when the download finishes: it
+    // is a newer version itself, as it would be without the race. (A change to
+    // a download is never sent, so the server's next version replaces it
+    // either way.)
+    [Fact]
+    public async Task An_owners_change_made_while_a_new_version_downloads_survives()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song", seed: 1);
+        var desktop = NewDevice();
+        desktop.AddFile("song.wav", "Song", seed: 1);
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var path = desktop.Single("Song").Path!;
+        TaggedAudioFile.Create(server.MusicFolder!, "song.wav", "Song", seed: 2, duration: TimeSpan.FromSeconds(1));
+        server.Library.UpdateTracks(ScanOf(server));
+        string? mine = null;
+        server.BeforeNextDownload = () =>
+        {
+            TaggedAudioFile.Create(Path.GetDirectoryName(path)!, Path.GetFileName(path), "Song", seed: 9);
+            mine = AudioOf(path);
+            desktop.Scan();
+        };
+
+        Assert.True((await desktop.LibrarySync.SyncWithAsync(server.Device)).Success);
+
+        Assert.Equal(mine, AudioOf(path));
+    }
+
+    // Unpaired while the server's new version of a downloaded song was on its
+    // way: the copy is this device's own from then on, and stays as it was.
+    [Fact]
+    public async Task Unpairing_while_a_new_version_downloads_keeps_the_copy_here()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song", seed: 1);
+        var phone = NewDevice(pairedSources: true);
+        await phone.SyncAsync(server);
+        await phone.DownloadAsync(server, "Song");
+        var path = phone.Single("Song").Path!;
+        var before = File.ReadAllBytes(path);
+        TaggedAudioFile.Create(server.MusicFolder!, "song.wav", "Song", seed: 9, duration: TimeSpan.FromSeconds(1));
+        server.Library.UpdateTracks(ScanOf(server));
+        server.BeforeNextDownload = () =>
+        {
+            phone.Library.RemoveTracksFromOrigin(server.Fingerprint);
+            phone.Settings.PairedServerFingerprint = null;
+        };
+
+        await phone.LibrarySync.SyncWithAsync(server.Device);
+
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Null(phone.Single("Song").FileReplacedAt);
+    }
+
+    // A catalog that arrives after the device has unpaired does not bring the
+    // server's songs back as placeholders nothing can play.
+    [Fact]
+    public async Task A_catalog_arriving_after_unpairing_adds_nothing()
+    {
+        var server = NewServer();
+        var song = ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        TrackTags.ApplyEdits(server.Library, [new TrackTagEditDto(song.Id.ToKey(), DateTimeOffset.UtcNow,
+            new TrackTagsDto(Title: "New title"), TrackTagFieldSet.Title)], NullLogger.Instance);
+        server.AfterNextLibraryGet = () =>
+        {
+            phone.Settings.PairedServerFingerprint = null;
+            phone.Library.RemoveTracksFromOrigin(server.Fingerprint);
+        };
+
+        await phone.LibrarySync.SyncWithAsync(server.Device);
+
+        Assert.Empty(phone.Library.Tracks);
+    }
+
+    // A play of a streamed song not yet reported when the device unpaired is
+    // still the song's after pairing again: same id, same plays.
+    [Fact]
+    public async Task A_streamed_songs_unsent_plays_come_back_with_it_after_pairing_again()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var phone = NewDevice();
+        await phone.SyncAsync(server);
+        phone.Library.IncrementPlayCount(phone.Single("Song"));
+        var id = phone.Single("Song").Id;
+
+        phone.Settings.PairedServerFingerprint = null;
+        phone.Library.RemoveTracksFromOrigin(server.Fingerprint);
+        Assert.Empty(phone.Library.Tracks);
+        await phone.SyncAsync(server);
+
+        var back = phone.Single("Song");
+        Assert.Equal(id, back.Id);
+        Assert.Equal(1, back.PlayCount);
     }
 }

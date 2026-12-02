@@ -314,11 +314,14 @@ namespace Flower.Persistence.Sql
         {
             using var connection = db.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT path, excluded_at FROM excluded_paths;";
+            command.CommandText = "SELECT path, excluded_at, file_stamp FROM excluded_paths;";
             using var reader = command.ExecuteReader();
             var paths = new List<ExcludedPath>();
             while (reader.Read())
-                paths.Add(new ExcludedPath(reader.GetString(0), new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero)));
+            {
+                paths.Add(new ExcludedPath(reader.GetString(0), new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero),
+                    reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
             return paths;
         }
 
@@ -344,7 +347,7 @@ namespace Flower.Persistence.Sql
             transaction.Commit();
         }
 
-        public void AddExcludedPaths(IReadOnlyCollection<string> paths)
+        public void AddExcludedPaths(IReadOnlyCollection<ExcludedPath> paths)
         {
             if (paths.Count == 0)
                 return;
@@ -354,14 +357,17 @@ namespace Flower.Persistence.Sql
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-                INSERT INTO excluded_paths (path, excluded_at) VALUES ($path, $at)
-                ON CONFLICT (path) DO UPDATE SET excluded_at = excluded.excluded_at;
+                INSERT INTO excluded_paths (path, excluded_at, file_stamp) VALUES ($path, $at, $stamp)
+                ON CONFLICT (path) DO UPDATE SET excluded_at = excluded.excluded_at, file_stamp = excluded.file_stamp;
                 """;
             var path = command.Parameters.Add("$path", SqliteType.Text);
-            command.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.UtcTicks);
+            var at = command.Parameters.Add("$at", SqliteType.Integer);
+            var stamp = command.Parameters.Add("$stamp", SqliteType.Text);
             foreach (var value in paths)
             {
-                path.Value = value;
+                path.Value = value.Path;
+                at.Value = value.ExcludedAt.UtcTicks;
+                stamp.Value = (object?)value.FileStamp ?? DBNull.Value;
                 command.ExecuteNonQuery();
             }
 

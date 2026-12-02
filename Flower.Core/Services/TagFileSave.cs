@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Linq;
+using System.Threading;
 
 using Microsoft.Extensions.Logging;
 
@@ -48,8 +50,45 @@ public static class TagFileSave
     // Two saves of one song at once would each copy the original and the
     // second rename would undo the first's edit. In place, the lock refused
     // the second; here they take turns. Striped by path, so an edit of one
-    // album does not wait behind another's.
+    // album does not wait behind another's. A replacement of the file takes
+    // the same turn (Hold), or a save would put the old audio back (UF-46).
     private static readonly object[] Stripes = CreateStripes(64);
+
+    // Holds these files against a save through here, and against another
+    // holder, until disposed: whoever changes a song's file other than by
+    // Edit (SongFileReplacer). Re-entrant, so a holder may still call Edit.
+    public static IDisposable Hold(params string[] paths)
+    {
+        var stripes = paths.Select(p => StripeOf(Resolve(p))).Distinct().Order().ToArray();
+        foreach (var stripe in stripes)
+            Monitor.Enter(Stripes[stripe]);
+        return new Held(stripes);
+    }
+
+    private sealed class Held(int[] stripes) : IDisposable
+    {
+        private bool _released;
+
+        public void Dispose()
+        {
+            if (_released)
+                return;
+            _released = true;
+            foreach (var stripe in stripes.Reverse())
+                Monitor.Exit(Stripes[stripe]);
+        }
+    }
+
+    private static int StripeOf(string target) => (StringComparer.Ordinal.GetHashCode(target) & int.MaxValue) % Stripes.Length;
+
+    // The file a link points at is the one to change; replacing the link
+    // itself would turn it into a copy.
+    // A path with nothing there yet (a replacement's new name) is itself.
+    private static string Resolve(string path)
+    {
+        var info = new FileInfo(path);
+        return info.Exists ? info.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? path : path;
+    }
 
     // Opens the song as TagLib would, lets edit change the tag, and saves the
     // result over the song. edit returns false when there turned out to be
@@ -58,13 +97,11 @@ public static class TagFileSave
     // namedAs is the song's name, for a file that is not yet under it.
     public static T Edit<T>(string path, Func<TagLib.File, (bool Changed, T Result)> edit, string? namedAs = null)
     {
-        // The file a link points at is the one to change; replacing the link
-        // itself would turn it into a copy.
-        var target = new FileInfo(path).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? path;
+        var target = Resolve(path);
         var folder = Path.GetDirectoryName(target) ?? ".";
         var copy = Path.Combine(folder, LeftoverPrefix + Guid.NewGuid().ToString("N") + LeftoverExtension);
 
-        lock (Stripes[(StringComparer.Ordinal.GetHashCode(target) & int.MaxValue) % Stripes.Length])
+        lock (Stripes[StripeOf(target)])
         {
             InProgress[copy] = 0;
             try

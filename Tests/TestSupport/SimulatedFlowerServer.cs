@@ -94,6 +94,10 @@ public sealed class SimulatedFlowerServer : IDisposable
     // Runs as the next download is asked for, before it is answered.
     public Action? BeforeNextDownload { get; set; }
 
+    // Runs once the next catalog is read, before it is sent: the window in
+    // which a device unpairs with the answer on its way.
+    public Action? AfterNextLibraryGet { get; set; }
+
     // True makes every cover a 404, as from a server that cannot read its files.
     public bool CannotReadCovers { get; set; }
 
@@ -441,6 +445,9 @@ public sealed class SimulatedFlowerServer : IDisposable
             .Select(song => CallerIsAdmin ? song : LibraryDtoMapper.ForGuest(song, context.Request.Headers["X-Flower-Fingerprint"] ?? ""))
             .ToList();
         var removed = Library.RemovedTracks.Where(r => r.Deliberate).Select(r => r.Track.Id.ToKey()).ToList();
+        var afterGet = AfterNextLibraryGet;
+        AfterNextLibraryGet = null;
+        afterGet?.Invoke();
         await WriteJsonAsync(context, new LibrarySyncManifestDto(Fingerprint, songs, removed, CallerIsAdmin ? listening : null));
     }
 
