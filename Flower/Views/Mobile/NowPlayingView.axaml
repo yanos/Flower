@@ -10,8 +10,7 @@
              xmlns:mobile="clr-namespace:Flower.Views.Mobile"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.NowPlayingView"
-             x:DataType="vm:MobileMainViewModel"
-             Padding="{DynamicResource NowPlayingBottomInset}">
+             x:DataType="vm:MobileMainViewModel">
 
   <!-- The sheet is washed in the cover's own colour - or with no cover, the
        theme's pressed accent - darkened until white reads on it and a little
@@ -113,9 +112,11 @@
 
   </UserControl.Styles>
 
-  <!-- The bottom padding is not the safe area, as on the other whole-screen
-       sheets, but the tab oval MobileMainView keeps floating over this one -
-       which already clears the safe area itself. -->
+  <!-- The content's bottom inset is not the safe area, as on the other
+       whole-screen sheets, but the tab oval MobileMainView keeps floating over
+       this one - which already clears the safe area itself. It carries the
+       landscape side insets too, on the content alone: the backdrop below
+       runs out under the notch as the sheet's colour does. -->
   <!-- No horizontal padding on the root: the top bar has to line up with the
        back and menu buttons over every screen (ScreenSlot's header band),
        inset from the window edge, so the 24px inset belongs to the rows below
@@ -139,6 +140,7 @@
            Opacity="0.6"
            RenderOptions.BitmapInterpolationMode="LowQuality" />
   </Border>
+  <Border Padding="{DynamicResource NowPlayingBottomInset}">
   <Panel Margin="{DynamicResource StatusBarInset}">
   <Grid RowDefinitions="Auto,*" Margin="0,0,0,10">
 
@@ -350,5 +352,6 @@
     </layout:NowPlayingBodyPanel>
   </Grid>
   </Panel>
+  </Border>
   </Panel>
 </UserControl>
