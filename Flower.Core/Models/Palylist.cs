@@ -508,6 +508,26 @@ namespace Flower.Models
             Touch();
         }
 
+        // Entries a removal took out, put back where they stood
+        // (RemovedTrack.PlaylistPlaces), as one edit. One already here - the
+        // same entry back from the server first - is not put back twice.
+        public void PutBack(IReadOnlyList<(int Place, PlaylistEntry Entry)> entries)
+        {
+            var putBack = Edit(list =>
+            {
+                var present = list.All.Select(e => e.EntryId).ToHashSet();
+                var next = list.All.ToList();
+                foreach (var (place, entry) in entries.OrderBy(e => e.Place))
+                {
+                    if (present.Add(entry.EntryId))
+                        next.Insert(Math.Clamp(place, 0, next.Count), entry);
+                }
+                return next.Count == list.All.Count ? null : new EntryList(next);
+            });
+            if (putBack)
+                Touch();
+        }
+
         public void ReplaceAll(List<Track> tracks)
         {
             Edit(entries => entries.HasEntries

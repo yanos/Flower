@@ -429,7 +429,7 @@ namespace Flower.Persistence.Sql
         {
             using var connection = db.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT removed_at, owed_to_origin, track, deliberate FROM removed_tracks;";
+            command.CommandText = "SELECT removed_at, owed_to_origin, track, deliberate, playlist_places FROM removed_tracks;";
             using var reader = command.ExecuteReader();
             var removed = new List<RemovedTrack>();
             while (reader.Read())
@@ -438,9 +438,13 @@ namespace Flower.Persistence.Sql
                 // to fail the load: the worst it costs is one song coming back
                 // as new.
                 Track? track;
+                List<PlaylistPlace>? places;
                 try
                 {
                     track = JsonSerializer.Deserialize(reader.GetString(2), RemovedTrackJsonContext.Default.Track);
+                    places = reader.IsDBNull(4)
+                        ? null
+                        : JsonSerializer.Deserialize(reader.GetString(4), RemovedTrackJsonContext.Default.ListPlaylistPlace);
                 }
                 catch (JsonException)
                 {
@@ -451,7 +455,7 @@ namespace Flower.Persistence.Sql
                 {
                     removed.Add(new RemovedTrack(
                         track, new DateTimeOffset(reader.GetInt64(0), TimeSpan.Zero),
-                        OwedToOrigin: reader.GetInt64(1) != 0, Deliberate: reader.GetInt64(3) != 0));
+                        OwedToOrigin: reader.GetInt64(1) != 0, Deliberate: reader.GetInt64(3) != 0, PlaylistPlaces: places));
                 }
             }
 
@@ -468,21 +472,26 @@ namespace Flower.Persistence.Sql
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-                INSERT INTO removed_tracks (id, removed_at, owed_to_origin, track, deliberate)
-                VALUES ($id, $removed_at, $owed_to_origin, $track, $deliberate)
+                INSERT INTO removed_tracks (id, removed_at, owed_to_origin, track, deliberate, playlist_places)
+                VALUES ($id, $removed_at, $owed_to_origin, $track, $deliberate, $places)
                 ON CONFLICT (id) DO UPDATE SET
                     removed_at = excluded.removed_at,
                     owed_to_origin = excluded.owed_to_origin,
                     track = excluded.track,
-                    deliberate = excluded.deliberate;
+                    deliberate = excluded.deliberate,
+                    playlist_places = excluded.playlist_places;
                 """;
             var id = command.Parameters.Add("$id", SqliteType.Text);
             var removedAt = command.Parameters.Add("$removed_at", SqliteType.Integer);
             var owed = command.Parameters.Add("$owed_to_origin", SqliteType.Integer);
             var track = command.Parameters.Add("$track", SqliteType.Text);
             var deliberate = command.Parameters.Add("$deliberate", SqliteType.Integer);
+            var places = command.Parameters.Add("$places", SqliteType.Text);
             foreach (var entry in removed)
             {
+                places.Value = entry.PlaylistPlaces is { Count: > 0 } kept
+                    ? JsonSerializer.Serialize(kept.ToList(), RemovedTrackJsonContext.Default.ListPlaylistPlace)
+                    : DBNull.Value;
                 deliberate.Value = entry.Deliberate ? 1 : 0;
                 id.Value = entry.Track.Id.ToKey();
                 removedAt.Value = entry.RemovedAt.UtcTicks;
@@ -775,6 +784,7 @@ namespace Flower.Persistence.Sql
     // FlowerCoreJsonContext, which writes indented: these are rows in a table,
     // not files anyone opens.
     [JsonSerializable(typeof(Track))]
+    [JsonSerializable(typeof(List<PlaylistPlace>))]
     internal partial class RemovedTrackJsonContext : JsonSerializerContext
     {
     }

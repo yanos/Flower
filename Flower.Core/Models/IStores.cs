@@ -93,8 +93,15 @@ namespace Flower.Models
     // LibrarySyncManifestDto.Removed), so the song leaves their libraries too.
     // It says nothing about the second: a music folder that failed to mount is
     // not an instruction to every device to drop its own copies.
+    //
+    // PlaylistPlaces are the playlist rows a removal asked for took out, so
+    // that the song coming back is in them again (UF-59).
     public sealed record RemovedTrack(
-        Track Track, DateTimeOffset RemovedAt, bool OwedToOrigin = false, bool Deliberate = false);
+        Track Track, DateTimeOffset RemovedAt, bool OwedToOrigin = false, bool Deliberate = false,
+        IReadOnlyList<PlaylistPlace>? PlaylistPlaces = null);
+
+    // A playlist row as it stood: which entry, and where among All.
+    public sealed record PlaylistPlace(Guid PlaylistId, Guid EntryId, int Place);
 
     // Where those are kept. Read as well as written, like the exclusions:
     // Library loads the set once, when it is built.

@@ -233,7 +233,11 @@ namespace Flower.Persistence.Sql
                 -- Removed because somebody said so, as against a scan no
                 -- longer finding the file. A server tells its devices about
                 -- the first kind and not the second (see RemovedTrack).
-                deliberate     INTEGER NOT NULL DEFAULT 0
+                deliberate     INTEGER NOT NULL DEFAULT 0,
+
+                -- The playlist rows its removal took out, as JSON
+                -- (RemovedTrack.PlaylistPlaces).
+                playlist_places TEXT
             );
             """;
     }

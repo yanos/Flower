@@ -4,8 +4,8 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-43, UF-44, UF-47, UF-49, UF-50, UF-52 and UF-57
-to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
+**Status:** UF-40, UF-41, UF-43, UF-44, UF-47, UF-49, UF-50, UF-52, UF-57,
+UF-58 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
 sync, tag and cover editing, changes from several sources, local against
 downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
 same areas again, plus removal and restoring, pairing and unpairing, downloads,
@@ -71,11 +71,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   success and drops the record. With the drive back, the old file sits in
   `.flower-replaced` with nothing in Removed Songs to put it back from. Fix: say
   the file cannot be reached, and keep the record.
-- **UF-59 — Restoring a removed song does not bring back its playlist entries.**
-  Reproduced (`Library.cs:1119`, `LocalSettingsBackend.cs:163`). The song returns
-  with its id and plays, but removal deleted its playlist rows and nothing kept
-  them. `MANAGING-SONGS.md` says Restore brings them back. Fix: keep the entries,
-  with their ids and places, on the removed song's record.
 - **UF-60 — Another file put at a removed song's path never appears.** Read, while
   fixing UF-51. Exclusions are by path, so a new rip saved where a removed song
   was kept on disk is left out of every scan. *Delete Files…* no longer deletes it,

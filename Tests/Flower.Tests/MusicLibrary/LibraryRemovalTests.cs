@@ -228,6 +228,45 @@ public class LibraryRemovalTests : PinnedDataDirectory
         Assert.Equal(["A", "B"], restarted.Tracks.Select(t => t.Title).Order());
     }
 
+    // UF-59: Restore brought the song back with its id, but removal had
+    // deleted its playlist rows and nothing kept them.
+    [Fact]
+    public void A_restored_song_is_back_in_its_playlists_where_it_stood_as_the_same_entries()
+    {
+        var a = File("/music/a.mp3", "A");
+        var b = File("/music/b.mp3", "B");
+        var c = File("/music/c.mp3", "C");
+        var library = new Library([a, b, c]);
+        var mix = new Playlist(Guid.NewGuid(), "Mix", [a, b, c, b], DateTimeOffset.UtcNow.AddDays(-1));
+        library.AddPlaylist(mix);
+        var before = mix.Entries.Select(e => e.EntryId).ToList();
+
+        LibraryRemoval.Remove(library, [b], deleteFiles: false, NullLogger.Instance);
+        Assert.Equal(["A", "C"], mix.Tracks.Select(t => t.Title));
+        library.RestoreExcludedPaths(["/music/b.mp3"]);
+        library.UpdateTracks([File("/music/a.mp3", "A"), File("/music/b.mp3", "B"), File("/music/c.mp3", "C")]);
+
+        Assert.Equal(["A", "B", "C", "B"], mix.Tracks.Select(t => t.Title));
+        Assert.Equal(before, mix.Entries.Select(e => e.EntryId));
+        Assert.All(mix.Tracks, t => Assert.Contains(t, library.Tracks));
+    }
+
+    [Fact]
+    public void Where_a_removed_song_stood_in_playlists_is_still_on_record_after_a_restart()
+    {
+        var dbPath = Path.Combine(DataDirectory, "flower.db");
+        var (library, _) = Open(dbPath, [File("/music/a.mp3", "A"), File("/music/b.mp3", "B")]);
+        var mix = new Playlist(Guid.NewGuid(), "Mix", [.. library.Tracks], DateTimeOffset.UtcNow.AddDays(-1));
+        library.AddPlaylist(mix);
+        var entry = mix.Entries[1];
+
+        library.RemoveTracks([entry.Track!], ["/music/b.mp3"]);
+        var (_, repository) = Open(dbPath);
+
+        var place = Assert.Single(Assert.Single(repository.LoadRemovedTracks()).PlaylistPlaces!);
+        Assert.Equal(new PlaylistPlace(mix.Id, entry.EntryId, 1), place);
+    }
+
     [Fact]
     public void Restoring_a_path_that_is_not_on_the_list_does_nothing()
     {

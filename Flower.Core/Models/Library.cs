@@ -193,6 +193,11 @@ namespace Flower.Models
         private readonly IRemovedTrackStore? _removedTrackStore;
         private readonly Dictionary<Guid, RemovedTrack> _removed = new();
 
+        // Playlist rows of songs just revived, waiting for the lock to be let
+        // go to be put back (PutBackPlaylistEntries): a playlist edit runs
+        // subscriber code.
+        private readonly List<(Guid TrackId, PlaylistPlace Place)> _placesToPutBack = [];
+
         // Guards every read-modify-write of Tracks. EndReached fires on a LibVLC
         // callback thread (see CLAUDE.md's Binding Notes) while the startup/rescan
         // Task.Run (App.axaml.cs) runs on a threadpool thread - both touch this
@@ -776,7 +781,7 @@ namespace Flower.Models
                 vanishedCount = vanished.Count;
                 revivedCount = revived.Count;
                 RememberRemoved(vanished, owedToOrigin: true, deliberate: false);
-                ForgetRemoved(revived);
+                SettleRevived(revived);
 
                 RebindPlaylistTracks();
 
@@ -806,6 +811,7 @@ namespace Flower.Models
                     vanishedCount, revivedCount);
             }
 
+            PutBackPlaylistEntries();
             LibraryChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -1097,6 +1103,23 @@ namespace Flower.Models
                 removed = Tracks.Where(t => ids.Contains(t.Id)).ToList();
                 if (removed.Count > 0)
                 {
+                    // Where they stood in every playlist they are about to
+                    // leave, so Restore puts them back there (UF-59).
+                    var places = new Dictionary<Guid, List<PlaylistPlace>>();
+                    foreach (var playlist in Playlists.Where(p => !p.IsSmart))
+                    {
+                        var entries = playlist.Entries;
+                        for (var place = 0; place < entries.Count; place++)
+                        {
+                            if (entries[place].TrackId is { } id && ids.Contains(id))
+                            {
+                                if (!places.TryGetValue(id, out var kept))
+                                    places[id] = kept = [];
+                                kept.Add(new PlaylistPlace(playlist.Id, entries[place].EntryId, place));
+                            }
+                        }
+                    }
+
                     Tracks = Tracks.Where(t => !ids.Contains(t.Id)).ToList();
                     InvalidateIndexes();
                     Persist(() => _store!.Delete(removed.Select(t => t.Id).ToList()));
@@ -1105,7 +1128,7 @@ namespace Flower.Models
                     // ever put back. Nothing is owed to a paired server: a
                     // removal asked for is carried out there first (see
                     // LibraryRemovalService).
-                    RememberRemoved(removed, owedToOrigin: false, deliberate: true);
+                    RememberRemoved(removed, owedToOrigin: false, deliberate: true, places);
                 }
 
                 ExcludePaths(excludePaths);
@@ -1243,7 +1266,9 @@ namespace Flower.Models
         // the instance may still be sitting in a playlist or the play queue,
         // being played and counted, and the record is what the library knew
         // at the moment the song left it.
-        private void RememberRemoved(IReadOnlyCollection<Track> tracks, bool owedToOrigin, bool deliberate)
+        private void RememberRemoved(
+            IReadOnlyCollection<Track> tracks, bool owedToOrigin, bool deliberate,
+            IReadOnlyDictionary<Guid, List<PlaylistPlace>>? places = null)
         {
             if (tracks.Count == 0)
                 return;
@@ -1263,12 +1288,51 @@ namespace Flower.Models
 
                 var removed = new RemovedTrack(copy, now,
                     owedToOrigin && track is { OriginTrackId.Length: > 0, OriginDeviceFingerprint.Length: > 0 },
-                    deliberate);
+                    deliberate, places?.GetValueOrDefault(track.Id));
                 _removed[track.Id] = removed;
                 added.Add(removed);
             }
 
             PersistRemoved(store => store.SaveRemovedTracks(added));
+        }
+
+        // The records of songs just revived, used up. Callers hold _lock, and
+        // call PutBackPlaylistEntries once they let it go.
+        private void SettleRevived(IReadOnlyCollection<Guid> ids)
+        {
+            foreach (var id in ids)
+            {
+                if (_removed.TryGetValue(id, out var removed) && removed.PlaylistPlaces is { } places)
+                    _placesToPutBack.AddRange(places.Select(place => (id, place)));
+            }
+
+            ForgetRemoved(ids);
+        }
+
+        // Revived songs back in the playlists their removal took them out of,
+        // where they stood. Not under _lock: each is a playlist edit.
+        private void PutBackPlaylistEntries()
+        {
+            List<(Guid TrackId, PlaylistPlace Place)> pending;
+            lock (_lock)
+            {
+                if (_placesToPutBack.Count == 0)
+                    return;
+                pending = [.. _placesToPutBack];
+                _placesToPutBack.Clear();
+            }
+
+            var wanted = pending.Select(p => p.TrackId).ToHashSet();
+            var tracks = Tracks.Where(t => wanted.Contains(t.Id)).ToDictionary(t => t.Id);
+            foreach (var inPlaylist in pending.GroupBy(p => p.Place.PlaylistId))
+            {
+                if (Playlists.FirstOrDefault(p => p.Id == inPlaylist.Key) is not { IsOrdinary: true } playlist)
+                    continue;
+
+                playlist.PutBack([.. inPlaylist
+                    .Where(p => tracks.ContainsKey(p.TrackId))
+                    .Select(p => (p.Place.Place, new PlaylistEntry(p.Place.EntryId, tracks[p.TrackId])))]);
+            }
         }
 
         // Callers hold _lock.
@@ -1546,7 +1610,7 @@ namespace Flower.Models
 
                 Tracks = next;
                 InvalidateIndexes();
-                ForgetRemoved(revived);
+                SettleRevived(revived);
 
                 // Only when an id that playlists may be holding has just
                 // changed hands; a brand-new song is in none of them.
@@ -1556,6 +1620,7 @@ namespace Flower.Models
                 Persist(() => _store!.Upsert(track));
             }
 
+            PutBackPlaylistEntries();
             LibraryChanged?.Invoke(this, EventArgs.Empty);
             return track;
         }
@@ -2166,7 +2231,7 @@ namespace Flower.Models
                 // record: the source evidently still has the song, and the
                 // user can see that it does.
                 var revived = ReviveRemovedAsPlaceholders(newcomers, merged, sourceDeviceFingerprint, ownersDevice);
-                ForgetRemoved(revived);
+                SettleRevived(revived);
 
                 // Whatever of this source's the pull did not account for. A
                 // placeholder goes: the source was its only reason to exist. A
@@ -2246,6 +2311,7 @@ namespace Flower.Models
             }
 
             RaiseTracksRemovedOnPurpose(removedOnPurpose);
+            PutBackPlaylistEntries();
 
             // An in-place change is announced as Remote, like every other
             // change that arrived from somewhere else: nothing in it is this
