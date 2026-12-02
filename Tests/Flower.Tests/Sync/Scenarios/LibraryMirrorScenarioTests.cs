@@ -1318,6 +1318,39 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(2, server.Library.Tracks.Count);
     }
 
+    // UF-50: the new path is the server's word. One that climbs out of the
+    // folder is not followed, and the copy stays where it is.
+    [Theory]
+    [InlineData("../../")]
+    [InlineData("Artist/../../")]
+    public async Task A_move_to_a_path_outside_the_folder_is_not_followed(string climb)
+    {
+        // Unique, since outside the folder is outside what a test cleans up.
+        var escaped = $"escaped-{Guid.NewGuid():N}.wav";
+        var hostile = climb + escaped;
+        var server = NewServer();
+        var desktop = NewDevice();
+        desktop.AddFile("Artist/Album/song.wav", "Song");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        var laptop = NewDevice();
+        laptop.AddFile("Artist/Album/song.wav", "Song");
+        laptop.Scan();
+        await laptop.SyncAsync(server);
+        var before = laptop.PathOf("Artist/Album/song.wav");
+
+        desktop.MoveFile("Artist/Album/song.wav", "Artist/Other/song.wav");
+        desktop.Scan();
+        await desktop.SyncAsync(server);
+        server.RewriteSongs = song => song.RelativePath == "Artist/Other/song.wav" ? song with { RelativePath = hostile } : song;
+        await laptop.SyncAsync(server);
+
+        Assert.True(File.Exists(before));
+        Assert.Equal(before, laptop.Single("Song").Path);
+        Assert.False(File.Exists(Path.GetFullPath(Path.Combine(laptop.MusicFolder, "..", escaped))));
+        Assert.False(File.Exists(Path.GetFullPath(Path.Combine(laptop.MusicFolder, "..", "..", escaped))));
+    }
+
     // A copy this device has always filed somewhere else stays where its
     // owner put it: "the same move" means nothing from a different start.
     [Fact]

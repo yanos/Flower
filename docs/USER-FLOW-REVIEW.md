@@ -4,8 +4,7 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-44, UF-47, UF-49, UF-50, UF-52, UF-57 and UF-60
-to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
+**Status:** UF-40, UF-41, UF-44, UF-47, UF-49, UF-52, UF-57 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
 sync, tag and cover editing, changes from several sources, local against
 downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
 same areas again, plus removal and restoring, pairing and unpairing, downloads,
@@ -49,10 +48,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   (`LibraryDownloadService.cs:75`). A page answered with 200, from a proxy or a
   captive portal, is saved as the song, and downloading again answers that it is
   already downloaded. Fetched new versions are checked (`Importer.CanRead`).
-- **UF-50 — A device follows the server's path for a move without checking it.**
-  Reproduced (`LibrarySyncService.cs:597`). A path with `..` moves a downloaded
-  file out of Flower's folder; no overwrite was shown. Downloads rebuild the path
-  from safe parts, and moves should too.
 - **UF-57 — Two tag edits of one song at once can leave the file and the library
   disagreeing.** Reproduced (`TrackTags.cs:315`, `TrackTags.cs:332`,
   `Library.cs:3465`). An older multi-song edit writes its first song and stalls on

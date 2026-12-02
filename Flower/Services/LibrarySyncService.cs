@@ -593,8 +593,18 @@ public class LibrarySyncService
             if (!normalized.EndsWith(suffix, _library.PathRules.ComparisonFor(path)))
                 continue;
 
+            // The server's word for where it is now, followed only when it is
+            // plain names, as a download's is rebuilt from: a ".." in it would
+            // move the file out of this folder (UF-50).
+            var relative = System.IO.Path.Combine(to.Split('/'));
+            if (LibraryDownloadService.SafeRelativePath(to) != relative)
+            {
+                _logger.LogWarning("Not following the server's move of {Path}: its new path is not a plain one", LogPath.Short(path));
+                continue;
+            }
+
             var root = path[..^from.Length].TrimEnd('/', '\\');
-            var target = System.IO.Path.Combine([root, .. to.Split('/')]);
+            var target = System.IO.Path.Combine(root, relative);
             try
             {
                 // Nothing is overwritten. A name already taken here is a file

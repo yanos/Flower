@@ -98,6 +98,10 @@ public sealed class SimulatedFlowerServer : IDisposable
     // which a device unpairs with the answer on its way.
     public Action? AfterNextLibraryGet { get; set; }
 
+    // Rewrites each song of the catalogs it sends, as a hostile or broken
+    // server would.
+    public Func<TrackDto, TrackDto>? RewriteSongs { get; set; }
+
     // True makes every cover a 404, as from a server that cannot read its files.
     public bool CannotReadCovers { get; set; }
 
@@ -443,6 +447,7 @@ public sealed class SimulatedFlowerServer : IDisposable
             .Where(song => song.Track.Path != null)
             .Select(song => LibraryDtoMapper.ToTrackDto(song.Track, Fingerprint, paths, song.Album))
             .Select(song => CallerIsAdmin ? song : LibraryDtoMapper.ForGuest(song, context.Request.Headers["X-Flower-Fingerprint"] ?? ""))
+            .Select(song => RewriteSongs?.Invoke(song) ?? song)
             .ToList();
         var removed = Library.RemovedTracks.Where(r => r.Deliberate).Select(r => r.Track.Id.ToKey()).ToList();
         var afterGet = AfterNextLibraryGet;

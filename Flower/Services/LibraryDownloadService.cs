@@ -191,7 +191,7 @@ public class LibraryDownloadService
     // name ("..", ".", an absolute root, a drive letter, a character the
     // platform forbids in a file name) cannot survive reconstruction, so there
     // is no escaping trick to miss. Returns null when nothing usable is left.
-    private static string? SafeRelativePath(string? relative)
+    internal static string? SafeRelativePath(string? relative)
     {
         if (string.IsNullOrWhiteSpace(relative))
             return null;
