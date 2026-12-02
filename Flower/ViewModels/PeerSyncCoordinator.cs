@@ -175,6 +175,9 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             PairedServerFingerprint is { Length: > 0 } && _libraryMirrorService is { } mirror
                 ? LibraryWriteWarning.ForCutShort(_reachability?.PairedServerDevice?.Alias ?? "Your server", mirror.CutShortTitles)
                 : null,
+            PairedServerFingerprint is { Length: > 0 } && _libraryMirrorService is { } refusing
+                ? LibraryWriteWarning.ForRefused(_reachability?.PairedServerDevice?.Alias ?? "Your server", refusing.RefusedFiles)
+                : null,
         }.Where(text => text != null)) is { Length: > 0 } warning ? warning : null;
 
     // ── Sync tracking ─────────────────────────────────────────────────────

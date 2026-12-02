@@ -4,7 +4,7 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-44, UF-47, UF-52, UF-57 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
+**Status:** UF-40, UF-41, UF-47, UF-52, UF-57 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
 sync, tag and cover editing, changes from several sources, local against
 downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
 same areas again, plus removal and restoring, pairing and unpairing, downloads,
@@ -40,10 +40,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
 
 ## Fix now
 
-- **UF-44 — A song the server refuses (its name is taken there) is never
-  reported.** Reproduced (`LibraryMirrorService.cs:991`). It is only logged, and the
-  unchanged file is not offered again, so it stays on the one device. Fix: show the
-  refusal, and a way out of it.
 - **UF-57 — Two tag edits of one song at once can leave the file and the library
   disagreeing.** Reproduced (`TrackTags.cs:315`, `TrackTags.cs:332`,
   `Library.cs:3465`). An older multi-song edit writes its first song and stalls on

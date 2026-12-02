@@ -61,6 +61,8 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         // refused is remembered between syncs.
         private LibraryMirrorService? _mirror;
 
+        public IReadOnlyList<(string Title, string Reason)> RefusedFiles => Mirror.RefusedFiles;
+
         private LibraryMirrorService Mirror => _mirror ??= new LibraryMirrorService(
             Library, Settings, LibrarySync, new SignedDeviceCredentials(Identity, Key),
             NullLogger<LibraryMirrorService>.Instance) { Clock = Clock, StillFor = StillFor };
@@ -505,6 +507,32 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(1, UploadsBegun(server));
         Assert.Equal(theirBytes, File.ReadAllBytes(ServerPath(server, "a.wav")));
         Assert.Equal(["Something Else"], server.Library.Tracks.Select(t => t.Title));
+    }
+
+    // UF-44: the refusal was only logged, and the song stayed on the one
+    // device with nothing saying so. It is said, and renaming the file - the
+    // way out it names - sends it.
+    [Fact]
+    public async Task A_file_the_server_refuses_is_reported_and_goes_up_once_renamed()
+    {
+        var server = NewServer();
+        ServerFile(server, "a.wav", "Something Else", seed: 2);
+        var desktop = NewDevice();
+        desktop.AddFile("a.wav", "A");
+        desktop.Scan();
+
+        await desktop.SyncAsync(server);
+        var (title, reason) = Assert.Single(desktop.RefusedFiles);
+        Assert.Equal("A", title);
+        Assert.Contains("a.wav", reason);
+
+        desktop.MoveFile("a.wav", "A (mine).wav");
+        desktop.Scan();
+        var renamed = await desktop.SyncAsync(server);
+
+        Assert.Equal(1, renamed.Uploaded);
+        Assert.Empty(desktop.RefusedFiles);
+        Assert.Equal(["A", "Something Else"], server.Library.Tracks.Select(t => t.Title).Order());
     }
 
     // ── Deleted songs ────────────────────────────────────────────────────

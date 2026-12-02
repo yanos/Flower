@@ -65,5 +65,26 @@ public static class LibraryWriteWarning
                + $"{serverAlias} kept its own {(titles.Count == 1 ? "copy" : "copies")}.";
     }
 
+    // Files here the server would not take, for a reason about the file - a
+    // name taken there by a different file, most often (UF-44). They are on
+    // this device alone until renamed or moved, which offers them again.
+    public static string? ForRefused(string serverAlias, IReadOnlyList<(string Title, string Reason)> refused)
+    {
+        if (refused.Count == 0)
+            return null;
+
+        if (refused.Count == 1)
+        {
+            return $"{serverAlias} would not take “{refused[0].Title}” from this device: {refused[0].Reason.TrimEnd('.')}. "
+                   + "It is only on this device. Rename or move the file to send it again.";
+        }
+
+        var named = refused.Count <= 3
+            ? string.Join(", ", refused.Select(r => $"“{r.Title}”"))
+            : $"{string.Join(", ", refused.Take(3).Select(r => $"“{r.Title}”"))} and {refused.Count - 3} more";
+        return $"{serverAlias} would not take {refused.Count} files from this device: {named}. "
+               + "They are only on this device. Rename or move a file to send it again; the log says why each was refused.";
+    }
+
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 }

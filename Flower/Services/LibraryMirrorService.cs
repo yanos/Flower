@@ -102,9 +102,9 @@ public class LibraryMirrorService
     // Files the server said no to for a reason that is about the file - a name
     // that is taken, a type it does not import. Asking again changes nothing,
     // so they are left alone until the app next starts.
-    // Kept with the file as it was, so one that has since been repaired is
-    // offered again.
-    private readonly ConcurrentDictionary<Guid, string?> _refused = new();
+    // Kept with the file as it was and where it was, so one that has since
+    // been repaired, renamed or moved is offered again.
+    private readonly ConcurrentDictionary<Guid, (string Path, string? Stamp)> _refused = new();
 
     private int _uploading;
 
@@ -224,7 +224,32 @@ public class LibraryMirrorService
             .ToList();
 
     private bool WasRefused(Track track) =>
-        _refused.TryGetValue(track.Id, out var stamp) && track.Path is { } path && stamp == StampOf(path);
+        _refused.TryGetValue(track.Id, out var refused) && track.Path is { } path
+        && refused.Path == path && refused.Stamp == StampOf(path);
+
+    // Those, for the owner to hear about (UF-44): a file the server would not
+    // take is otherwise on this device alone, and nothing says so. Title and
+    // the server's reason, until the file goes up or is no longer here.
+    private readonly ConcurrentDictionary<Guid, (string Title, string Reason)> _turnedAway = new();
+
+    public IReadOnlyList<(string Title, string Reason)> RefusedFiles
+    {
+        get
+        {
+            var here = _library.Tracks.Where(t => t.Path != null).Select(t => t.Id).ToHashSet();
+            return [.. _turnedAway.Where(r => here.Contains(r.Key)).Select(r => r.Value)
+                .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
+
+    private void SettleTurnedAway(Track track, string? reason)
+    {
+        var changed = reason != null
+            ? _turnedAway.TryAdd(track.Id, (track.Title ?? Path.GetFileNameWithoutExtension(track.Path!), reason))
+            : _turnedAway.TryRemove(track.Id, out _);
+        if (changed)
+            UnwrittenChanged?.Invoke();
+    }
 
     // New versions the server would not take because they look cut short, for
     // the owner to hear about: the file here is probably damaged, and the
@@ -710,7 +735,7 @@ public class LibraryMirrorService
                         break;
                     case UploadResult.Refused:
                         refused++;
-                        _refused[track.Id] = StampOf(track.Path!);
+                        _refused[track.Id] = (track.Path!, StampOf(track.Path!));
                         break;
                     case UploadResult.Skipped:
                         break;
@@ -963,6 +988,7 @@ public class LibraryMirrorService
                 if (status.ArtEditedAt is { } repaintedAt)
                     _librarySync.NoteServerArtEditedAt(device.Fingerprint, trackId, repaintedAt);
                 SettleCutShort(track, false);
+                SettleTurnedAway(track, null);
                 _logger.LogDebug("Uploaded {Path} to {Server} as {TrackId}", LogPath.Short(path), device.Alias, trackId);
                 return UploadResult.Uploaded;
             }
@@ -991,6 +1017,7 @@ public class LibraryMirrorService
             catch (ServerAdminException ex) when (ex.Status is HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
             {
                 SettleCutShort(track, ex.Code == ProblemCodes.CutShort);
+                SettleTurnedAway(track, ex.Code == ProblemCodes.CutShort ? null : ex.Message);
                 _logger.LogWarning("{Server} would not take {Path}: {Reason}", device.Alias, LogPath.Short(path), ex.Message);
                 return UploadResult.Refused;
             }
