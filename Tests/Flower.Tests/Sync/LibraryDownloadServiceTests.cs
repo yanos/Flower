@@ -123,7 +123,7 @@ public class LibraryDownloadServiceTests : IDisposable
     [Fact]
     public async Task DownloadAsync_succeeds_against_a_real_peer_and_persists_the_local_path()
     {
-        var audioBytes = Encoding.ASCII.GetBytes("RIFF-fake-wav-bytes-standing-in-for-real-audio");
+        var audioBytes = SyntheticWav.Build(TimeSpan.FromSeconds(1), SyntheticWav.Marker(1));
         using var server = new FakePeerHttpServer(async ctx =>
         {
             ctx.Response.ContentType = "audio/x-wav";
@@ -151,10 +151,6 @@ public class LibraryDownloadServiceTests : IDisposable
     // folder scan will ever visit it - if the download itself does not read the
     // audio properties off the bytes it just wrote, nothing ever will, and Track
     // Info's Technical tab stays on whatever the origin happened to send.
-    //
-    // The success test above deliberately serves bytes TagLib cannot parse, so
-    // between the two: an unreadable file still downloads, a readable one also
-    // gets described.
     [Fact]
     public async Task DownloadAsync_reads_the_audio_properties_off_the_file_it_wrote()
     {
@@ -179,6 +175,37 @@ public class LibraryDownloadServiceTests : IDisposable
         // Not re-read on purpose - it is part of Track.SyncKey, and the value
         // the origin sent is the one every subsequent merge matches against.
         Assert.Equal(TimeSpan.FromSeconds(259), track.Duration);
+    }
+
+    // UF-49: a captive portal or a proxy answers 200 with a page. It is not
+    // saved as the song, which stays to be downloaded once the network is.
+    [Fact]
+    public async Task A_page_answered_in_place_of_the_song_is_not_kept_and_the_next_download_gets_the_song()
+    {
+        var page = Encoding.UTF8.GetBytes("<html><body>Sign in to the hotel Wi-Fi</body></html>");
+        var audio = SyntheticWav.Build(TimeSpan.FromSeconds(1), SyntheticWav.Marker(1));
+        var portal = true;
+        using var server = new FakePeerHttpServer(async ctx =>
+        {
+            var body = portal ? page : audio;
+            ctx.Response.ContentType = portal ? "text/html" : "audio/x-wav";
+            ctx.Response.ContentLength64 = body.Length;
+            await ctx.Response.OutputStream.WriteAsync(body);
+            ctx.Response.OutputStream.Close();
+        });
+        var track = Placeholder(extension: "wav");
+        var service = MakeService(track, out _);
+
+        var first = await service.DownloadAsync(track, PeerAt(server.Port));
+
+        Assert.Equal(TrackDownloadResult.Failed, first);
+        Assert.Null(track.Path);
+        // Only the folder's own marker (FlowerFolder) is left.
+        Assert.Equal([".flower"], Directory.EnumerateFiles(_downloadFolder, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
+
+        portal = false;
+        Assert.Equal(TrackDownloadResult.Downloaded, await service.DownloadAsync(track, PeerAt(server.Port)));
+        Assert.Equal(audio, await File.ReadAllBytesAsync(track.Path!, TestContext.Current.CancellationToken));
     }
 
     private FakePeerHttpServer ServingAudio(byte[] audioBytes) => new(async ctx =>

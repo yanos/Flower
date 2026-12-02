@@ -74,6 +74,18 @@ public class LibraryDownloadService
 
             destination = await client.DownloadTrackAsync(originTrackId, destination, () => FallbackDestination(track, folder));
 
+            // A page from a captive portal or a proxy answers 200 as well. Not
+            // a song a scan could read is not the server's song (UF-49): it is
+            // not kept, so downloading again tries again.
+            if (new Importer.Importer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Importer.Importer>.Instance)
+                    .ReadAs(destination, destination) == null)
+            {
+                File.Delete(destination);
+                _logger.LogWarning("Downloaded {Title} from {Alias}, but what arrived is not a song that can be read; it was not kept",
+                    track.Title, peer.Alias);
+                return TrackDownloadResult.Failed;
+            }
+
             // A scan or a sync may have replaced the track meanwhile.
             track = _library.Tracks.FirstOrDefault(t => t.Id == track.Id) ?? track;
             WriteEditedTags(track, destination);
