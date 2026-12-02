@@ -4,8 +4,8 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-43, UF-44, UF-47, UF-49, UF-50, UF-52, UF-57,
-UF-58 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
+**Status:** UF-40, UF-41, UF-44, UF-47, UF-49, UF-50, UF-52, UF-57, UF-58
+and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
 sync, tag and cover editing, changes from several sources, local against
 downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
 same areas again, plus removal and restoring, pairing and unpairing, downloads,
@@ -41,12 +41,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
 
 ## Fix now
 
-- **UF-43 — A move between drives can lose a song's history.** Reproduced
-  (`Library.cs:605`). Finder copies before it deletes, so a scan in between reads
-  the copy in as a new song: no plays, no star, a new Date Added, and a playlist
-  entry can follow the copy. The history stays on the record of the old one
-  rather than being destroyed. Fix: when the original goes, join it to a copy that
-  arrived while it was still there.
 - **UF-44 — A song the server refuses (its name is taken there) is never
   reported.** Reproduced (`LibraryMirrorService.cs:991`). It is only logged, and the
   unchanged file is not offered again, so it stays on the one device. Fix: show the

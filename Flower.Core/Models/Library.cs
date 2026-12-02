@@ -648,6 +648,7 @@ namespace Flower.Models
                 }
 
                 PairReplacements(unrecognized, freshPaths, accountedFor);
+                var joinedCopies = JoinCopiesOfVanished(tracks, previousByPath, freshPaths, accountedFor);
 
                 // A file nothing resident accounts for may still be one this
                 // library has had before - see RemovedTracks.
@@ -777,6 +778,7 @@ namespace Flower.Models
                 var surviving = new HashSet<Guid>(Tracks.Select(t => t.Id));
                 var vanished = previousTracks
                     .Where(t => t.Path != null && !t.IsLocallyDownloaded && !surviving.Contains(t.Id))
+                    .Where(t => !joinedCopies.Contains(t.Id))
                     .ToList();
                 vanishedCount = vanished.Count;
                 revivedCount = revived.Count;
@@ -864,6 +866,59 @@ namespace Flower.Models
                 }
             }
         }
+
+        // A song whose file is gone, and a copy of it that a scan found while it
+        // was still there: a move between drives, which Finder makes as a copy
+        // and then a delete. The copy was read in as a new song; it becomes
+        // this one, with its plays, star and Date Added (UF-43). Only a copy
+        // that has nothing of its own yet - no plays, no star, not sent to a
+        // server - and is the only one of the same song and size that came
+        // later. Returns the ids the copies had, which are not songs that went.
+        // Callers hold _lock.
+        private HashSet<Guid> JoinCopiesOfVanished(
+            List<Track> tracks, Dictionary<string, Track> previousByPath, HashSet<string> freshPaths, HashSet<Guid> accountedFor)
+        {
+            var gone = Tracks
+                .Where(t => t is { Path: { } path, IsLocallyDownloaded: false, FileStamp: not null }
+                            && !string.IsNullOrWhiteSpace(t.Title)
+                            && !freshPaths.Contains(path) && !accountedFor.Contains(t.Id))
+                .ToList();
+            var formerIds = new HashSet<Guid>();
+            if (gone.Count == 0)
+                return formerIds;
+
+            var joined = new HashSet<Track>(ReferenceEqualityComparer.Instance);
+            foreach (var original in gone)
+            {
+                var copies = tracks
+                    .Where(t => t.Path is { } path && previousByPath.TryGetValue(path, out var copy) && copy.Id == t.Id
+                                && IsLaterCopyOf(copy, original) && !joined.Contains(t))
+                    .Take(2)
+                    .ToList();
+                if (copies.Count != 1)
+                    continue;
+
+                var track = copies[0];
+                joined.Add(track);
+                formerIds.Add(track.Id);
+                CarryForwardMutableState(original, track);
+                accountedFor.Add(original.Id);
+                if (original is { OriginTrackId.Length: > 0 })
+                    track.MovedFromPath ??= original.Path;
+
+                _logger.LogInformation("{Old} is gone and {New}, copied from it, takes its place",
+                    LogPath.Short(original.Path!), LogPath.Short(track.Path!));
+            }
+
+            return formerIds;
+        }
+
+        private static bool IsLaterCopyOf(Track copy, Track original) =>
+            copy.SyncKey == original.SyncKey
+            && copy.DateAdded >= original.DateAdded
+            && copy.FileStamp is { } stamp && FileStamp.SameLength(stamp, original.FileStamp!)
+            && !HasOwnListening(copy) && !copy.Starred
+            && copy.OriginTrackId is not { Length: > 0 } && !copy.IsLocallyDownloaded;
 
         // A file found in place of one of another format is a new version of
         // the song, not a move: the server would refuse to move it, and every

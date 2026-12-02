@@ -451,6 +451,63 @@ public class LibraryRescanTests
         Assert.Equal(0, copy.PlayCount);
     }
 
+    // UF-43: Finder moves between drives by copying, then deleting. A scan
+    // in between reads the copy in as a new song; once the original goes, the
+    // copy is that song, history and all.
+    [Fact]
+    public void A_move_between_drives_seen_halfway_keeps_the_songs_history()
+    {
+        var added = new DateTimeOffset(2019, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        static Track Scanned(string path) => new()
+        {
+            Title = "Fabienk", Album = "Vol.II", Duration = TimeSpan.FromSeconds(391), Path = path,
+            FileStamp = "4096:" + path.Length,
+        };
+        var original = Scanned("/old-drive/song.mp3");
+        original.PlayCount = 12;
+        original.Starred = true;
+        original.DateAdded = added;
+        var library = new Library(new List<Track> { original });
+        var mix = new Playlist(Guid.NewGuid(), "Mix", [original], DateTimeOffset.UtcNow.AddDays(-1));
+        library.AddPlaylist(mix);
+
+        library.UpdateTracks([Scanned("/old-drive/song.mp3"), Scanned("/new-drive/song.mp3")]);
+        library.UpdateTracks([Scanned("/new-drive/song.mp3")]);
+
+        var song = Assert.Single(library.Tracks);
+        Assert.Equal("/new-drive/song.mp3", song.Path);
+        Assert.Equal(original.Id, song.Id);
+        Assert.Equal(12, song.PlayCount);
+        Assert.True(song.Starred);
+        Assert.Equal(added, song.DateAdded);
+        Assert.Same(song, Assert.Single(mix.Tracks));
+        Assert.Empty(library.RemovedTracks);
+    }
+
+    // A second copy someone has been listening to is a song of its own, and
+    // keeps what it has.
+    [Fact]
+    public void A_copy_with_plays_of_its_own_is_not_joined_to_the_original()
+    {
+        static Track Scanned(string path) => new()
+        {
+            Title = "Fabienk", Album = "Vol.II", Duration = TimeSpan.FromSeconds(391), Path = path, FileStamp = "4096:1",
+        };
+        var original = Scanned("/music/original.mp3");
+        original.PlayCount = 12;
+        var library = new Library(new List<Track> { original });
+        library.UpdateTracks([Scanned("/music/original.mp3"), Scanned("/music/copy.mp3")]);
+        var copy = library.Tracks.Single(t => t.Path == "/music/copy.mp3");
+        library.IncrementPlayCount(copy);
+
+        library.UpdateTracks([Scanned("/music/copy.mp3")]);
+
+        var song = Assert.Single(library.Tracks);
+        Assert.Equal(copy.Id, song.Id);
+        Assert.Equal(1, song.PlayCount);
+        Assert.Equal(original.Id, Assert.Single(library.RemovedTracks).Track.Id);
+    }
+
     // The other guard. An untitled track's SyncKey collapses to its duration
     // alone, so every untagged file of the same length in the library shares
     // it - matching on that would hand a genuinely new file the history of
