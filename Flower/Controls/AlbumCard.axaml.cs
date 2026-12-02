@@ -110,6 +110,18 @@ public partial class AlbumCard : UserControl
         set => SetValue(DismissTipProperty, value);
     }
 
+    // How much shows of what is under the cover - the progress line and the
+    // captions. Home fades them while a cover slides to a new place, so the
+    // captions it passes over do not jumble with its own.
+    internal double DetailsOpacity
+    {
+        set
+        {
+            ProgressLine.Opacity = value;
+            Captions.Opacity = value;
+        }
+    }
+
     public event System.EventHandler<RoutedEventArgs> MenuRequested
     {
         add => AddHandler(MenuRequestedEvent, value);

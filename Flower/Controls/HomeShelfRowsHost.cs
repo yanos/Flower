@@ -35,6 +35,12 @@ public sealed class HomeShelfRowsHost
     // it; ScreenStackPanel and SlidingSheet take 280 to cross a whole screen.
     private const double SlideDurationMs = 260;
 
+    // A moving cover's captions and progress line fade out as it sets off and
+    // back in over the last of the slide, by when the ease-out has it all but
+    // there: drawn the whole way, they run through the captions it passes.
+    private const double DetailsFadeOutMs = 50;
+    private const double DetailsFadeInMs = 70;
+
     private readonly ItemsControl _list;
     private readonly Func<double, int> _columnsFor;
     private readonly int _songColumns;
@@ -45,6 +51,7 @@ public sealed class HomeShelfRowsHost
 
     private IDisposable? _sliding;
     private readonly List<Control> _moved = new();
+    private readonly List<AlbumCard> _faded = new();
 
     // The clock the slide runs on - a test hands in one it steps by hand, as
     // SlidingSheet's does.
@@ -185,6 +192,7 @@ public sealed class HomeShelfRowsHost
             cover.RenderTransform = offset;
             _moved.Add(cover);
             slides.Add((offset, from));
+            _faded.AddRange(cover.GetSelfAndVisualDescendants().OfType<AlbumCard>());
 
             var distance = from.Length;
             if (distance > farthestDistance)
@@ -217,6 +225,10 @@ public sealed class HomeShelfRowsHost
                 offset.X = from.X * left;
                 offset.Y = from.Y * left;
             }
+
+            var details = DetailsOpacity(elapsed.TotalMilliseconds);
+            foreach (var card in _faded)
+                card.DetailsOpacity = details;
 
             if (t >= 1.0)
                 StopSliding();
@@ -254,6 +266,16 @@ public sealed class HomeShelfRowsHost
             control.ZIndex = 0;
         }
         _moved.Clear();
+        foreach (var card in _faded)
+            card.DetailsOpacity = 1;
+        _faded.Clear();
+    }
+
+    private static double DetailsOpacity(double ms)
+    {
+        var fadingOut = Math.Max(0, 1 - ms / DetailsFadeOutMs);
+        var fadingIn = Math.Max(0, 1 - (SlideDurationMs - ms) / DetailsFadeInMs);
+        return Math.Clamp(Math.Max(fadingOut, fadingIn), 0, 1);
     }
 
     private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
