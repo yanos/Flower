@@ -267,6 +267,30 @@ public class LibraryRemovalTests : PinnedDataDirectory
         Assert.Equal(new PlaylistPlace(mix.Id, entry.EntryId, 1), place);
     }
 
+    // UF-60: exclusions were by path alone, so a new rip saved where a
+    // removed song was kept on disk was left out of every scan.
+    [Fact]
+    public void A_different_file_saved_at_a_removed_songs_path_is_found_by_the_next_scan()
+    {
+        var music = Path.Combine(DataDirectory, "music");
+        var path = TaggedAudioFile.Create(music, "song.wav", "Old Rip", seed: 1);
+        var importer = new Flower.Importer.Importer(NullLogger<Flower.Importer.Importer>.Instance);
+        var (library, repository) = Open(Path.Combine(DataDirectory, "flower.db"));
+        library.UpdateTracks(importer.Import([music]));
+        LibraryRemoval.Remove(library, [library.Tracks.Single()], deleteFiles: false, NullLogger.Instance);
+        library.UpdateTracks(importer.Import([music]));
+        Assert.Empty(library.Tracks);
+
+        System.IO.File.Delete(path);
+        TaggedAudioFile.Create(music, "song.wav", "New Rip", seed: 2);
+        library.UpdateTracks(importer.Import([music]));
+
+        Assert.Equal(["New Rip"], library.Tracks.Select(t => t.Title));
+        Assert.Empty(library.ExcludedPaths);
+        Assert.Empty(repository.LoadExcludedPaths());
+        Assert.False(library.IsExcludedPath(path));
+    }
+
     [Fact]
     public void Restoring_a_path_that_is_not_on_the_list_does_nothing()
     {

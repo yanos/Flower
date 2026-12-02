@@ -82,7 +82,7 @@ On desktop, open **Settings → Library → Removed Songs**. Administrators can 
 
 - **Restore** brings back the song, play history, and playlist entries. Restoring a server song affects everyone.
 - The old files of songs you replaced are listed here too. Restoring one puts it back in place of the new file, which is then listed instead. **Restore all** leaves them alone.
-- **Delete Files…** permanently deletes remaining files, replaced ones included, after confirmation. Until then they take up space. A file that has changed since its song was removed, such as a new rip saved under the same name, is left alone.
+- **Delete Files…** permanently deletes remaining files, replaced ones included, after confirmation. Until then they take up space. A different file saved under a removed song's name, such as a new rip, is a new song: the next scan adds it, and Delete Files leaves it alone.
 - On a local-only computer, dragging a removed file back into Flower also restores it.
 
 ## Changing songs

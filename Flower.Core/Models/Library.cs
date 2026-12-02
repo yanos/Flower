@@ -1013,15 +1013,44 @@ namespace Flower.Models
         // for a caller that hands the same list to something other than
         // UpdateTracks too (the play queue, on the client's rescans), which
         // UpdateTracks' own filtering cannot reach.
+        //
+        // A file at a removed song's path that is not the file removed - a new
+        // rip saved under the same name - is not left out, and the path comes
+        // off the list: what was removed is no longer there (UF-60).
         public List<Track> WithoutExcluded(List<Track> tracks)
         {
+            List<Track> kept;
+            var replaced = new List<string>();
             lock (_excludedGate)
             {
-                return _excludedPaths.Count == 0
-                    ? tracks
-                    : tracks.Where(t => t.Path == null || !_excludedPaths.ContainsKey(t.Path)).ToList();
+                if (_excludedPaths.Count == 0)
+                    return tracks;
+
+                kept = new List<Track>(tracks.Count);
+                foreach (var track in tracks)
+                {
+                    if (track.Path is { } path && _excludedPaths.TryGetValue(path, out var excluded))
+                    {
+                        if (IsTheRemovedFile(excluded, track.FileStamp))
+                            continue;
+                        replaced.Add(path);
+                    }
+                    kept.Add(track);
+                }
             }
+
+            if (replaced.Count > 0)
+            {
+                TakeOffExcludedList(replaced);
+                _logger.LogInformation("{Count} removed file(s) have a different file in their place, which a scan now reads", replaced.Count);
+            }
+            return kept;
         }
+
+        // Whether the file now at a removed song's path is the one removed. A
+        // record from before stamps were kept, or no file to compare, says yes.
+        private static bool IsTheRemovedFile(ExcludedPath excluded, string? stamp) =>
+            excluded.FileStamp == null || stamp == null || stamp == excluded.FileStamp;
 
         // The files RemoveTracks has been told to keep out of every scan, newest
         // removal first - what Settings' "Removed Songs" lists.
@@ -1055,7 +1084,11 @@ namespace Flower.Models
         // nothing left for a scan to be kept away from.
         public int ForgetExcludedPaths(IReadOnlyCollection<string> paths) => TakeOffExcludedList(paths);
 
-        public bool IsExcludedPath(string path) => FindExcludedPath(path) != null;
+        // Kept out of scans, and the file there - if any - is the one removed:
+        // a file waiting to be cleaned up, which may give way. Another file put
+        // at that path since is somebody's (UF-60).
+        public bool IsExcludedPath(string path) =>
+            FindExcludedPath(path) is { } excluded && IsTheRemovedFile(excluded, FileStamp.Of(path));
 
         public ExcludedPath? FindExcludedPath(string path)
         {
@@ -1674,6 +1707,11 @@ namespace Flower.Models
 
                 Persist(() => _store!.Upsert(track));
             }
+
+            // A song at a path on the removed list means the list is out of
+            // date there: the watcher let in a different file (UF-60).
+            if (track.Path is { } added && FindExcludedPath(added) != null)
+                TakeOffExcludedList([added]);
 
             PutBackPlaylistEntries();
             LibraryChanged?.Invoke(this, EventArgs.Empty);

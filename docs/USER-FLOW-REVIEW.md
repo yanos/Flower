@@ -4,13 +4,14 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-47, UF-52 and UF-60 to UF-62 open, none of them P0. From two audits: `f0372e98` on 2026-11-29 (file
-sync, tag and cover editing, changes from several sources, local against
-downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
-same areas again, plus removal and restoring, pairing and unpairing, downloads,
-and interrupted work). The second found UF-46, UF-48 and UF-51 to be P0 and
-added UF-53 to UF-59; those P0s (UF-46, UF-48, UF-51, UF-53 to UF-56) are fixed.
-UF-60 to UF-62 came up while fixing them.
+**Status:** UF-40, UF-41, UF-47, UF-52, UF-61 and UF-62 open, none of them P0
+and none to fix now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag
+and cover editing, changes from several sources, local against downloaded
+songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the same areas
+again, plus removal and restoring, pairing and unpairing, downloads, and
+interrupted work). The second found UF-46, UF-48 and UF-51 to be P0 and added
+UF-53 to UF-59; UF-60 to UF-62 came up while fixing those. Every P0 and every
+fix-now finding is fixed.
 
 Severities are the ones in `.claude/skills/release/REVIEW.md`. **Reproduced**
 means a throwaway test against an export of the audited commit went red on the
@@ -37,15 +38,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   interruptions.
 - A Docker deployment, remote transport changes and an installer or update cycle.
 - Playlist sync, which had its own review (`PLAYLIST-SYNC-PLAN.md`).
-
-## Fix now
-
-- **UF-60 — Another file put at a removed song's path never appears.** Read, while
-  fixing UF-51. Exclusions are by path, so a new rip saved where a removed song
-  was kept on disk is left out of every scan. *Delete Files…* no longer deletes it,
-  but only Restore shows it, and Restore brings the old song's identity with it.
-  Fix: a file whose stamp differs from the one recorded at removal
-  (`ExcludedPath.FileStamp`) is a new file, not the excluded one.
 
 ## Later: confusing, or narrow
 
