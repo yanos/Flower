@@ -185,6 +185,8 @@ public sealed class PlaylistRevisions
 
             foreach (var change in request.Changes)
             {
+                if (!change.IsValid())
+                    throw new ArgumentException("Invalid playlist change.", nameof(request));
                 if (!seen.Add(change.Id))
                     continue;
                 if (!change.Delete && change.Playlist?.Id != change.Id)
@@ -205,7 +207,9 @@ public sealed class PlaylistRevisions
                     continue;
                 }
 
-                accepted.Add(change);
+                accepted.Add(held != null && !change.Delete
+                    ? change with { Playlist = change.Patch(PlaylistSyncMapper.ToDto(held)) }
+                    : change);
             }
 
             RecordRefusals(listener, refused);

@@ -102,6 +102,7 @@ public class StarSyncTests : IDisposable
             BaseUri = NetworkDiscoveryService.HttpOrigin(new IPEndPoint(IPAddress.Loopback, _http.Port)),
             Fingerprint = "server",
             WeAreAdmin = true,
+            Capabilities = SyncProtocol.Capabilities,
         };
 
         public void Dispose() => _http.Dispose();
@@ -130,7 +131,7 @@ public class StarSyncTests : IDisposable
         await service.SyncWithAsync(server.Device);
 
         Assert.True(library.Tracks.Single().Starred);
-        Assert.DoesNotContain(server.Reports, r => !r.Starred);
+        Assert.DoesNotContain(server.Reports, r => r.Starred == false);
     }
 
     // The case the baseline is on disk for: starred with no server in reach,
@@ -151,7 +152,7 @@ public class StarSyncTests : IDisposable
         await MakeService(library, key).SyncWithAsync(server.Device); // a fresh process
 
         Assert.True(library.Tracks.Single().Starred);
-        Assert.Contains(server.Reports, r => r.TrackId == "t1" && r.Starred);
+        Assert.Contains(server.Reports, r => r.TrackId == "t1" && r.Starred == true);
     }
 
     // And an unstar made elsewhere still reaches a device that starred the
@@ -168,7 +169,7 @@ public class StarSyncTests : IDisposable
         library.SetStarred(library.Tracks.Single().Id.ToString(), true);
         service.MarkTrackStateChanged(library.Tracks); // PeerSyncCoordinator's job in the app
         await service.PushTrackStateAsync(server.Device);
-        Assert.Contains(server.Reports, r => r.Starred);
+        Assert.Contains(server.Reports, r => r.Starred == true);
         server.Starred = true;  // the push landed
         server.Starred = false; // and then the desktop unstarred it
         server.Reports.Clear();
@@ -176,6 +177,6 @@ public class StarSyncTests : IDisposable
         await service.SyncWithAsync(server.Device);
 
         Assert.False(library.Tracks.Single().Starred);
-        Assert.DoesNotContain(server.Reports, r => r.Starred);
+        Assert.DoesNotContain(server.Reports, r => r.Starred == true);
     }
 }

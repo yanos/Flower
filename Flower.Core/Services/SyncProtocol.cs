@@ -20,6 +20,17 @@ public static class SyncProtocol
     // LocalSend's identity handshake, which this protocol borrows wholesale.
     // A peer is not usable until this resolves - see ResolveAliasAsync.
     public const string InfoPath = "/api/localsend/v2/info";
+
+    public const int MajorVersion = 1;
+    public const string SelectiveTrackState = "track-state.selective.v1";
+    public const string VerifiedEcho = "sync.echo-transition.v1";
+    public const string CatalogMetadata = "catalog.metadata.v1";
+    public const string DurablePlayEvents = "plays.durable.v1";
+    public const string SelectivePlaylists = "playlists.selective.v1";
+
+    public static IReadOnlyList<string> Capabilities { get; } =
+        [SelectiveTrackState, VerifiedEcho, CatalogMetadata, DurablePlayEvents, SelectivePlaylists,
+         "listening.delta.v1", "playlists.revisions.v1", "cover-art.batch.v1", "album-progress.v1", "stream-tickets.v1"];
 }
 
 // Wire shape for the InfoPath response - camelCase field names come from the
@@ -84,4 +95,5 @@ public sealed record SyncInfoResponseDto(
     string? PlaylistsToken = null, bool? ImportsMusicAppPlays = null,
     string? IconEmoji = null, string? IconToken = null,
     string? VibePlaylists = null, int? VibePercent = null, bool? EndlessPlay = null,
-    string? ListeningToken = null);
+    string? ListeningToken = null,
+    int? ProtocolMajor = null, string? ServerVersion = null, List<string>? Capabilities = null);

@@ -234,6 +234,44 @@ public class SyncScenarioTests : PinnedDataDirectory
     }
 
     [Fact]
+    public async Task Reporting_a_play_cannot_hide_an_unfetched_change_or_overwrite_an_unchanged_setting()
+    {
+        using var server = new SimulatedFlowerServer([ServerTrack("One"), ServerTrack("Two")]);
+        var client = NewClient();
+        await client.PullLibraryAsync(server);
+        var one = server.Library.Tracks.Single(t => t.Title == "One");
+        var two = server.Library.Tracks.Single(t => t.Title == "Two");
+        server.Library.SetStarred(two.Id.ToKey(), true);
+        one.RememberPlaybackPosition = true;
+        server.Library.IncrementPlayCount(two);
+
+        client.Library.IncrementPlayCount(client.Single("One"));
+        Assert.True(await client.PushTrackStateAsync(server));
+        Assert.True(one.RememberPlaybackPosition);
+        Assert.False(client.LibrarySync.CausedPeerLibraryToken(server.Fingerprint, server.Library.ChangeToken));
+        Assert.False(client.LibrarySync.CausedPeerListeningToken(server.Fingerprint, server.Library.ListeningToken));
+
+        await client.PullLibraryAsync(server);
+        Assert.True(client.Single("Two").Starred);
+        Assert.True(client.Single("One").RememberPlaybackPosition);
+    }
+
+    [Fact]
+    public async Task An_unsupported_track_state_api_keeps_local_changes_pending()
+    {
+        using var server = new SimulatedFlowerServer([ServerTrack("One")]);
+        var client = NewClient();
+        await client.PullLibraryAsync(server);
+        client.Library.IncrementPlayCount(client.Single("One"));
+        client.LibrarySync.MarkTrackStateChanged(client.Library.Tracks);
+        var unsupported = server.Device;
+        unsupported.Capabilities = [];
+        Assert.False(await client.LibrarySync.PushTrackStateAsync(unsupported));
+        Assert.True(await client.LibrarySync.PushTrackStateAsync(server.Device));
+        Assert.Equal(1, server.Library.Tracks.Single().RemotePlayCounts[client.Key.Fingerprint]);
+    }
+
+    [Fact]
     public async Task Unedited_metadata_refreshes_existing_placeholders_and_survives_a_partial_catalog()
     {
         var source = ServerTrack("One");

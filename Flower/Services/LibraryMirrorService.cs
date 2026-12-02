@@ -397,7 +397,6 @@ public class LibraryMirrorService
                 var edits = batch.SelectMany(EditsOwed).ToList();
                 var response = await Throttled(() => client.EditTagsAsync(
                     new LibraryTagEditsRequestDto(edits.Select(e => e.Edit).ToList()), ct), ct);
-                _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, response.LibraryToken);
 
                 // Settled, whether the server applied it or already had
                 // something as new - except where it could not write its file,
@@ -497,7 +496,6 @@ public class LibraryMirrorService
                     var response = await Throttled(() => art != null
                         ? client.SetArtworkAsync(ids, group.Key.At, art.Bytes, art.MimeType, group.Key.Placement, ct)
                         : client.RemoveArtworkAsync(ids, group.Key.At, group.Key.Placement, ct), ct);
-                    _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, response.LibraryToken);
 
                     var notWritten = response.NotWritten.ToHashSet();
                     foreach (var id in ids)
@@ -860,7 +858,6 @@ public class LibraryMirrorService
                 var response = await Throttled(() => client.MoveInLibraryAsync(
                     new LibraryMoveRequestDto(track.OriginTrackId!, relativePath), ct), ct);
                 _library.RecordOrigin(track, device.Fingerprint, track.OriginTrackId!, response.RelativePath, null);
-                _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, response.LibraryToken);
                 moved++;
                 _logger.LogDebug("{Server} moved its copy of {Path} to {RelativePath}", device.Alias, LogPath.Short(track.Path!), relativePath);
             }
@@ -965,7 +962,6 @@ public class LibraryMirrorService
                     status.DateAdded, stamp, status.TagEdits, status.ArtEditedAt, status.FileReplacedAt);
                 if (status.ArtEditedAt is { } repaintedAt)
                     _librarySync.NoteServerArtEditedAt(device.Fingerprint, trackId, repaintedAt);
-                _librarySync.NoteLibraryTokenCausedHere(device.Fingerprint, status.LibraryToken);
                 SettleCutShort(track, false);
                 _logger.LogDebug("Uploaded {Path} to {Server} as {TrackId}", LogPath.Short(path), device.Alias, trackId);
                 return UploadResult.Uploaded;
@@ -1099,7 +1095,7 @@ public class LibraryMirrorService
         if (status?.TrackId is not { Length: > 0 })
             throw new IOException("The server did not take the whole file.");
 
-        // Not noted as caused here (NoteLibraryTokenCausedHere): the pull it
+        // Not treated as a verified echo: the pull it
         // would save is the one that brings this device the change.
     }
 

@@ -214,6 +214,8 @@ public sealed class SimulatedFlowerServer : IDisposable
         Fingerprint = Fingerprint,
         WeAreAdmin = CallerIsAdmin,
         Alias = "Server",
+        ProtocolMajor = SyncProtocol.MajorVersion,
+        Capabilities = SyncProtocol.Capabilities,
         // What /info would say right now: DiscoveryEndpoints tells it to an
         // owner's device only.
         LibraryToken = Library.ChangeToken,
@@ -271,9 +273,11 @@ public sealed class SimulatedFlowerServer : IDisposable
                 {
                     var report = await ReadJsonAsync<TrackStateReportDto>(context);
                     var fingerprint = context.Request.Headers["X-Flower-Fingerprint"] ?? "";
-                    Library.MergeReportedTrackState(fingerprint, report!.Tracks, CallerIsAdmin);
-                    context.Response.Headers[TrackStateReportHeaders.LibraryToken] = Library.ChangeToken;
-                    context.Response.Headers[TrackStateReportHeaders.ListeningToken] = Library.ListeningToken;
+                    var merged = Library.MergeReportedTrackStateWithTokens(fingerprint, report!.Tracks, CallerIsAdmin);
+                    context.Response.Headers[TrackStateReportHeaders.LibraryToken] = merged.LibraryToken;
+                    context.Response.Headers[TrackStateReportHeaders.ListeningToken] = merged.ListeningToken;
+                    context.Response.Headers[TrackStateReportHeaders.PreviousLibraryToken] = merged.PreviousLibraryToken;
+                    context.Response.Headers[TrackStateReportHeaders.PreviousListeningToken] = merged.PreviousListeningToken;
                     context.Response.StatusCode = 204;
                     return;
                 }

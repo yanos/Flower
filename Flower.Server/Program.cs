@@ -720,7 +720,27 @@ app.Use(async (context, next) =>
 // for the ones that left with a bare status.
 app.Use(async (context, next) =>
 {
-    await next(context);
+    try
+    {
+        await next(context);
+    }
+    catch (System.Text.Json.JsonException) when (!context.Response.HasStarted && context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Clear();
+        await Problems.BadRequest("The JSON request is invalid.").ExecuteAsync(context);
+    }
+    catch (BadHttpRequestException ex) when (!context.Response.HasStarted && context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Clear();
+        await Problems.Of(ex.StatusCode, ProblemCodes.ForStatus(ex.StatusCode)).ExecuteAsync(context);
+    }
+    catch (Exception ex) when (!context.Response.HasStarted && context.Request.Path.StartsWithSegments("/api")
+        && !context.RequestAborted.IsCancellationRequested)
+    {
+        app.Logger.LogError(ex, "Could not handle {Method} {Path}", context.Request.Method, context.Request.Path);
+        context.Response.Clear();
+        await Problems.Of(StatusCodes.Status500InternalServerError, ProblemCodes.ServerError).ExecuteAsync(context);
+    }
     await Problems.FillEmptyRefusalAsync(context);
 });
 

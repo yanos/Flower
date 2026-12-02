@@ -43,7 +43,7 @@ public sealed class OriginPlaylistWriter(
     // What the origin is believed to hold, by playlist: its revision and which
     // content it is (PlaylistVersion). Set from NoteOriginState and from each
     // change the origin applied.
-    private Dictionary<Guid, (long Revision, string Version)> _origin = [];
+    private Dictionary<Guid, (long Revision, string Version, PlaylistSyncPlaylistDto Copy)> _origin = [];
 
     private IReadOnlyList<Playlist>? _pending;
 
@@ -55,7 +55,7 @@ public sealed class OriginPlaylistWriter(
         {
             _origin = origin.Playlists.ToDictionary(
                 p => p.Id,
-                p => (origin.Revisions.GetValueOrDefault(p.Id), PlaylistVersion.Of(p)));
+                p => (origin.Revisions.GetValueOrDefault(p.Id), PlaylistVersion.Of(p), PlaylistSyncMapper.ToDto(p)));
         }
     }
 
@@ -95,7 +95,7 @@ public sealed class OriginPlaylistWriter(
     private async Task PushAsync(IReadOnlyList<Playlist> playlists)
     {
         var changes = new List<PlaylistChangeDto>();
-        var versions = new Dictionary<Guid, string>();
+        var versions = new Dictionary<Guid, (string Version, PlaylistSyncPlaylistDto Copy)>();
         lock (_gate)
         {
             foreach (var playlist in playlists)
@@ -106,8 +106,9 @@ public sealed class OriginPlaylistWriter(
                 if (known && held.Version == version)
                     continue;
 
-                versions[playlist.Id] = version;
-                changes.Add(new PlaylistChangeDto(playlist.Id, known ? held.Revision : 0, dto));
+                versions[playlist.Id] = (version, dto);
+                changes.Add(new PlaylistChangeDto(playlist.Id, known ? held.Revision : 0, dto)
+                    .ComparedWith(known ? held.Copy : null));
             }
 
             var ids = playlists.Select(p => p.Id).ToHashSet();
@@ -140,7 +141,7 @@ public sealed class OriginPlaylistWriter(
                     }
 
                     if (versions.TryGetValue(applied.Id, out var version))
-                        _origin[applied.Id] = (applied.Revision, version);
+                        _origin[applied.Id] = (applied.Revision, version.Version, version.Copy);
                     else
                         _origin.Remove(applied.Id);
                 }

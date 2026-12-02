@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
 
 using Flower.Models;
@@ -80,7 +81,76 @@ public sealed record PlaylistSyncManifestDto(
 // One change in a POST /api/flower/v1/playlists/changes: this playlist, or its
 // deletion, written over the server's version BaseRevision. 0 is a playlist the
 // device has no version of: new, or one the server lost.
-public sealed record PlaylistChangeDto(Guid Id, long BaseRevision, PlaylistSyncPlaylistDto? Playlist = null, bool Delete = false);
+[method: JsonConstructor]
+public sealed record PlaylistChangeDto(Guid Id, long BaseRevision, PlaylistSyncPlaylistDto? Playlist, bool Delete, List<string>? Fields)
+{
+    // A write explicitly names the fields this client knows. Later server
+    // additions survive an edit from this version of the client.
+    public PlaylistChangeDto(Guid Id, long BaseRevision, PlaylistSyncPlaylistDto? Playlist = null, bool Delete = false)
+        : this(Id, BaseRevision, Playlist, Delete, Playlist == null ? null : [.. WritableFields]) { }
+
+    public static IReadOnlyList<string> WritableFields { get; } =
+        ["Name", "Tracks", "Rules", "IsFolder", "ParentId", "SortKey", "VibePrompt", "VibeInstrumental"];
+
+    public PlaylistChangeDto ComparedWith(PlaylistSyncPlaylistDto? known)
+    {
+        if (Playlist is not { } p || known == null)
+            return this;
+        var fields = new List<string>();
+        if (p.Name != known.Name)
+            fields.Add("Name");
+        // A generated playlist's rows are a cache, not an edit of its query.
+        if (p.Rules == null && p.VibePrompt == null && !p.IsFolder && !p.Tracks.SequenceEqual(known.Tracks))
+            fields.Add("Tracks");
+        if (!SmartPlaylistRules.Equivalent(p.Rules, known.Rules))
+            fields.Add("Rules");
+        if (p.IsFolder != known.IsFolder)
+            fields.Add("IsFolder");
+        if (p.ParentId != known.ParentId)
+            fields.Add("ParentId");
+        if (p.SortKey != known.SortKey)
+            fields.Add("SortKey");
+        if (p.VibePrompt != known.VibePrompt)
+            fields.Add("VibePrompt");
+        if (p.VibeInstrumental != known.VibeInstrumental)
+            fields.Add("VibeInstrumental");
+        return this with { Fields = fields };
+    }
+
+    public bool IsValid()
+    {
+        if (BaseRevision < 0)
+            return false;
+        if (Delete)
+            return true;
+        if (Playlist is not { } p || p.Id != Id || (BaseRevision != 0 && Fields == null)
+            || (Fields != null && (Fields.Count > WritableFields.Count || Fields.Any(f => !WritableFields.Contains(f)))))
+            return false;
+        if ((BaseRevision == 0 || Fields!.Contains("Name")) && p.Name == null)
+            return false;
+        if ((BaseRevision == 0 || Fields!.Contains("Tracks")) && (p.Tracks == null || p.Tracks.Any(t => t == null)))
+            return false;
+        return p.Rules == null || (p.Rules.Conditions != null && p.Rules.Conditions.All(c => c != null && c.Value != null));
+    }
+
+    public PlaylistSyncPlaylistDto Patch(PlaylistSyncPlaylistDto held)
+    {
+        var value = Playlist!;
+        var fields = Fields ?? [];
+        return held with
+        {
+            Name = fields.Contains("Name") ? value.Name : held.Name,
+            Tracks = fields.Contains("Tracks") ? value.Tracks : held.Tracks,
+            Rules = fields.Contains("Rules") ? value.Rules : held.Rules,
+            IsFolder = fields.Contains("IsFolder") ? value.IsFolder : held.IsFolder,
+            ParentId = fields.Contains("ParentId") ? value.ParentId : held.ParentId,
+            SortKey = fields.Contains("SortKey") ? value.SortKey : held.SortKey,
+            VibePrompt = fields.Contains("VibePrompt") ? value.VibePrompt : held.VibePrompt,
+            VibeInstrumental = fields.Contains("VibeInstrumental") ? value.VibeInstrumental : held.VibeInstrumental,
+            UpdatedAt = value.UpdatedAt == default ? DateTimeOffset.UtcNow : value.UpdatedAt,
+        };
+    }
+}
 
 // Every change a session has, in one request - the bulk budget is 60 a minute.
 public sealed record PlaylistChangesRequestDto(List<PlaylistChangeDto> Changes);

@@ -150,6 +150,7 @@ public class OriginPlaylistWriterTests
         var change = Assert.Single(Assert.Single(captured).Request!.Changes);
         Assert.Equal((evening.Id, 7L), (change.Id, change.BaseRevision));
         Assert.Equal(["One"], Titles(change));
+        Assert.Equal(["Tracks"], change.Fields);
     }
 
     [Fact]

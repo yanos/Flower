@@ -61,6 +61,12 @@ public class DiscoveredDevice
 
     public string Alias { get; set; } = "";
 
+    public int? ProtocolMajor { get; set; }
+    public string? ServerVersion { get; set; }
+    public IReadOnlyList<string> Capabilities { get; set; } = [];
+
+    public bool Supports(string capability) => Capabilities.Contains(capability, StringComparer.Ordinal);
+
     // Resolved alongside Alias via the /info handshake - see ResolveAliasAsync.
     // Empty until that resolves; PlaylistSyncService treats an empty fingerprint
     // as "not ready to sync yet" rather than guessing an identity for the peer.
@@ -706,6 +712,14 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
                 ?? throw new JsonException("Empty discovery response.");
             var signedAnswer = ServerResponseSignature.IsSignedBy(response, bytes, info.PublicKey, info.Fingerprint);
             var changed = false;
+            if (device.ProtocolMajor != info.ProtocolMajor || device.ServerVersion != info.ServerVersion
+                || !device.Capabilities.SequenceEqual(info.Capabilities ?? []))
+            {
+                device.ProtocolMajor = info.ProtocolMajor;
+                device.ServerVersion = info.ServerVersion;
+                device.Capabilities = info.Capabilities ?? [];
+                changed = true;
+            }
             if (info.Alias is { } alias && alias != device.Alias)
             {
                 device.Alias = alias;
@@ -1321,6 +1335,9 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
                     BaseUri = baseUri,
                     Ip = ip,
                     Alias = existing.Alias,
+                    ProtocolMajor = existing.ProtocolMajor,
+                    ServerVersion = existing.ServerVersion,
+                    Capabilities = existing.Capabilities,
                     Fingerprint = existing.Fingerprint,
                     PublicKey = existing.PublicKey,
                     DeviceType = existing.DeviceType,

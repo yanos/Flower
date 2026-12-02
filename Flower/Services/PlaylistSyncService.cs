@@ -286,7 +286,8 @@ public class PlaylistSyncService
             if (decision.Kind is PlaylistSyncDecisionKind.Push or PlaylistSyncDecisionKind.Merge
                 && installed.TryGetValue(decision.PlaylistId, out var mine))
             {
-                changes.Add(new PlaylistChangeDto(decision.PlaylistId, decision.BaseRevision, PlaylistSyncMapper.ToDto(mine)));
+                changes.Add(new PlaylistChangeDto(decision.PlaylistId, decision.BaseRevision, PlaylistSyncMapper.ToDto(mine))
+                    .ComparedWith(remote.GetValueOrDefault(decision.PlaylistId)));
             }
             else if (decision.Kind == PlaylistSyncDecisionKind.PushDelete && !installed.ContainsKey(decision.PlaylistId))
             {

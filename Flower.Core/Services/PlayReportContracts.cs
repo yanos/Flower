@@ -57,7 +57,8 @@ public sealed record PlayReportDto(List<PlayEventDto> Plays)
     // the wire.
     public bool IsWithinLimits() =>
         Plays.Count <= MaxEvents
-        && Plays.All(p => p.EventId is { Length: > 0 and <= MaxIdLength } && p.TrackId is { Length: <= MaxIdLength });
+        && Plays.All(p => p != null && p.EventId is { Length: > 0 and <= MaxIdLength }
+            && p.TrackId is { Length: > 0 and <= MaxIdLength });
 }
 
 // POST /api/flower/v1/track-state - the same journey for a head that *does*
@@ -107,48 +108,55 @@ public sealed record PlayReportDto(List<PlayEventDto> Plays)
 // reports. Kept apart from Count because the owner's Macs usually share one
 // Music.app history, and summing each Mac's tally counted it once per Mac.
 //
-// SkipCount and ImportedSkipCount are the same two numbers for skips
-// (Track.SkipCount), under the same two rules.
+// SkipCount and ImportedSkipCount are the same two numbers for skips.
+// Nullable settings mean "leave unchanged". A caller sends only fields that
+// differ from its fetched baseline; counts can never restate stale settings.
+// Clearing a nullable resume position is explicit (ResumePositionChanged).
 public sealed record TrackStateDto(
     string TrackId,
-    int Count,
+    int Count = 0,
     DateTimeOffset? LastPlayedAt = null,
-    bool Starred = false,
-    bool RememberPlaybackPosition = false,
+    bool? Starred = null,
+    bool? RememberPlaybackPosition = null,
     double? ResumePositionSeconds = null,
-    bool IgnoreWhenShuffling = false,
-    int VolumeAdjustment = 0,
+    bool? IgnoreWhenShuffling = null,
+    int? VolumeAdjustment = null,
     DateTimeOffset? DateAdded = null,
     int ImportedCount = 0,
     int SkipCount = 0,
-    int ImportedSkipCount = 0);
+    int ImportedSkipCount = 0,
+    // Distinguishes clearing a position from having nothing to say about it.
+    // A non-null position also implies this flag; clearing requires true.
+    bool ResumePositionChanged = false)
+{
+    public bool IsValid() => TrackId is { Length: > 0 and <= PlayReportDto.MaxIdLength }
+        && Count >= 0 && SkipCount >= 0 && ImportedCount >= 0 && ImportedSkipCount >= 0
+        && (VolumeAdjustment is null or >= -100 and <= 100)
+        && (ResumePositionSeconds == null || (double.IsFinite(ResumePositionSeconds.Value)
+            && ResumePositionSeconds.Value >= 0
+            && ResumePositionSeconds.Value <= TimeSpan.MaxValue.TotalSeconds - 1));
+}
 
 // The fingerprint the report belongs to is deliberately absent: the server
 // files it under the one the request signature proved, because a body is
 // attacker-controlled on a route every paired device can call, and believing
 // it would let one device write another's tally.
-public sealed record TrackStateReportDto(List<TrackStateDto> Tracks);
+public sealed record TrackStateReportDto(List<TrackStateDto> Tracks)
+{
+    public bool IsValid() => Tracks != null && Tracks.All(t => t != null && t.IsValid());
+}
 
-// The library token the server's catalog carried once a track-state report had
-// been merged into it, returned on the response to that report.
-//
-// It exists to break a loop. A device reporting a play changes what the
-// server's catalog says about that track, so the server's library token moves,
-// so the /info poll that watches that token sees a change and pulls the whole
-// catalog back - a catalog whose only difference is the thing the device just
-// said. One play, one full-library fetch, on a five-second tick, for as long as
-// music is playing. A phone's logs for a single day of listening carry 396 full
-// fetches of a 16,116-track catalog against a normal day's 34.
-//
-// Handing the resulting token straight back lets the reporter recognise its own
-// echo and not chase it. Every other reason a token moves - the owner editing
-// something, a rescan, another device's report - still reads as a change and
-// still syncs.
-//
-// Both tokens, since a report moves either or both: a play moves the
-// listening one (Library.ListeningToken), a star or an option the catalog's.
+// Before/after token pairs from one locked merge. A client suppresses the
+// result only if it knows the predecessor from a fetch or a verified prior
+// transition. The result alone can cover unrelated changes and is not an echo.
 public static class TrackStateReportHeaders
 {
     public const string LibraryToken = "X-Flower-Library-Token";
     public const string ListeningToken = "X-Flower-Listening-Token";
+    public const string PreviousLibraryToken = "X-Flower-Previous-Library-Token";
+    public const string PreviousListeningToken = "X-Flower-Previous-Listening-Token";
 }
+
+public sealed record TrackStateMergeResult(
+    int Applied, string PreviousLibraryToken, string LibraryToken,
+    string PreviousListeningToken, string ListeningToken);

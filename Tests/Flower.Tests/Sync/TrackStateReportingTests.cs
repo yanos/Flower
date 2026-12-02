@@ -182,7 +182,7 @@ public class TrackStateReportingTests
 
         var reported = Assert.Single(report);
         Assert.Equal(3, reported.Count);
-        Assert.False(reported.Starred);
+        Assert.Null(reported.Starred);
         Assert.Null(reported.LastPlayedAt);
     }
 

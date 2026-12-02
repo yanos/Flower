@@ -3062,15 +3062,28 @@ namespace Flower.Models
         // count for nothing.
         public int MergeReportedTrackState(
             string deviceFingerprint, IReadOnlyList<TrackStateDto> reported, bool callerIsAdmin)
+            => MergeReportedTrackStateWithTokens(deviceFingerprint, reported, callerIsAdmin).Applied;
+
+        public TrackStateMergeResult MergeReportedTrackStateWithTokens(
+            string deviceFingerprint, IReadOnlyList<TrackStateDto> reported, bool callerIsAdmin)
         {
             if (string.IsNullOrEmpty(deviceFingerprint))
-                return 0;
+            {
+                lock (_lock)
+                    return new TrackStateMergeResult(0, ChangeToken, ChangeToken, ListeningToken, ListeningToken);
+            }
+            ArgumentNullException.ThrowIfNull(reported);
+            if (reported.Any(t => t == null || !t.IsValid()))
+                throw new ArgumentException("Invalid track state report.", nameof(reported));
 
             var changed = new List<Track>();
             var listened = new List<Track>();
             var change = default(TrackChange);
+            TrackStateMergeResult result;
             lock (_lock)
             {
+                var previousCatalog = ChangeToken;
+                var previousListening = ListeningToken;
                 foreach (var entry in reported)
                 {
                     if (Find(entry.TrackId) is not { } track)
@@ -3120,6 +3133,8 @@ namespace Flower.Models
                     BumpChangeToken();
                 if (listened.Count > 0)
                     BumpListening(listened);
+                result = new TrackStateMergeResult(changed.Count, previousCatalog, ChangeToken,
+                    previousListening, ListeningToken);
             }
 
             // Upsert rather than UpdateStats: the remote counts live in their
@@ -3134,7 +3149,7 @@ namespace Flower.Models
             if (changed.Count > 0)
                 RaiseTrackChanged(changed, change, ChangeSource.Remote);
 
-            return changed.Count;
+            return result;
         }
 
         // The admin half of the report above, split out so the rule for each
@@ -3144,9 +3159,9 @@ namespace Flower.Models
         {
             var moved = default(TrackChange);
 
-            if (track.Starred != entry.Starred)
+            if (entry.Starred is { } starred && track.Starred != starred)
             {
-                track.Starred = entry.Starred;
+                track.Starred = starred;
                 moved |= TrackChange.Starred;
             }
 
@@ -3154,13 +3169,13 @@ namespace Flower.Models
             // them: what the reporting device holds is what it was told to
             // hold, and it only speaks up when that differs from what this
             // server last served it.
-            if (track.RememberPlaybackPosition != entry.RememberPlaybackPosition ||
-                track.IgnoreWhenShuffling != entry.IgnoreWhenShuffling ||
-                track.VolumeAdjustment != entry.VolumeAdjustment)
+            if ((entry.RememberPlaybackPosition is { } remember && track.RememberPlaybackPosition != remember) ||
+                (entry.IgnoreWhenShuffling is { } ignore && track.IgnoreWhenShuffling != ignore) ||
+                (entry.VolumeAdjustment is { } volume && track.VolumeAdjustment != volume))
             {
-                track.RememberPlaybackPosition = entry.RememberPlaybackPosition;
-                track.IgnoreWhenShuffling = entry.IgnoreWhenShuffling;
-                track.VolumeAdjustment = entry.VolumeAdjustment;
+                track.RememberPlaybackPosition = entry.RememberPlaybackPosition ?? track.RememberPlaybackPosition;
+                track.IgnoreWhenShuffling = entry.IgnoreWhenShuffling ?? track.IgnoreWhenShuffling;
+                track.VolumeAdjustment = entry.VolumeAdjustment ?? track.VolumeAdjustment;
                 moved |= TrackChange.Options;
             }
 
@@ -3193,6 +3208,10 @@ namespace Flower.Models
                 moved |= TrackChange.DateAdded;
             }
 
+            var positionChanged = entry.ResumePositionChanged || entry.ResumePositionSeconds != null;
+            if (entry.LastPlayedAt == null && !positionChanged)
+                return moved;
+
             var resume = entry.ResumePositionSeconds is { } seconds
                 ? TimeSpan.FromSeconds(seconds)
                 : (TimeSpan?)null;
@@ -3204,7 +3223,7 @@ namespace Flower.Models
             // has got to: a pause, a track change, the app going away.
             if (entry.LastPlayedAt == track.LastPlayedAt)
             {
-                if (track.ResumePosition == resume)
+                if (!positionChanged || track.ResumePosition == resume)
                     return moved;
 
                 track.ResumePosition = resume;
@@ -3220,7 +3239,8 @@ namespace Flower.Models
                 return moved;
 
             track.LastPlayedAt = reportedAt;
-            track.ResumePosition = resume;
+            if (positionChanged)
+                track.ResumePosition = resume;
 
             return moved | TrackChange.LastPlayed;
         }

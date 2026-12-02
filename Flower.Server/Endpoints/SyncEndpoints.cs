@@ -501,7 +501,7 @@ public static class SyncEndpoints
             return Problems.Of(StatusCodes.Status401Unauthorized, ProblemCodes.SignatureInvalid);
 
         var request = JsonSerializer.Deserialize<PlaylistChangesRequestDto>(RequestGate.BodyOf(context), JsonOptions);
-        if (request?.Changes == null)
+        if (request?.Changes == null || request.Changes.Any(c => c == null || !c.IsValid()))
             return Problems.BadRequest();
 
         // Persists itself, through the same PlaylistRepository the client's
@@ -547,7 +547,7 @@ public static class SyncEndpoints
         HttpContext context, ClientLogStore logs, ILogger logger)
     {
         var report = JsonSerializer.Deserialize<LogReportDto>(RequestGate.BodyOf(context), JsonOptions);
-        if (report == null)
+        if (report?.Entries == null || report.Entries.Any(e => e == null))
             return Problems.BadRequest();
 
         if (context.Items[AuthenticatedFingerprintKey] is not string fingerprint || fingerprint.Length == 0)
@@ -640,23 +640,25 @@ public static class SyncEndpoints
         HttpContext context, Library library, TrustedPeerStore trustedPeers, ILogger logger)
     {
         var report = JsonSerializer.Deserialize<TrackStateReportDto>(RequestGate.BodyOf(context), JsonOptions);
-        if (report == null)
+        if (report == null || !report.IsValid())
             return Problems.BadRequest();
 
         if (context.Items[AuthenticatedFingerprintKey] is not string fingerprint || fingerprint.Length == 0)
             return Problems.Of(StatusCodes.Status401Unauthorized, ProblemCodes.SignatureInvalid);
 
         var callerIsAdmin = trustedPeers.IsAdmin(fingerprint);
-        var applied = library.MergeReportedTrackState(fingerprint, report.Tracks, callerIsAdmin);
+        var merged = library.MergeReportedTrackStateWithTokens(fingerprint, report.Tracks, callerIsAdmin);
 
         logger.LogInformation(
             "Applied {AppliedCount} of {ReportedCount} track state report(s) from {Fingerprint} (admin: {IsAdmin})",
-            applied, report.Tracks.Count, fingerprint, callerIsAdmin);
+            merged.Applied, report.Tracks.Count, fingerprint, callerIsAdmin);
 
         // Read after the merge, so they are the tokens the caller's own report
         // produced - see TrackStateReportHeaders for the loop this closes.
-        context.Response.Headers[TrackStateReportHeaders.LibraryToken] = library.ChangeToken;
-        context.Response.Headers[TrackStateReportHeaders.ListeningToken] = library.ListeningToken;
+        context.Response.Headers[TrackStateReportHeaders.LibraryToken] = merged.LibraryToken;
+        context.Response.Headers[TrackStateReportHeaders.ListeningToken] = merged.ListeningToken;
+        context.Response.Headers[TrackStateReportHeaders.PreviousLibraryToken] = merged.PreviousLibraryToken;
+        context.Response.Headers[TrackStateReportHeaders.PreviousListeningToken] = merged.PreviousListeningToken;
 
         return Results.NoContent();
     }
@@ -683,7 +685,7 @@ public static class SyncEndpoints
         }
 
         if (exchange?.Albums is not { } albums || albums.Count > AlbumProgressProtocol.MaxEntries
-            || albums.Any(a => string.IsNullOrEmpty(a.AlbumId) || a.AlbumId.Length > 64
+            || albums.Any(a => a == null || string.IsNullOrEmpty(a.AlbumId) || a.AlbumId.Length > 64
                 || a.TrackId?.Length > 64 || !double.IsFinite(a.PositionSeconds) || a.PositionSeconds < 0))
             return Problems.BadRequest();
 

@@ -237,7 +237,10 @@ public static class DiscoveryEndpoints
                 // Administrators only: nobody else may read that route.
                 callerIsTrusted && trustedPeers.IsAdmin(caller.Fingerprint!)
                     ? library.ListeningToken
-                    : null);
+                    : null,
+                ProtocolMajor: SyncProtocol.MajorVersion,
+                ServerVersion: AppVersion.Display,
+                Capabilities: [.. SyncProtocol.Capabilities]);
 
             // Signed, over the bytes sent, whenever the caller signed its
             // request: trustsCaller: false is how a revoked device finds out,

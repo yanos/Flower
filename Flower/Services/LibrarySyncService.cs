@@ -119,10 +119,9 @@ public class LibrarySyncService
     private readonly ConcurrentDictionary<string, string> _lastSeenTokens = new();
 
     // Per peer, the library token that peer reported back after merging this
-    // device's own last track-state push - see TrackStateReportHeaders for why
-    // one is handed back at all. Not persisted, and not a substitute for
-    // _lastSeenTokens: this says "that value is my own echo", never "that
-    // catalog is already merged here".
+    // device's own last track-state push, but only when its predecessor was
+    // fetched or already verified. An unverified resulting token, including
+    // those returned by file mirroring, cannot be classified as our echo.
     private readonly ConcurrentDictionary<string, string> _tokensThisDeviceCaused = new();
 
     // Per peer, its Library.ListeningToken as of the listening this device
@@ -142,16 +141,6 @@ public class LibrarySyncService
 
     public virtual bool CausedPeerListeningToken(string fingerprint, string token) =>
         !string.IsNullOrEmpty(token) && _listeningTokensThisDeviceCaused.GetValueOrDefault(fingerprint) == token;
-
-    // The other thing this device does that moves a peer's token: handing it a
-    // file (see LibraryMirrorService). Recorded for the reason a track-state
-    // report's is - an upload of a hundred songs is a hundred token changes,
-    // and each would otherwise read as news worth a whole catalog.
-    public void NoteLibraryTokenCausedHere(string fingerprint, string? token)
-    {
-        if (!string.IsNullOrEmpty(fingerprint) && !string.IsNullOrEmpty(token))
-            _tokensThisDeviceCaused[fingerprint] = token;
-    }
 
     // Whether what this device holds about that peer's catalog is what the
     // peer last served, merged against the library as it is now. False before
@@ -288,6 +277,8 @@ public class LibrarySyncService
     // LibraryMoved is a pull that went through and was out of date by its end.
     private async Task<(LibrarySyncResult Result, bool LibraryMoved)> PullAsync(DiscoveredDevice device)
     {
+        if (device.ProtocolMajor is { } major && major != SyncProtocol.MajorVersion)
+            return (new LibrarySyncResult(false, 0, 0, Failure: SyncFailure.Refused), false);
         if (string.IsNullOrEmpty(device.Fingerprint))
         {
             _logger.LogTrace("Library sync skipped for {Alias}: no resolved fingerprint yet", device.Alias);
@@ -505,6 +496,8 @@ public class LibrarySyncService
     // Virtual for the reason SyncWithAsync is.
     public virtual async Task<LibrarySyncResult> SyncListeningAsync(DiscoveredDevice device)
     {
+        if (device.ProtocolMajor is { } major && major != SyncProtocol.MajorVersion)
+            return new LibrarySyncResult(false, 0, 0, Failure: SyncFailure.Refused);
         if (string.IsNullOrEmpty(device.Fingerprint))
             return new LibrarySyncResult(false, 0, 0);
         if (!HasCurrentCatalogFrom(device.Fingerprint)
@@ -1016,6 +1009,12 @@ public class LibrarySyncService
     {
         if (string.IsNullOrEmpty(device.Fingerprint))
             return true;
+        if ((device.ProtocolMajor is { } major && major != SyncProtocol.MajorVersion)
+            || !device.Supports(SyncProtocol.SelectiveTrackState))
+        {
+            _logger.LogDebug("Not reporting track settings to {Alias}: its API does not support selective track state", device.Alias);
+            return false;
+        }
 
         // Only the tracks marked since the last push that got through, or every
         // track when something says to restate the lot. Nothing marked is
@@ -1057,8 +1056,10 @@ public class LibrarySyncService
             // See TrackStateReportHeaders: this is the token our own report
             // produced, remembered so the /info poll can tell that change apart
             // from one worth pulling a whole catalog for.
-            NoteEcho(response, TrackStateReportHeaders.LibraryToken, _tokensThisDeviceCaused, device.Fingerprint);
-            NoteEcho(response, TrackStateReportHeaders.ListeningToken, _listeningTokensThisDeviceCaused, device.Fingerprint);
+            NoteEcho(response, TrackStateReportHeaders.LibraryToken, TrackStateReportHeaders.PreviousLibraryToken,
+                _tokensThisDeviceCaused, _lastSeenTokens, device.Fingerprint);
+            NoteEcho(response, TrackStateReportHeaders.ListeningToken, TrackStateReportHeaders.PreviousListeningToken,
+                _listeningTokensThisDeviceCaused, _lastSeenListeningTokens, device.Fingerprint);
 
             // Only on a 2xx. A failed push leaves the marks where they were, so
             // the same values go out again with the next tick rather than being
@@ -1069,7 +1070,7 @@ public class LibrarySyncService
                 sentCounts[entry.TrackId] = entry.Count;
                 sentSkipCounts[entry.TrackId] = entry.SkipCount;
                 if (reportOwnerState)
-                    known[entry.TrackId] = TrackStateSnapshot.Of(entry);
+                    known[entry.TrackId] = TrackStateSnapshot.Apply(entry, known.GetValueOrDefault(entry.TrackId));
             }
 
             // The server took these stars as stated, so they are what the two
@@ -1078,7 +1079,8 @@ public class LibrarySyncService
             // restarred elsewhere before it would read as this device's own
             // change and be reported back over the other one.
             if (reportOwnerState)
-                await _starBaselines.ApplyAsync(device.Fingerprint, report.Select(e => (e.TrackId, e.Starred)));
+                await _starBaselines.ApplyAsync(device.Fingerprint,
+                    report.Where(e => e.Starred != null).Select(e => (e.TrackId, e.Starred!.Value)));
 
             _logger.LogDebug("Reported {Count} track state(s) to {Alias}", report.Count, device.Alias);
             return true;
@@ -1096,16 +1098,21 @@ public class LibrarySyncService
     }
 
     private static void NoteEcho(
-        HttpResponseMessage response, string header, ConcurrentDictionary<string, string> into, string fingerprint)
+        HttpResponseMessage response, string header, string previousHeader,
+        ConcurrentDictionary<string, string> into, ConcurrentDictionary<string, string> fetched, string fingerprint)
     {
-        if (!response.Headers.TryGetValues(header, out var echoedTokens))
+        if (!response.Headers.TryGetValues(previousHeader, out var previousValues)
+            || !response.Headers.TryGetValues(header, out var echoedTokens))
             return;
 
-        foreach (var echoed in echoedTokens)
-        {
-            if (!string.IsNullOrEmpty(echoed))
-                into[fingerprint] = echoed;
-        }
+        var previous = previousValues.SingleOrDefault();
+        var echoed = echoedTokens.SingleOrDefault();
+        // A current token alone proves no causality: it can include another
+        // device's edits. Advance only from state actually fetched, or a
+        // previously verified transition. A missing predecessor fails closed.
+        if (!string.IsNullOrEmpty(previous) && !string.IsNullOrEmpty(echoed)
+            && (fetched.GetValueOrDefault(fingerprint) == previous || into.GetValueOrDefault(fingerprint) == previous))
+            into[fingerprint] = echoed;
     }
 
     // The log half of a sync on its own, without the catalog pull above.
@@ -1157,11 +1164,24 @@ public class LibrarySyncService
             track.ResumePosition, track.IgnoreWhenShuffling, track.VolumeAdjustment, track.DateAdded,
             track.ImportedPlayCount, track.ImportedSkipCount);
 
-        public static TrackStateSnapshot Of(TrackStateDto entry) => new(
-            entry.LastPlayedAt, entry.Starred, entry.RememberPlaybackPosition,
-            entry.ResumePositionSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
-            entry.IgnoreWhenShuffling, entry.VolumeAdjustment, entry.DateAdded, entry.ImportedCount,
-            entry.ImportedSkipCount);
+        public static TrackStateSnapshot Apply(TrackStateDto entry, TrackStateSnapshot? before)
+        {
+            before ??= new(null, false, false, null, false, 0);
+            return before with
+            {
+                LastPlayedAt = entry.LastPlayedAt ?? before.LastPlayedAt,
+                Starred = entry.Starred ?? before.Starred,
+                RememberPlaybackPosition = entry.RememberPlaybackPosition ?? before.RememberPlaybackPosition,
+                ResumePosition = entry.ResumePositionChanged || entry.ResumePositionSeconds != null
+                    ? entry.ResumePositionSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null
+                    : before.ResumePosition,
+                IgnoreWhenShuffling = entry.IgnoreWhenShuffling ?? before.IgnoreWhenShuffling,
+                VolumeAdjustment = entry.VolumeAdjustment ?? before.VolumeAdjustment,
+                DateAdded = entry.DateAdded ?? before.DateAdded,
+                ImportedPlayCount = Math.Max(before.ImportedPlayCount, entry.ImportedCount),
+                ImportedSkipCount = Math.Max(before.ImportedSkipCount, entry.ImportedSkipCount),
+            };
+        }
 
         // Would telling the server this actually move it? Deliberately not
         // `!=` against what it served: the two sides have to agree about what
@@ -1187,14 +1207,14 @@ public class LibrarySyncService
         // The mirror image of the listening rule below: Date Added is a
         // low-water mark there, so only an older one is news. A device that
         // met the song later than the server did has nothing to add.
-        private bool MovesDateAddedBack(TrackStateSnapshot served) =>
+        internal bool MovesDateAddedBack(TrackStateSnapshot served) =>
             DateAdded is { } mine && served.DateAdded is { } theirs && mine < theirs;
 
         // LastPlayedAt is a high-water mark there, so only a later one is
         // news - and a device that has never played the track has no opinion
         // at all rather than an early one. A later listen carries its resume
         // position with it.
-        private bool MovesListeningForward(TrackStateSnapshot served) =>
+        internal bool MovesListeningForward(TrackStateSnapshot served) =>
             LastPlayedAt is { } mine && (served.LastPlayedAt is not { } theirs || mine > theirs);
 
         // Where the listen the server already knows about has since got to - a
@@ -1206,7 +1226,7 @@ public class LibrarySyncService
         // attached to its own listen. Whole seconds, because that is what a
         // catalog serves it in (LibraryDtoMapper), and a finer difference would
         // read as news after every pull and go out again each time.
-        private bool MovesPositionWithinTheSameListen(TrackStateSnapshot served) =>
+        internal bool MovesPositionWithinTheSameListen(TrackStateSnapshot served) =>
             served.LastPlayedAt == LastPlayedAt
             && WholeSeconds(ResumePosition) != WholeSeconds(served.ResumePosition);
 
@@ -1271,27 +1291,31 @@ public class LibrarySyncService
             countIsNews |= skips > 0 && (sentSkipCounts?.GetValueOrDefault(originTrackId) ?? 0) < skips;
 
             var local = TrackStateSnapshot.Of(track);
-            var stateIsNews = includeOwnerState
-                && knownServerState.TryGetValue(originTrackId, out var known)
-                && local.WouldMove(known);
+            var known = knownServerState.GetValueOrDefault(originTrackId);
+            var stateIsNews = includeOwnerState && known != null && local.WouldMove(known);
 
             if (!countIsNews && !stateIsNews)
                 continue;
 
-            // The count rides along on a state-only report and vice versa,
-            // rather than being conditionally omitted. Both are values, so
-            // restating one costs the far side a comparison that finds nothing
-            // - and a report that carried only the half that moved would need
-            // a way to say "no opinion" about the other, which for a bool is a
-            // third state this wire format would then have to grow.
-            report.Add(includeOwnerState
-                ? new TrackStateDto(
-                    originTrackId, total,
-                    track.LastPlayedAt, track.Starred,
-                    track.RememberPlaybackPosition, track.ResumePosition?.TotalSeconds,
-                    track.IgnoreWhenShuffling, track.VolumeAdjustment, track.DateAdded,
-                    track.ImportedPlayCount, skips, track.ImportedSkipCount)
-                : new TrackStateDto(originTrackId, total, SkipCount: skips));
+            if (!includeOwnerState || known == null)
+            {
+                report.Add(new TrackStateDto(originTrackId, total, SkipCount: skips));
+                continue;
+            }
+
+            var positionChanged = local.MovesListeningForward(known) || local.MovesPositionWithinTheSameListen(known);
+            report.Add(new TrackStateDto(originTrackId, total,
+                LastPlayedAt: positionChanged ? local.LastPlayedAt : null,
+                Starred: local.Starred != known.Starred ? local.Starred : null,
+                RememberPlaybackPosition: local.RememberPlaybackPosition != known.RememberPlaybackPosition ? local.RememberPlaybackPosition : null,
+                ResumePositionSeconds: positionChanged ? local.ResumePosition?.TotalSeconds : null,
+                IgnoreWhenShuffling: local.IgnoreWhenShuffling != known.IgnoreWhenShuffling ? local.IgnoreWhenShuffling : null,
+                VolumeAdjustment: local.VolumeAdjustment != known.VolumeAdjustment ? local.VolumeAdjustment : null,
+                DateAdded: local.MovesDateAddedBack(known) ? local.DateAdded : null,
+                ImportedCount: local.ImportedPlayCount > known.ImportedPlayCount ? local.ImportedPlayCount : 0,
+                SkipCount: skips,
+                ImportedSkipCount: local.ImportedSkipCount > known.ImportedSkipCount ? local.ImportedSkipCount : 0,
+                ResumePositionChanged: positionChanged));
         }
 
         return report;
