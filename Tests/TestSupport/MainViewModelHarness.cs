@@ -194,10 +194,13 @@ public static class MainViewModelHarness
 
         public List<DiscoveredDevice> SyncedWith { get; } = new();
 
-        public override Task SyncWithAsync(DiscoveredDevice device)
+        public bool Succeeds { get; set; } = true;
+        public bool Throttled { get; set; }
+
+        public override Task<PlaylistSyncResult> SyncWithAsync(DiscoveredDevice device)
         {
             SyncedWith.Add(device);
-            return Task.CompletedTask;
+            return Task.FromResult(new PlaylistSyncResult(Succeeds, Throttled));
         }
     }
 

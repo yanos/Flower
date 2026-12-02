@@ -272,6 +272,20 @@ public class SyncScenarioTests : PinnedDataDirectory
     }
 
     [Fact]
+    public async Task An_unsupported_protocol_major_is_not_read_or_written()
+    {
+        using var server = new SimulatedFlowerServer([ServerTrack("One")]);
+        var client = NewClient();
+        var device = server.Device;
+        device.ProtocolMajor = SyncProtocol.MajorVersion + 1;
+        Assert.False((await client.LibrarySync.SyncWithAsync(device)).Success);
+        Assert.False((await client.LibrarySync.SyncListeningAsync(device)).Success);
+        Assert.False(await client.LibrarySync.PushTrackStateAsync(device));
+        Assert.False((await client.PlaylistSync.SyncWithAsync(device)).Success);
+        Assert.Empty(server.Requests);
+    }
+
+    [Fact]
     public async Task Unedited_metadata_refreshes_existing_placeholders_and_survives_a_partial_catalog()
     {
         var source = ServerTrack("One");

@@ -65,6 +65,8 @@ public sealed class PlaylistConflictEventArgs : EventArgs
 // against what the server holds now, at most three times. Nothing waits on a
 // person in between: what only a person can decide is asked once the session
 // is over, and the answer becomes an edit the next session sends.
+public readonly record struct PlaylistSyncResult(bool Success, bool Throttled = false);
+
 public class PlaylistSyncService
 {
     // Pinned, for the same reason LibrarySyncService's is - see its remarks.
@@ -106,8 +108,24 @@ public class PlaylistSyncService
     // device is always the side that starts a session.
     // Virtual for the same reason as LibrarySyncService.SyncWithAsync - see
     // its comment, and docs/ARCHITECTURE-REVIEW.md Tier 5.6.
-    public virtual async Task SyncWithAsync(DiscoveredDevice device)
+    public virtual async Task<PlaylistSyncResult> SyncWithAsync(DiscoveredDevice device)
     {
+        try
+        {
+            await SyncSessionAsync(device);
+            return new PlaylistSyncResult(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Playlist sync with {Alias} did not finish; its changes remain pending", device.Alias);
+            return new PlaylistSyncResult(false, ex is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests });
+        }
+    }
+
+    private async Task SyncSessionAsync(DiscoveredDevice device)
+    {
+        if (device.ProtocolMajor is { } major && major != SyncProtocol.MajorVersion)
+            throw new HttpRequestException("This server's API major version is not supported.");
         if (string.IsNullOrEmpty(device.Fingerprint))
         {
             _logger.LogTrace("Playlist sync skipped for {Alias}: no resolved fingerprint yet", device.Alias);
@@ -184,7 +202,7 @@ public class PlaylistSyncService
             await getResponse.EnsureSuccessAsync(device.PublicKey, device.Fingerprint);
             var json = await getResponse.Content.ReadAsStringAsync();
             manifest = JsonSerializer.Deserialize(json, PlaylistSyncJsonContext.Default.PlaylistSyncManifestDto)
-                ?? new PlaylistSyncManifestDto(device.Fingerprint, []);
+                ?? throw new JsonException("GET /playlists returned no manifest.");
         }
         catch (Exception ex)
         {
@@ -201,7 +219,7 @@ public class PlaylistSyncService
             if (PeerResponses.IsDeviceUnknown(ex))
                 PeerTrustRejected?.Invoke(this, new PeerTrustRejectedEventArgs { Fingerprint = device.Fingerprint, Alias = device.Alias });
 
-            return [];
+            throw;
         }
 
         _logger.LogInformation("Playlist sync with {Alias}: fetched {RemoteCount} remote playlist(s), have {LocalCount} local",
@@ -219,6 +237,9 @@ public class PlaylistSyncService
             var stale = await RoundAsync(device, remote, deleted, agreements, index, only, questions);
             if (stale.Count == 0)
                 break;
+
+            if (round == StaleRounds - 1)
+                throw new HttpRequestException("Playlists kept changing during sync.");
 
             only = stale;
         }
@@ -309,8 +330,11 @@ public class PlaylistSyncService
             // next session reads the same changes and sends them again.
             _logger.LogWarning(ex, "Playlist sync with {Alias}: POST /playlists/changes failed - our own merge is saved, but the server did not receive it this time",
                 device.Alias);
-            return [];
+            throw;
         }
+
+        if (answer?.Answers == null || !changes.All(c => answer.Answers.Any(a => a.Id == c.Id)))
+            throw new HttpRequestException("The server did not answer every playlist change.");
 
         var sent = changes.ToDictionary(c => c.Id);
         var stale = new HashSet<Guid>();

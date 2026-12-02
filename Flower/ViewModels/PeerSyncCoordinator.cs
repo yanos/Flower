@@ -441,8 +441,10 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
 
         foreach (var device in devices)
         {
+            if (IsCoolingOff(device.Fingerprint))
+                continue;
             RunTrackedSyncs(
-                () => _playlistSyncService?.SyncWithAsync(device) ?? Task.CompletedTask,
+                () => SyncPlaylistsAsync(device),
                 () => SyncLibraryAndConfirmTrust(device));
         }
 
@@ -488,7 +490,17 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
     // PumpUntil on why that is avoided throughout this suite.
     internal void LogPushTick()
     {
-        if (_activeSyncCount != 0 || _logPushInFlight || _librarySyncService == null)
+        if (_activeSyncCount != 0 || _librarySyncService == null)
+            return;
+
+        // Discovery emits only changes. Retry from this independent timer so
+        // a failed fetch recovers even when /info keeps the same token.
+        foreach (var device in PendingSyncDevices())
+        {
+            if (_syncRetries.Keys.Any(k => k.Fingerprint == device.Fingerprint))
+                TriggerSyncIfReady(device);
+        }
+        if (_activeSyncCount != 0 || _logPushInFlight)
             return;
 
         // Runs whether or not there is anywhere to push to: draining the memory
@@ -785,7 +797,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
 
         ConfirmServerTrust(device.Fingerprint);
         _syncedDeviceFingerprints.TryAdd(device.Fingerprint, 0);
-        await (_playlistSyncService?.SyncWithAsync(device) ?? Task.CompletedTask);
+        await SyncPlaylistsAsync(device);
         await SyncLibraryAndConfirmTrust(device);
     }
 
@@ -870,7 +882,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         if (!result.Success || result.AddedCount <= 0 || _playlistSyncService == null)
             return;
 
-        await _playlistSyncService.SyncWithAsync(device);
+        await SyncPlaylistsAsync(device);
     }
 
     // How long to leave a peer alone after it says 429. One second longer than
@@ -880,6 +892,37 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
     private static readonly TimeSpan ThrottleCoolOff = TimeSpan.FromSeconds(61);
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _throttledUntil = new();
+
+    private sealed record SyncRetry(int Failures, DateTimeOffset NotBefore);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Fingerprint, string Surface), SyncRetry> _syncRetries = new();
+    internal Func<DateTimeOffset> RetryNow { get; set; } = () => DateTimeOffset.UtcNow;
+
+    private void NoteSyncResult(DiscoveredDevice device, string surface, bool success)
+    {
+        var key = (device.Fingerprint, surface);
+        if (success)
+        {
+            _syncRetries.TryRemove(key, out _);
+            return;
+        }
+
+        _syncRetries.AddOrUpdate(key,
+            _ => new SyncRetry(1, RetryNow() + TimeSpan.FromSeconds(5)),
+            (_, previous) => new SyncRetry(previous.Failures + 1,
+                RetryNow() + TimeSpan.FromSeconds(Math.Min(60, 5 * Math.Pow(2, Math.Min(4, previous.Failures))))));
+        ForgetSyncedDevice(device.Fingerprint);
+    }
+
+    private bool RetryIsDue(string fingerprint) => !_syncRetries.Any(e =>
+        e.Key.Fingerprint == fingerprint && RetryNow() < e.Value.NotBefore);
+
+    private async Task SyncPlaylistsAsync(DiscoveredDevice device)
+    {
+        var result = _playlistSyncService == null ? new PlaylistSyncResult(true) : await _playlistSyncService.SyncWithAsync(device);
+        NoteSyncResult(device, "playlists", result.Success);
+        if (result.Throttled)
+            _throttledUntil[device.Fingerprint] = RetryNow() + ThrottleCoolOff;
+    }
 
     // A 429 is the one failure that is made worse by trying again, and this
     // client was doing exactly that: the log of a single launch shows two full
@@ -897,23 +940,23 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         if (string.IsNullOrEmpty(device.Fingerprint))
             return;
 
+        NoteSyncResult(device, "library", result.Success);
+
         if (result.Failure == SyncFailure.Throttled)
         {
-            _throttledUntil[device.Fingerprint] = DateTimeOffset.UtcNow + ThrottleCoolOff;
+            _throttledUntil[device.Fingerprint] = RetryNow() + ThrottleCoolOff;
             _logger.LogInformation(
                 "{Alias} ({Fingerprint}) is rate limiting this device; not syncing automatically for {CoolOff}",
                 device.Alias, device.Fingerprint, ThrottleCoolOff);
         }
-        else if (result.Success)
-        {
-            _throttledUntil.TryRemove(device.Fingerprint, out _);
-        }
+        // A successful catalog request does not cancel a cool-off caused by
+        // a concurrent playlist request. The timestamp expires on its own.
     }
 
     private bool IsCoolingOff(string? fingerprint) =>
         !string.IsNullOrEmpty(fingerprint)
         && _throttledUntil.TryGetValue(fingerprint, out var until)
-        && DateTimeOffset.UtcNow < until;
+        && RetryNow() < until;
 
     // ServerPickerView's "Unpair" action - must be called before pairing
     // with a different server (switching requires an explicit unpair-first
@@ -1254,7 +1297,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         {
             await ReportVanishedTracks(device);
 
-            var playlistTask = _playlistSyncService?.SyncWithAsync(device) ?? Task.CompletedTask;
+            var playlistTask = SyncPlaylistsAsync(device);
             var libraryTask = _librarySyncService?.SyncWithAsync(device) ?? Task.FromResult(new LibrarySyncResult(false, 0, 0));
             await Task.WhenAll(playlistTask, libraryTask);
 
@@ -1336,10 +1379,9 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         if (!catalogMoved && !listeningMoved)
             return;
 
-        // A changed token is still news after a 429; it is just news this
-        // device is not allowed to act on yet. The token is already recorded,
-        // so nothing is lost by skipping - the next poll after the cool-off
-        // compares against it and syncs then.
+        // A failed request remains pending independently of this observed
+        // token. The retry timer follows it after the rate-limit cool-off,
+        // even when discovery has no further change to announce.
         if (IsCoolingOff(device.Fingerprint))
         {
             _logger.LogDebug(
@@ -1447,7 +1489,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
 
         _logger.LogInformation("{Alias} ({Fingerprint}) reports changed playlists ({Previous} -> {Current}), syncing",
             device.Alias, device.Fingerprint, previousToken, device.PlaylistsToken);
-        RunTrackedSync(() => _playlistSyncService?.SyncWithAsync(device) ?? Task.CompletedTask);
+        RunTrackedSync(() => SyncPlaylistsAsync(device));
     }
 
     // Runs a playlist sync session (Phase 2) and a library sync session
@@ -1466,13 +1508,15 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         // SyncRolePolicy.
         if (!SyncRolePolicy.MayRequestFrom(_appSettings.PairedServerFingerprint, device.Fingerprint))
             return;
+        if (IsCoolingOff(device.Fingerprint) || !RetryIsDue(device.Fingerprint))
+            return;
         if (!_syncedDeviceFingerprints.TryAdd(device.Fingerprint, 0))
             return;
 
-        _logger.LogInformation("First contact with {Alias} ({Fingerprint}) this session, triggering initial sync",
+        _logger.LogInformation("Starting initial or pending sync with {Alias} ({Fingerprint})",
             device.Alias, device.Fingerprint);
         RunTrackedSyncs(
-            () => _playlistSyncService?.SyncWithAsync(device) ?? Task.CompletedTask,
+            () => SyncPlaylistsAsync(device),
             () => SyncLibraryAndConfirmTrust(device));
     }
 
