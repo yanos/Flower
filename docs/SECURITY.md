@@ -165,7 +165,9 @@ Limits also apply to request bodies and stored data:
 - **Bodies:** 20 MB overall; sync routes use 20 MB, 4 MB or 256 KB depending
   on the route. Pairing is capped at 4 KB.
 - **Play events:** at most 500 per report; event IDs up to 64 characters;
-  duplicate detection keeps at most 5,000 IDs per device for six hours.
+  duplicate detection keeps at most 5,000 IDs per device for six hours in
+  SQLite. IDs and count updates commit atomically, so restarts preserve retry
+  safety within that window and storage failures do not burn an event ID.
 - **Client logs:** at most 5,000 lines per report, retained for seven days
   and capped at 128 MB per device, oldest days removed first.
 - **Stream tickets:** at most 32 per device; issuing another evicts the oldest.

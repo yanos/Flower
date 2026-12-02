@@ -233,6 +233,12 @@ namespace Flower.Persistence.Sql
             using var connection = db.Open();
             using var transaction = connection.BeginTransaction();
 
+            UpsertMany(connection, transaction, tracks);
+            transaction.Commit();
+        }
+
+        private static void UpsertMany(SqliteConnection connection, SqliteTransaction transaction, IReadOnlyCollection<Track> tracks)
+        {
             var written = new HashSet<Guid>();
             using (var command = connection.CreateCommand())
             {
@@ -250,7 +256,38 @@ namespace Flower.Persistence.Sql
             }
 
             WriteRemoteCounts(connection, transaction, tracks, written);
+        }
+
+        // The id and the count commit together. Neither a failed write nor a
+        // lost HTTP answer can turn a retry into a second increment.
+        public bool TryRecordPlayEvent(string fingerprint, string eventId, Track updated, DateTimeOffset now,
+            TimeSpan retention, int maxPerDevice)
+        {
+            using var connection = db.Open();
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM play_events WHERE received_at < $cutoff;";
+            command.Parameters.AddWithValue("$cutoff", (now - retention).UtcTicks);
+            command.ExecuteNonQuery();
+            command.CommandText = "INSERT OR IGNORE INTO play_events(device_fingerprint, event_id, received_at) VALUES($device, $event, $at);";
+            command.Parameters.AddWithValue("$device", fingerprint);
+            command.Parameters.AddWithValue("$event", eventId);
+            command.Parameters.AddWithValue("$at", now.UtcTicks);
+            if (command.ExecuteNonQuery() == 0)
+                return false;
+
+            UpsertMany(connection, transaction, [updated]);
+            command.CommandText = """
+                DELETE FROM play_events WHERE device_fingerprint = $device AND event_id IN (
+                    SELECT event_id FROM play_events WHERE device_fingerprint = $device
+                    ORDER BY received_at DESC, rowid DESC LIMIT -1 OFFSET $max
+                );
+                """;
+            command.Parameters.AddWithValue("$max", maxPerDevice);
+            command.ExecuteNonQuery();
             transaction.Commit();
+            return true;
         }
 
         public void Delete(IReadOnlyCollection<Guid> ids)

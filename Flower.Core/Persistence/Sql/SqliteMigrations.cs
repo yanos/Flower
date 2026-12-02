@@ -257,6 +257,16 @@ namespace Flower.Persistence.Sql
             UPDATE tracks SET withdrawn_track_id = '' WHERE withdrawn_by_origin <> 0;
             ALTER TABLE tracks DROP COLUMN withdrawn_by_origin;
             """,
+            // 24: browser play idempotency must survive a server restart.
+            """
+            CREATE TABLE IF NOT EXISTS play_events (
+                device_fingerprint TEXT NOT NULL,
+                event_id TEXT NOT NULL,
+                received_at INTEGER NOT NULL,
+                PRIMARY KEY (device_fingerprint, event_id)
+            );
+            CREATE INDEX IF NOT EXISTS play_events_received ON play_events(received_at);
+            """,
         ];
 
         public static int LatestVersion => BaselineVersion + Steps.Count;

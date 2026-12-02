@@ -2872,6 +2872,51 @@ namespace Flower.Models
         //
         // Announced as Remote: the play happened on whatever reported it, and
         // that already knows.
+        // Used by the server's durable event reporter. Stage on a copy, commit
+        // the event id and count atomically, then publish in memory. A storage
+        // failure escapes to the HTTP caller and leaves the event retryable.
+        public bool RecordPlayEvent(PlayEventDto play, string fingerprint, bool callerIsAdmin,
+            DateTimeOffset now, Func<Track, bool> commit)
+        {
+            if (string.IsNullOrEmpty(fingerprint))
+                return false;
+            Track changed;
+            lock (_lock)
+            {
+                if (Find(play.TrackId) is not { } current)
+                    return false;
+                var updated = current.Clone();
+                if (callerIsAdmin)
+                {
+                    if (play.Skipped)
+                        updated.SkipCount++;
+                    else
+                    {
+                        updated.PlayCount++;
+                        updated.LastPlayedAt = now;
+                    }
+                }
+                else
+                {
+                    var counts = play.Skipped ? updated.RemoteSkipCounts : updated.RemotePlayCounts;
+                    counts[fingerprint] = counts.GetValueOrDefault(fingerprint) + 1;
+                }
+                if (!commit(updated))
+                    return false;
+
+                current.PlayCount = updated.PlayCount;
+                current.SkipCount = updated.SkipCount;
+                current.LastPlayedAt = updated.LastPlayedAt;
+                current.RemotePlayCounts = updated.RemotePlayCounts;
+                current.RemoteSkipCounts = updated.RemoteSkipCounts;
+                BumpListening(current);
+                changed = current;
+            }
+            var change = play.Skipped ? TrackChange.Skipped : callerIsAdmin ? TrackChange.Plays : TrackChange.PlayFinished;
+            RaiseTrackChanged([changed], change, ChangeSource.Remote);
+            return true;
+        }
+
         public bool RecordPlay(string? id)
         {
             if (Find(id) is not { } track)
