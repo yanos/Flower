@@ -23,23 +23,25 @@
          MobileMainView.axaml). From the cover on, so it parts one song's
          cover from the next as well as their words - past the drag handle
          only, which is the list's rather than the song's; drawn first, so
-         everything else is on top of it. -->
+         everything else is on top of it. Each end stops where the playing
+         wash's corner starts to curve (PlayingWash's inset plus its radius
+         of 8), so a rule never runs past that rounded corner. -->
     <Border Grid.Column="1" Grid.ColumnSpan="5"
+            Margin="4,0,12,0"
             BorderBrush="{DynamicResource AppDividerBrush}"
             BorderThickness="0,0,0,1"
             IsHitTestVisible="False" />
-    <!-- The playing song's wash (Button.trackRow.playing): over what the
-         rule runs under, cover and all, a little past it at each end so
-         nothing sits flush with its edge, and rounded as a picked row on the desktop is
+    <!-- The playing song's wash (Button.trackRow.playing): over the cover
+         and words, a little past them at each end so nothing sits flush with
+         its edge, and rounded as a picked row on the desktop is
          (TrackRowControl) - rather than reaching to the screen's edges. Its
-         left edge starts 8 ahead of the cover, which is 8 from the screen's
-         edge where there is no drag handle (Button.trackRow's Padding of 16),
-         and its right edge stops at the row's padding, 8 from the other edge:
-         the same gap on each side. Its colour is the styles' to give; none
-         otherwise. -->
+         left edge starts 4 ahead of the cover, clear of the drag handle's
+         grip, and its right edge 4 inside the row's padding: the same gap on
+         each side. One pixel short of the rule above it, and of its own rule
+         below. Its colour is the styles' to give; none otherwise. -->
     <Border x:Name="PlayingWash"
             Grid.Column="1" Grid.ColumnSpan="5"
-            Margin="-8,0,0,0"
+            Margin="-4,1,4,2"
             CornerRadius="8"
             IsHitTestVisible="False" />
     <!-- Pointer wiring for drag-to-reorder is not here: the hosting screen
