@@ -1797,6 +1797,34 @@ namespace Flower.ViewModels
             OnPropertyChanged(nameof(IsPlaying));
         }
 
+        // The seek bar's seek, from any thread. Paused, the place is latched
+        // here since no position tick will report it; parked, nothing is
+        // loaded to seek, so it becomes where play will start.
+        public void Seek(float position) => OnUiThread(() =>
+        {
+            if (CurrentlyPlayingTrack is not { } track)
+                return;
+
+            position = Math.Clamp(position, 0f, 1f);
+            var lengthMs = _audioManager.Length > 0 && !_parked
+                ? _audioManager.Length
+                : (long)track.Duration.TotalMilliseconds;
+            var targetMs = (long)(lengthMs * (double)position);
+
+            // A resume point still waiting on Playing must not undo this.
+            _pendingSeek = null;
+            _playheadMs = targetMs;
+            if (_parked)
+            {
+                _parkedStartAt = targetMs > 0 ? TimeSpan.FromMilliseconds(targetMs) : null;
+                return;
+            }
+
+            if (_positionTrack != null)
+                _lastKnownTimeMs = targetMs;
+            _audioManager.Position = position;
+        });
+
         public void PlayOrPause(Track track)
         {
             if (_audioManager.IsPlaying)

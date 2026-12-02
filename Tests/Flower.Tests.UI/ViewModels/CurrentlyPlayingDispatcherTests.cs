@@ -76,7 +76,9 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
     [AvaloniaFact]
     public void A_position_update_from_the_audio_manager_moves_the_slider_without_seeking_back()
     {
-        var vm = Make(out var audio, out _);
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
         audio.IsPlaying = true;
         audio.Position = 0.42f;
 
@@ -90,6 +92,7 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
         // debounce fires here and stomps the position back to 0.42.
         audio.Position = 0.55f;
         Thread.Sleep(400);
+        Dispatcher.UIThread.RunJobs();
         Assert.Equal(0.55f, audio.Position, 3);
     }
 
@@ -100,7 +103,9 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
     [AvaloniaFact]
     public void A_position_update_before_the_seek_is_sent_does_not_pull_the_thumb_back()
     {
-        var vm = Make(out var audio, out _);
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
         audio.IsPlaying = true;
         audio.Position = 0.2f;
 
@@ -115,12 +120,18 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
     [AvaloniaFact]
     public void After_the_seek_is_sent_the_thumb_follows_playback_again()
     {
-        var vm = Make(out var audio, out _);
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
         audio.IsPlaying = true;
         audio.Position = 0.2f;
 
         vm.SeekPosition = 0.7;
-        Assert.True(SpinWait.SpinUntil(() => Math.Abs(audio.Position - 0.7f) < 0.001f, TimeSpan.FromSeconds(5)),
+        Assert.True(SpinWait.SpinUntil(() =>
+                    {
+                        Dispatcher.UIThread.RunJobs();
+                        return Math.Abs(audio.Position - 0.7f) < 0.001f;
+                    }, TimeSpan.FromSeconds(5)),
                     "the debounced seek never reached the audio manager");
 
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);

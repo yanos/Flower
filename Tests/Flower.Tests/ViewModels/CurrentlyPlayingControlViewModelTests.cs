@@ -67,7 +67,9 @@ public class CurrentlyPlayingControlViewModelTests : PinnedDataDirectory
     [Fact]
     public void Dragging_the_seek_bar_does_not_seek_immediately()
     {
-        var vm = Make(out var audio, out _);
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
         audio.IsPlaying = true;
         audio.Position = 0;
 
@@ -82,7 +84,9 @@ public class CurrentlyPlayingControlViewModelTests : PinnedDataDirectory
     [Fact]
     public void Only_the_last_position_after_the_drag_settles_is_seeked_to()
     {
-        var vm = Make(out var audio, out _);
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
         audio.IsPlaying = true;
 
         vm.SeekPosition = 0.1;
@@ -91,6 +95,23 @@ public class CurrentlyPlayingControlViewModelTests : PinnedDataDirectory
         Assert.True(SpinWait.SpinUntil(() => audio.Position > 0, TimeSpan.FromSeconds(5)),
                     "the debounced seek never reached the audio manager");
         Assert.Equal(0.9f, audio.Position, 3);
+    }
+
+    // Paused part-way, dragged back to the start: play has to resume from the
+    // start. The drag used to be dropped while paused.
+    [Fact]
+    public void A_drag_while_paused_is_where_play_resumes()
+    {
+        var track = T("A");
+        var vm = Make(out var audio, out var playback, track);
+        playback.Play(track);
+        audio.IsPlaying = false;
+        audio.Position = 0.6f;
+
+        vm.SeekPosition = 0;
+
+        Assert.True(SpinWait.SpinUntil(() => audio.Position == 0, TimeSpan.FromSeconds(5)),
+                    "a drag while paused never reached the audio manager");
     }
 
     // Nothing is playing, so there is nothing to seek in - a slider reset must

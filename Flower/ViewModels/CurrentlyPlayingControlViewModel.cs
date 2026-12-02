@@ -113,7 +113,8 @@ namespace Flower.ViewModels
             {
                 _seekPosition = value;
                 OnPropertyChanged();
-                if (_isUpdatingFromAudio || !_audioManager.IsPlaying)
+                // Paused counts: a drag while paused is where play resumes.
+                if (_isUpdatingFromAudio || CurrentlyPlayingTrack == null)
                     return;
 
                 _pendingSeekPosition = (float)value;
@@ -201,14 +202,16 @@ namespace Flower.ViewModels
             _seekDebounceTimer.Elapsed += (_, _) =>
             {
                 var generation = System.Threading.Volatile.Read(ref _seekGeneration);
-                _audioManager.Position = _pendingSeekPosition;
+                _playlistControlViewModel.Seek(_pendingSeekPosition);
 
-                // Behind any tick already queued, so a tick read before the
-                // seek went out is still held off.
+                // Behind the seek and any tick already queued, so a tick read
+                // before the seek went out is still held off. Paused, no tick
+                // comes to update the elapsed time, so this does.
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (generation == _seekGeneration)
                         _seekPending = false;
+                    OnPropertyChanged(nameof(ElapsedTime));
                 });
             };
 

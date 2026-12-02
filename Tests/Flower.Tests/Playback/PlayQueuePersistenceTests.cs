@@ -63,6 +63,30 @@ public class PlayQueuePersistenceTests : PinnedDataDirectory
         Assert.Equal(0.42f, relaunched.Position, 3);
     }
 
+    // Nothing is loaded behind a parked song to seek in, so a drag on the
+    // seek bar moves where play will start instead.
+    [Fact]
+    public void A_seek_while_parked_is_where_play_starts()
+    {
+        var song = new Track { Title = "A", Album = "A", Path = "/music/A.mp3", Duration = System.TimeSpan.FromSeconds(100) };
+        var before = Control([song], out var audio);
+        before.Play(song);
+        audio.Time = 42_000;
+        audio.RaisePositionChanged();
+        before.SavePlaybackState();
+
+        var after = Control([song], out var relaunched);
+        after.OnUiThread = work => work();
+        after.RestoreQueue();
+        after.Seek(0.1f);
+        relaunched.Length = 100_000;
+        after.PlayOrPause();
+        relaunched.RaisePlaying();
+
+        Assert.Equal("A", relaunched.LastPlayed?.Title);
+        Assert.Equal(0.1f, relaunched.Position, 3);
+    }
+
     [Fact]
     public void Songs_gone_from_the_library_are_left_out_and_the_place_follows_the_song()
     {
