@@ -62,9 +62,9 @@ public sealed record ReplacementResult(
 // version from its server. The song keeps its id, plays, star and playlists.
 //
 // The new file takes the old one's name with its own extension. The old one
-// is kept under a hidden name until the new one has been read back as a song,
-// and then set aside (Library.ReplacedFiles) if its audio was different, or
-// deleted if the two differ in tags and artwork alone.
+// goes straight to where it is kept (Library.ReplacedFiles) if its audio is
+// different; if the two differ in tags and artwork alone, it is kept under a
+// hidden name until the new one has been read back as a song, then deleted.
 //
 // Each holds the song's file (TagFileSave.Hold) from first look to last
 // rename, so a tag save, or another replacement, takes its turn before or
@@ -131,7 +131,19 @@ public sealed class SongFileReplacer(
         // Read while the old file still has a name TagLib can make sense of.
         var oldArt = hadOld ? LocalAlbumArtReader.EmbeddedIn(oldPath) : null;
         var drawnArt = hadOld ? LocalAlbumArtReader.ForFile(oldPath) : null;
-        var holding = Path.Combine(Path.GetDirectoryName(oldPath)!, $".flower-replaced-{Guid.NewGuid():N}");
+        // An old file to be kept goes straight to where it is kept, and is on
+        // record before it gets there; one that is not is named as a save's
+        // copy, which a walk of the folders clears. So a replacement stopped
+        // at any point leaves no old file that nothing lists (UF-62).
+        var keep = hadOld && options.KeepOld && !sameAudio;
+        var holding = keep ? KeepingPathFor(oldPath) : TagFileSave.TemporaryPathBeside(oldPath);
+        var record = keep
+            ? new ReplacedFile(holding, current.Id, oldPath, current.Title ?? Path.GetFileNameWithoutExtension(oldPath),
+                AudioQuality.Of(current).ToString(), DateTimeOffset.UtcNow)
+            : null;
+        using var working = keep ? null : TagFileSave.Working(holding);
+        if (record != null)
+            library.RememberReplacedFile(record);
         string? beside = null;
         var inPlace = false;
 
@@ -141,15 +153,19 @@ public sealed class SongFileReplacer(
             if (inPlace && sameKind && File.Exists(target) && File.Exists(holding))
             {
                 File.Replace(holding, target, newFile, ignoreMetadataErrors: true);
-                return;
+            }
+            else
+            {
+                if (inPlace && File.Exists(target))
+                    File.Move(target, newFile, overwrite: true);
+                else if (beside != null && File.Exists(beside))
+                    File.Move(beside, newFile, overwrite: true);
+                if (File.Exists(holding))
+                    File.Move(holding, oldPath, overwrite: true);
             }
 
-            if (inPlace && File.Exists(target))
-                File.Move(target, newFile, overwrite: true);
-            else if (beside != null && File.Exists(beside))
-                File.Move(beside, newFile, overwrite: true);
-            if (File.Exists(holding))
-                File.Move(holding, oldPath, overwrite: true);
+            if (record != null)
+                Forget(record);
         }
 
         Track? scanned;
@@ -204,8 +220,8 @@ public sealed class SongFileReplacer(
             return Refuse(ReplacementRefusal.Unreadable, $"The new version of {name} is not an audio file that can be read.");
         }
 
-        if (hadOld)
-            LetGo(current, holding, oldPath, options.KeepOld && !sameAudio);
+        if (hadOld && !keep)
+            TryDelete(holding);
 
         var replacedAt = options.ReplacedAt ?? DateTimeOffset.UtcNow;
         var (tagEdits, repaintedAt) = (options.TagEdits, options.ArtEditedAt);
@@ -349,31 +365,24 @@ public sealed class SongFileReplacer(
         }
     }
 
-    private void LetGo(Track track, string holding, string oldPath, bool keep)
+    // Where a replaced file is kept: the hidden folder at its library
+    // folder's top, or beside the song under a hidden name where that folder
+    // cannot be made. No scan sees either.
+    private string KeepingPathFor(string oldPath)
     {
-        if (!keep)
-        {
-            TryDelete(holding);
-            return;
-        }
-
-        var path = holding;
         try
         {
             var aside = AsidePathFor(oldPath);
             Directory.CreateDirectory(Path.GetDirectoryName(aside)!);
-            File.Move(holding, aside);
-            path = aside;
+            return aside;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Kept under the name it has, which a scan does not see either.
-            logger.LogWarning(ex, "Could not move the old file of {TrackId} aside; it stays at {Path}", track.Id.ToKey(), LogPath.Short(holding));
+            var beside = Path.Combine(Path.GetDirectoryName(oldPath)!, $".flower-replaced-{Guid.NewGuid():N}");
+            logger.LogWarning(ex, "Could not make a folder to keep the old file of {Path} in; it is kept at {Beside}",
+                LogPath.Short(oldPath), LogPath.Short(beside));
+            return beside;
         }
-
-        library.RememberReplacedFile(new ReplacedFile(
-            path, track.Id, oldPath, track.Title ?? Path.GetFileNameWithoutExtension(oldPath),
-            AudioQuality.Of(track).ToString(), DateTimeOffset.UtcNow));
     }
 
     private string AsidePathFor(string oldPath)

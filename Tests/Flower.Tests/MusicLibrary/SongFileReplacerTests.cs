@@ -137,4 +137,45 @@ public sealed class SongFileReplacerTests : PinnedDataDirectory
 
         Assert.Equal(0, missing);
     }
+
+    // UF-62: stopped between the swap and setting the old file aside, a
+    // replacement left the old file hidden beside the song, on no list. So
+    // at every moment, any file kept beside the songs is one on record.
+    [Fact]
+    public async Task An_old_file_kept_by_a_replacement_is_on_record_from_the_moment_it_is_set_aside()
+    {
+        var path = TaggedAudioFile.Create(Music, "song.wav", "Song", seed: 1);
+        var library = Open();
+        Scan(library);
+        var replacer = Replacer(library);
+        var records = new TrackRepository(new FlowerDb(Path.Combine(DataDirectory, "flower.db")));
+
+        var stop = false;
+        var unrecorded = 0;
+        var watcher = Task.Run(() =>
+        {
+            while (!Volatile.Read(ref stop))
+            {
+                var kept = Directory.EnumerateFiles(Music, "*", SearchOption.AllDirectories)
+                    .Where(f => f != path && !TagFileSave.IsLeftover(f)).ToList();
+                if (kept.Count == 0)
+                    continue;
+                var recorded = records.LoadReplacedFiles().Select(r => r.Path).ToHashSet();
+                if (kept.Any(f => !recorded.Contains(f)))
+                    Interlocked.Increment(ref unrecorded);
+            }
+        });
+        for (var i = 0; i < 40; i++)
+        {
+            var incoming = TaggedAudioFile.Create(DataDirectory, $"incoming-{i}.wav", "Song", seed: (byte)(i % 2 == 0 ? 9 : 1));
+            Assert.True(replacer.Replace(library.Tracks.Single(), incoming, ".wav",
+                new ReplacementOptions(Confirmed: true, KeepTags: true, KeepOld: true)).Succeeded);
+        }
+        Volatile.Write(ref stop, true);
+        await watcher;
+
+        Assert.Equal(0, unrecorded);
+        Assert.Equal(40, library.ReplacedFiles.Count);
+        Assert.All(library.ReplacedFiles, f => Assert.True(File.Exists(f.Path), f.Path));
+    }
 }

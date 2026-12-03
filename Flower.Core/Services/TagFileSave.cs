@@ -220,6 +220,19 @@ public static class TagFileSave
         }
     }
 
+    // Keeps a file under such a name from any sweep in this process until
+    // disposed, however old its date: one whose contents keep theirs.
+    internal static IDisposable Working(string path)
+    {
+        InProgress[path] = 0;
+        return new Finished(path);
+    }
+
+    private sealed class Finished(string path) : IDisposable
+    {
+        public void Dispose() => InProgress.TryRemove(path, out _);
+    }
+
     // Whether this is the copy of a save, by its name.
     public static bool IsLeftover(string path)
     {

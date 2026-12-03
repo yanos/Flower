@@ -4,14 +4,13 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-47 and UF-62 open, none of them P0 and none to fix
-now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag and cover
-editing, changes from several sources, local against downloaded songs,
-conflicts, file corruption) and `afd064a6` on 2026-12-02 (the same areas again,
-plus removal and restoring, pairing and unpairing, downloads, and interrupted
-work). The second found UF-46, UF-48 and UF-51 to be P0 and added UF-53 to
-UF-59; UF-60 to UF-62 came up while fixing those. Every P0 and every fix-now
-finding is fixed.
+**Status:** UF-40, UF-41 and UF-47 open, none of them P0 and none to fix now.
+From two audits: `f0372e98` on 2026-11-29 (file sync, tag and cover editing,
+changes from several sources, local against downloaded songs, conflicts, file
+corruption) and `afd064a6` on 2026-12-02 (the same areas again, plus removal and
+restoring, pairing and unpairing, downloads, and interrupted work). The second
+found UF-46, UF-48 and UF-51 to be P0 and added UF-53 to UF-59; UF-60 to UF-62
+came up while fixing those. Every P0 and every fix-now finding is fixed.
 
 Severities are the ones in `.claude/skills/release/REVIEW.md`. **Reproduced**
 means a throwaway test against an export of the audited commit went red on the
@@ -53,11 +52,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   `AtomicJsonFile` flushes. A power cut can leave an empty song on some
   filesystems. Not tried: nothing cut the power or modelled a filesystem's write
   ordering.
-- **UF-62 — A replacement stopped after its swap leaves the old file hidden beside
-  the song.** Read. Since the UF-48 fix the song's path always holds a whole file,
-  but a process stopped between the swap and setting the old file aside leaves a
-  `.flower-replaced-…` copy that nothing lists or clears. It costs disk space, not
-  a song. Fix: have the walk that clears `.flower-save-…` copies set it aside.
 
 ## Checked and found sound
 
