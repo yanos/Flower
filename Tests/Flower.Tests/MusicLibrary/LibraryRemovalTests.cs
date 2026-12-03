@@ -332,6 +332,26 @@ public class LibraryRemovalTests : PinnedDataDirectory
         Assert.Equal(newRip, System.IO.File.ReadAllBytes(path));
     }
 
+    // UF-61: a song removed before removals recorded the file has no stamp to
+    // compare. Scans take the file at its path for the removed one, and so
+    // does Delete Files, rather than leave it undeletable from Flower.
+    [Fact]
+    public void Deleting_removed_files_deletes_one_removed_before_files_were_recorded()
+    {
+        var dbPath = Path.Combine(DataDirectory, "flower.db");
+        var music = Path.Combine(DataDirectory, "music");
+        var path = TaggedAudioFile.Create(music, "song.wav", "Song");
+        var (_, repository) = Open(dbPath);
+        repository.AddExcludedPaths([new ExcludedPath(path, DateTimeOffset.UtcNow.AddYears(-1))]);
+
+        var (restarted, _) = Open(dbPath);
+        var (deleted, notDeleted) = LibraryRemoval.DeleteRemovedFiles(restarted, [path], [music], NullLogger.Instance);
+
+        Assert.Equal((1, 0), (deleted, notDeleted));
+        Assert.False(System.IO.File.Exists(path));
+        Assert.Empty(restarted.ExcludedPaths);
+    }
+
     // The file that was removed is still the one deleted.
     [Fact]
     public void Deleting_removed_files_deletes_the_removed_file_after_a_restart()

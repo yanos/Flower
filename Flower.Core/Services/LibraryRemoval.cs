@@ -114,7 +114,9 @@ public static class LibraryRemoval
 
             // A file at a removed song's path that does not look as it did then
             // is another one put there since (UF-51): never deleted for it.
-            if (excluded != null && File.Exists(path) && FileStamp.Of(path) != excluded.FileStamp)
+            // One removed before removals recorded the file has nothing to
+            // compare, and is taken for the removed one, as scans take it (UF-61).
+            if (excluded != null && File.Exists(path) && !library.IsExcludedPath(path))
             {
                 logger.LogWarning("Not deleting {Path}: it has changed since its song was removed", LogPath.Short(path));
                 notDeleted++;

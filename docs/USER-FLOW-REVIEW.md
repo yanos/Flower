@@ -4,8 +4,8 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-47, UF-61 and UF-62 open, none of them P0 and none
-to fix now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag and cover
+**Status:** UF-40, UF-41, UF-47 and UF-62 open, none of them P0 and none to fix
+now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag and cover
 editing, changes from several sources, local against downloaded songs,
 conflicts, file corruption) and `afd064a6` on 2026-12-02 (the same areas again,
 plus removal and restoring, pairing and unpairing, downloads, and interrupted
@@ -53,10 +53,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   `AtomicJsonFile` flushes. A power cut can leave an empty song on some
   filesystems. Not tried: nothing cut the power or modelled a filesystem's write
   ordering.
-- **UF-61 — A song removed before the UF-51 fix cannot be deleted from Flower.**
-  Read. Exclusions recorded before schema step 25 have no file stamp, so *Delete
-  Files…* leaves their files alone and reports them as not deleted. They can still
-  be restored, or deleted by hand.
 - **UF-62 — A replacement stopped after its swap leaves the old file hidden beside
   the song.** Read. Since the UF-48 fix the song's path always holds a whole file,
   but a process stopped between the swap and setting the old file aside leaves a
