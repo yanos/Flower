@@ -28,4 +28,11 @@ assert dev.stale(feeds + build("1.0.0")) == []
 
 assert dev.outranked("0.12.0-beta.7.9", build("0.12.0-beta.7.10"))
 assert not dev.outranked("0.12.0-beta.7.10", build("0.12.0-beta.7.10") + feeds)
+# A build of master made while a tag sat lower outranks the tag's own release
+# once the tag is moved onto it, and the build after it.
+moved = feeds + build("0.12.0-beta.9.2") + build("0.12.0-beta.7.24")
+assert sorted(dev.above("v0.12.0-beta.9", moved)) == sorted(build("0.12.0-beta.9.2"))
+assert sorted(dev.above("0.12.0-beta.9.1", moved)) == sorted(build("0.12.0-beta.9.2"))
+assert dev.above("0.12.0-beta.9.2", moved) == []
+assert dev.above("0.12.0", build("0.12.1-alpha.0.1") + build("0.12.0-beta.9.2")) == build("0.12.1-alpha.0.1")
 print("Dev build publishing passed")

@@ -544,6 +544,17 @@ jobs:
               --notes "None of the installers is signed yet. On a Mac, open Flower once, then allow it in System Settings > Privacy & Security > Open Anyway (Apple Silicon only). On Windows, SmartScreen asks first: More info > Run anyway."
           fi
 
+      - uses: actions/checkout@v4
+
+      # A tag moved onto a later commit leaves dev builds named after its old
+      # place (beta.9.2) that outrank this release of the same code.
+      - name: Drop the dev builds this release outranks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/publish-dev-build.py --released "$TAG" "$(git rev-parse HEAD)"
+
   # The dev channel: every green master, for the desktops and servers that ask
   # for it (UpdateChannel.Dev). Gated as a release is, so it never offers a
   # commit that fails anywhere.

@@ -18,7 +18,11 @@ release whose tag never moves:
 - The version is in each file's name. The files go up before the feeds that
   name them and the last three builds are kept, so nobody reads half a build.
 - MinVer ignores the tag, and its versions for `master` only go up:
-  `0.12.0-beta.7.3` is after `beta.7` and before `beta.8`.
+  `0.12.0-beta.7.3` is after `beta.7` and before `beta.8`. Except when a
+  release tag is moved onto a later commit: a build made while it sat lower is
+  `0.12.0-beta.9.2`, above the release of the same code. A build of master's
+  head drops every build ranked above it, and so does the tag's release when
+  master's head is the tag.
 
 A superseded `master` run is cancelled, so a burst of pushes publishes its last
 one. Nothing ever moves to a lower version: leaving Dev waits for the quieter
