@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 using Microsoft.Extensions.Logging;
 
@@ -152,7 +153,7 @@ public sealed class SongFileReplacer(
             // The same single step back, for the same reason.
             if (inPlace && sameKind && File.Exists(target) && File.Exists(holding))
             {
-                File.Replace(holding, target, newFile, ignoreMetadataErrors: true);
+                SwapIn(holding, target, newFile);
             }
             else
             {
@@ -177,9 +178,7 @@ public sealed class SongFileReplacer(
             // point leaves a whole file there, old or new (UF-48).
             if (sameKind && hadOld)
             {
-                // Links the old file to holding (copies it, where links are
-                // not to be had), then renames the new one over it in one step.
-                File.Replace(beside, target, holding, ignoreMetadataErrors: true);
+                SwapIn(beside, target, holding);
                 inPlace = true;
             }
             else
@@ -417,4 +416,40 @@ public sealed class SongFileReplacer(
     }
 
     private static ReplacementResult Refuse(ReplacementRefusal refusal, string error) => new(refusal, error);
+
+    // Links target's file to holding (copies it, where links are not to be
+    // had), then renames incoming over target in one step. File.Replace does
+    // just that on Unix, but on Windows it is ReplaceFileW, which moves the
+    // old file away before the new one arrives, leaving the path empty.
+    private static void SwapIn(string incoming, string target, string holding)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.Replace(incoming, target, holding, ignoreMetadataErrors: true);
+            return;
+        }
+
+        try
+        {
+            if (!CreateHardLink(holding, target, IntPtr.Zero))
+                File.Copy(target, holding);
+            File.Move(incoming, target, overwrite: true);
+        }
+        catch
+        {
+            // Nothing half-made at holding for PutBack to take for the song.
+            try
+            {
+                File.Delete(holding);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            throw;
+        }
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateHardLink(string newLink, string existing, IntPtr securityAttributes);
 }
