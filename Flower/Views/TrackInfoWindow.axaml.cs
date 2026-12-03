@@ -810,7 +810,7 @@ public partial class TrackInfoWindow : Window
     {
         var editor = ArtEditor();
         var writable = editor.LocalTargets().Count;
-        var serverTargets = writable == 0 ? editor.ServerArtIds().Count : 0;
+        var serverTargets = editor.ServerArtIds().Count;
         var canWrite = writable > 0 || serverTargets > 0;
         var hasArt = _art?.Bytes is { Length: > 0 };
 

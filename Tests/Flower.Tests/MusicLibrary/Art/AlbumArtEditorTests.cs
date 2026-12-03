@@ -168,6 +168,34 @@ public class AlbumArtEditorTests
         Assert.Equal(0, songs[1].ArtWidth);
     }
 
+    // UF-41: an album half downloaded. The downloaded songs took the cover in
+    // their files, and the rest, only on the server, kept the old one while
+    // the change said it had gone through.
+    [Fact]
+    public async Task A_half_downloaded_album_takes_the_cover_here_and_on_the_server()
+    {
+        var requests = 0;
+        using var server = new FakePeerHttpServer(async context =>
+        {
+            Interlocked.Increment(ref requests);
+            context.Response.ContentType = "application/x-ndjson";
+            await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes("{\"done\":1,\"total\":1,\"written\":1}\n"));
+            context.Response.Close();
+        });
+        var songs = ServerAlbum(2);
+        songs[0].Path = NewTrackFile();
+        songs[0].IsLocallyDownloaded = true;
+        var editor = ServerEditor(songs, server.Port);
+        Assert.Equal(2, editor.FileCount);
+
+        var error = await editor.WriteAsync(Png, "image/png");
+
+        Assert.Null(error);
+        Assert.Equal(Png, LocalAlbumArtReader.ForFile(songs[0].Path)!.Bytes);
+        Assert.Equal(1, requests);
+        Assert.All(songs, song => Assert.NotNull(song.ArtEditedAt));
+    }
+
     // However little the server says about which songs, a count short of the
     // total is a failure.
     [Fact]

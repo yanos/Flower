@@ -4,13 +4,13 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40 and UF-41 open, neither of them P0 nor to fix now. From two
-audits: `f0372e98` on 2026-11-29 (file sync, tag and cover editing, changes from
-several sources, local against downloaded songs, conflicts, file corruption) and
-`afd064a6` on 2026-12-02 (the same areas again, plus removal and restoring,
-pairing and unpairing, downloads, and interrupted work). The second found UF-46,
-UF-48 and UF-51 to be P0 and added UF-53 to UF-59; UF-60 to UF-62 came up while
-fixing those. Every P0 and every fix-now finding is fixed.
+**Status:** UF-40 open, not P0 and not to fix now. From two audits: `f0372e98`
+on 2026-11-29 (file sync, tag and cover editing, changes from several sources,
+local against downloaded songs, conflicts, file corruption) and `afd064a6` on
+2026-12-02 (the same areas again, plus removal and restoring, pairing and
+unpairing, downloads, and interrupted work). The second found UF-46, UF-48 and
+UF-51 to be P0 and added UF-53 to UF-59; UF-60 to UF-62 came up while fixing
+those. Every P0 and every fix-now finding is fixed.
 
 Severities are the ones in `.claude/skills/release/REVIEW.md`. **Reproduced**
 means a throwaway test against an export of the audited commit went red on the
@@ -45,8 +45,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   replaces, so one made once the early one has arrived wins; one made on a device
   that had not synced is still dropped. Fix: refuse a future date on the server,
   and tell the sender what it was dated instead.
-- **UF-41 — Changing the cover of a half-downloaded album changes only the
-  downloaded songs, and says nothing.** Reproduced (`AlbumArtEditor.cs:178`).
 
 ## Checked and found sound
 
