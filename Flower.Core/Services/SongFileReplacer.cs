@@ -325,6 +325,7 @@ public sealed class SongFileReplacer(
             // A move keeps the file's date, and one days old would look like
             // a leftover to a sweep (TagFileSave.ClearIfLeftover).
             File.SetLastWriteTimeUtc(beside, DateTime.UtcNow);
+            DurableFile.Flush(beside);
             return beside;
         }
         catch

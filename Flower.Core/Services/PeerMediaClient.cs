@@ -159,6 +159,7 @@ public class PeerMediaClient
         // Only now does the file take the name the library will record, so a
         // half-downloaded track is never mistaken for a playable one.
         var finalPath = elsewhere != null && File.Exists(destinationPath) ? elsewhere() : destinationPath;
+        DurableFile.Flush(partPath);
         File.Move(partPath, finalPath, overwrite: elsewhere == null);
         File.Delete(versionPath);
         return finalPath;

@@ -157,7 +157,10 @@ public static class TagFileSave
                 }
 
                 if (outcome.Changed)
+                {
+                    DurableFile.Flush(copy);
                     Replace(target, copy);
+                }
                 return outcome.Result;
             }
             finally
@@ -211,6 +214,7 @@ public static class TagFileSave
         try
         {
             (copyFile ?? File.Copy)(source, arriving);
+            DurableFile.Flush(arriving);
             File.Move(arriving, target);
         }
         finally
