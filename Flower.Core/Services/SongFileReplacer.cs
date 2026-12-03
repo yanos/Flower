@@ -433,7 +433,7 @@ public sealed class SongFileReplacer(
         {
             if (!CreateHardLink(holding, target, IntPtr.Zero))
                 File.Copy(target, holding);
-            File.Move(incoming, target, overwrite: true);
+            WindowsRename.Replace(incoming, target);
         }
         catch
         {

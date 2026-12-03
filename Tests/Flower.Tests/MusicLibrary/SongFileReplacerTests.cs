@@ -129,8 +129,9 @@ public sealed class SongFileReplacerTests : PinnedDataDirectory
         for (var i = 0; i < 300; i++)
         {
             var incoming = TaggedAudioFile.Create(DataDirectory, $"incoming-{i}.wav", "Song", seed: (byte)(i % 2 == 0 ? 9 : 1));
-            Assert.True(replacer.Replace(library.Tracks.Single(), incoming, ".wav",
-                new ReplacementOptions(Confirmed: true, KeepOld: false)).Succeeded);
+            var result = replacer.Replace(library.Tracks.Single(), incoming, ".wav",
+                new ReplacementOptions(Confirmed: true, KeepOld: false));
+            Assert.True(result.Succeeded, result.Exception?.ToString() ?? result.Error);
         }
         Volatile.Write(ref stop, true);
         await watcher;
