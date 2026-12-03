@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Flower.Services;
 using Flower.Tests.TestSupport;
@@ -114,6 +116,43 @@ public sealed class TagFileSaveTests : IDisposable
         Assert.Equal([song], found);
         Assert.False(File.Exists(stale));
         Assert.True(File.Exists(fresh));
+    }
+
+    // A holder may go on to take another file (a pulled song's download), so
+    // a hold that also stood in the way of unrelated files could meet a
+    // holder of those waiting on it, and both wait for ever: one full test
+    // run hung like that.
+    [Fact]
+    public void Holding_a_file_holds_up_no_other_file()
+    {
+        using var held = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var holder = new Thread(() =>
+        {
+            using (TagFileSave.Hold(Path.Combine(_folder, "held.flac")))
+            {
+                held.Set();
+                release.Wait(TimeSpan.FromSeconds(30));
+            }
+        }) { IsBackground = true };
+        holder.Start();
+        held.Wait();
+
+        try
+        {
+            var others = Task.Run(() =>
+            {
+                for (var i = 0; i < 1000; i++)
+                    TagFileSave.Hold(Path.Combine(_folder, $"other-{i}.flac")).Dispose();
+            });
+
+            Assert.True(others.Wait(TimeSpan.FromSeconds(10)), "a hold of one file kept another waiting");
+        }
+        finally
+        {
+            release.Set();
+            holder.Join();
+        }
     }
 
     // Only Flower's own copies: anything else, however old, is somebody's.

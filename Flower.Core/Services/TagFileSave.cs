@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -49,23 +50,34 @@ public static class TagFileSave
 
     // Two saves of one song at once would each copy the original and the
     // second rename would undo the first's edit. In place, the lock refused
-    // the second; here they take turns. Striped by path, so an edit of one
-    // album does not wait behind another's. A replacement of the file takes
-    // the same turn (Hold), or a save would put the old audio back (UF-46).
-    private static readonly object[] Stripes = CreateStripes(64);
+    // the second; here they take turns. A replacement of the file takes the
+    // same turn (Hold), or a save would put the old audio back (UF-46).
+    //
+    // One lock for each file, never shared: a holder may go on to take
+    // another (a pulled song's download), and locks shared by hash once let
+    // two holders of unrelated files wait on each other for ever. An entry
+    // lives while anyone holds or waits for it.
+    private static readonly Dictionary<string, PathLock> Locks = new(StringComparer.Ordinal);
+
+    private sealed class PathLock
+    {
+        public int Users;
+    }
 
     // Holds these files against a save through here, and against another
     // holder, until disposed: whoever changes a song's file other than by
     // Edit (SongFileReplacer). Re-entrant, so a holder may still call Edit.
+    // Several files are taken in one order, so two holders of the same ones
+    // cannot each wait on the other.
     public static IDisposable Hold(params string[] paths)
     {
-        var stripes = paths.Select(p => StripeOf(Resolve(p))).Distinct().Order().ToArray();
-        foreach (var stripe in stripes)
-            Monitor.Enter(Stripes[stripe]);
-        return new Held(stripes);
+        var targets = paths.Select(Resolve).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        foreach (var target in targets)
+            Enter(target);
+        return new Held(targets);
     }
 
-    private sealed class Held(int[] stripes) : IDisposable
+    private sealed class Held(string[] targets) : IDisposable
     {
         private bool _released;
 
@@ -74,12 +86,34 @@ public static class TagFileSave
             if (_released)
                 return;
             _released = true;
-            foreach (var stripe in stripes.Reverse())
-                Monitor.Exit(Stripes[stripe]);
+            foreach (var target in targets.Reverse())
+                Exit(target);
         }
     }
 
-    private static int StripeOf(string target) => (StringComparer.Ordinal.GetHashCode(target) & int.MaxValue) % Stripes.Length;
+    private static void Enter(string target)
+    {
+        PathLock entry;
+        lock (Locks)
+        {
+            if (!Locks.TryGetValue(target, out entry!))
+                Locks[target] = entry = new PathLock();
+            entry.Users++;
+        }
+
+        Monitor.Enter(entry);
+    }
+
+    private static void Exit(string target)
+    {
+        lock (Locks)
+        {
+            var entry = Locks[target];
+            Monitor.Exit(entry);
+            if (--entry.Users == 0)
+                Locks.Remove(target);
+        }
+    }
 
     // The file a link points at is the one to change; replacing the link
     // itself would turn it into a copy.
@@ -101,7 +135,7 @@ public static class TagFileSave
         var folder = Path.GetDirectoryName(target) ?? ".";
         var copy = Path.Combine(folder, LeftoverPrefix + Guid.NewGuid().ToString("N") + LeftoverExtension);
 
-        lock (Stripes[StripeOf(target)])
+        using (Hold(target))
         {
             InProgress[copy] = 0;
             try
@@ -255,13 +289,5 @@ public static class TagFileSave
         {
             // Left for a sweep.
         }
-    }
-
-    private static object[] CreateStripes(int count)
-    {
-        var stripes = new object[count];
-        for (var i = 0; i < count; i++)
-            stripes[i] = new object();
-        return stripes;
     }
 }
