@@ -3708,16 +3708,27 @@ namespace Flower.Models
             NotifyTracksChanged(edited, TrackChange.Tags, fields, stampTags: true);
 
         // The server has taken these fields of an edit. Bookkeeping, so written
-        // and not announced. A field edited again since is still owed.
-        public void SettleSentTags(IReadOnlyList<(Track Track, DateTimeOffset EditedAt, TrackTagFieldSet Sent)> sent)
+        // and not announced. A field edited again since is still owed. DatedAt
+        // is the date the server gave the edit, where that was another; the
+        // fields still dated as sent take it (TagEditRedatedDto).
+        public void SettleSentTags(
+            IReadOnlyList<(Track Track, DateTimeOffset EditedAt, TrackTagFieldSet Sent, DateTimeOffset DatedAt)> sent)
         {
             var changed = new List<Track>(sent.Count);
             lock (_lock)
             {
-                foreach (var (track, editedAt, fields) in sent)
+                foreach (var (track, editedAt, fields, datedAt) in sent)
                 {
                     var current = ResolveCurrent(track);
-                    current.TagFieldsToSend &= ~(fields & ~current.TagEdits.NewerThan(TagEdits.Of(fields, editedAt)));
+                    if (datedAt != editedAt)
+                    {
+                        var unchanged = current.TagEdits.Only(fields).ByDate
+                            .Where(e => e.At == editedAt)
+                            .Aggregate(TrackTagFieldSet.None, (all, e) => all | e.Fields);
+                        current.TagEdits = current.TagEdits.With(unchanged, datedAt);
+                    }
+
+                    current.TagFieldsToSend &= ~(fields & ~current.TagEdits.NewerThan(TagEdits.Of(fields, datedAt)));
                     changed.Add(current);
                 }
             }

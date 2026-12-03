@@ -1252,6 +1252,36 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(["Tablet's Title"], phone.Library.Tracks.Select(t => t.Title));
     }
 
+    // UF-40: a device whose clock is an hour ahead dates its edit an hour from
+    // now. Arrived at the server, it is dated the server's now, so an edit made
+    // after it, on a device with the right time that has not heard of it yet,
+    // still wins everywhere, the fast one included.
+    [Fact]
+    public async Task An_edit_dated_in_the_servers_future_loses_to_one_made_after_it_arrived()
+    {
+        var server = NewServer();
+        ServerFile(server, "song.wav", "Song");
+        var fast = NewDevice();
+        var tablet = NewDevice();
+        await fast.SyncAsync(server);
+        await tablet.SyncAsync(server);
+
+        fast.EditTitle("Song", "Fast Clock's Title");
+        var edited = fast.Single("Fast Clock's Title");
+        edited.TagEdits = TagEdits.Of(TrackTagFieldSet.Title, DateTimeOffset.UtcNow.AddHours(1));
+        await fast.SyncAsync(server);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        tablet.EditTitle("Song", "Tablet's Title");
+
+        await tablet.SyncAsync(server);
+        await fast.SyncAsync(server);
+        await fast.SyncAsync(server);
+
+        Assert.Equal("Tablet's Title", server.Library.Tracks.Single().Title);
+        Assert.Equal(["Tablet's Title"], tablet.Library.Tracks.Select(t => t.Title));
+        Assert.Equal(["Tablet's Title"], fast.Library.Tracks.Select(t => t.Title));
+    }
+
     // Editing the server's songs is an owner's act. A guest's edit of one
     // goes nowhere and does not stick; an owner's reaches the guest like
     // anyone else - into a file of the guest's own, if that is the copy it has.

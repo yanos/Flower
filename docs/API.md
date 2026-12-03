@@ -951,7 +951,7 @@ that cannot decode audio keeps every old file.
 from comparing layouts. Same refusals as an upload.
 
 **Tags.** `POST /library/tags` with
-`{edits: [{trackId, editedAt, tags, fields}]}` → `{applied, notWritten, libraryToken}`.
+`{edits: [{trackId, editedAt, tags, fields}]}` → `{applied, notWritten, libraryToken, redated?}`.
 `tags` is a `TrackTagsDto` and `fields` the `TrackTagFieldSet` flags naming which
 of its values were edited. Only those are applied; the rest of the file's tags
 stay as they are, and each only if the library has no newer date for it. A song
@@ -961,6 +961,10 @@ takes only the ones newer than its own.
 `notWritten` lists the ids whose file could not be written and are worth
 sending again; every other edit is settled, including one the server already
 holds something newer for.
+An `editedAt` later than the server's clock is taken as the server's now, so a
+device whose clock is ahead cannot beat later edits. `redated` lists each such
+edit as `{trackId, editedAt, datedAt}`; the sender dates its copy `datedAt`
+too. Absent when there were none.
 
 **Artwork.** `PUT /library/artwork?ids=a,b,c&editedAt=<ISO 8601>` with the image
 as the body, or `DELETE` with the same query for no picture at all →

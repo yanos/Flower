@@ -427,9 +427,11 @@ public class LibraryMirrorService
                 // something as new - except where it could not write its file,
                 // which is an edit that did not happen there and is said again.
                 var notWritten = response.NotWritten.ToHashSet();
+                var redated = (response.Redated ?? []).ToDictionary(r => (r.TrackId, r.EditedAt), r => r.DatedAt);
                 _library.SettleSentTags(edits
                     .Where(e => !notWritten.Contains(e.Edit.TrackId))
-                    .Select(e => (e.Track, e.Edit.EditedAt, e.Edit.Fields))
+                    .Select(e => (e.Track, e.Edit.EditedAt, e.Edit.Fields,
+                        redated.GetValueOrDefault((e.Edit.TrackId, e.Edit.EditedAt), e.Edit.EditedAt)))
                     .ToList());
                 NoteUnwritten(device, _unwrittenTags, batch.Select(t => t.OriginTrackId!), notWritten);
 

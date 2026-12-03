@@ -240,7 +240,7 @@ public sealed class TrackTagsTests : IDisposable
         var one = new Track { Title = "Before", Path = first };
         var two = new Track { Title = "Before", Path = second };
         var library = new Library([one, two]);
-        var at = DateTimeOffset.UtcNow;
+        var at = DateTimeOffset.UtcNow.AddMinutes(-2);
         static string TitleIn(string path)
         {
             using var file = TagLib.File.Create(path);

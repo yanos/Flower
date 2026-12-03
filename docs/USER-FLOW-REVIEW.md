@@ -4,13 +4,13 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40 open, not P0 and not to fix now. From two audits: `f0372e98`
-on 2026-11-29 (file sync, tag and cover editing, changes from several sources,
-local against downloaded songs, conflicts, file corruption) and `afd064a6` on
-2026-12-02 (the same areas again, plus removal and restoring, pairing and
-unpairing, downloads, and interrupted work). The second found UF-46, UF-48 and
-UF-51 to be P0 and added UF-53 to UF-59; UF-60 to UF-62 came up while fixing
-those. Every P0 and every fix-now finding is fixed.
+**Status:** UF-63 open, not P0. From two audits: `f0372e98` on 2026-11-29 (file
+sync, tag and cover editing, changes from several sources, local against
+downloaded songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the
+same areas again, plus removal and restoring, pairing and unpairing, downloads,
+and interrupted work). The second found UF-46, UF-48 and UF-51 to be P0 and added
+UF-53 to UF-59; UF-60 to UF-62 came up while fixing those, and UF-63 while fixing
+UF-40. Every other finding is fixed.
 
 Severities are the ones in `.claude/skills/release/REVIEW.md`. **Reproduced**
 means a throwaway test against an export of the audited commit went red on the
@@ -40,11 +40,11 @@ Each fix should bring its reproduction back as a regression test, most of them i
 
 ## Later: confusing, or narrow
 
-- **UF-40 — An edit from a device whose clock is ahead beats edits made before it
-  is heard of.** Reproduced (`TrackTags.cs:315`). An edit is dated after the one it
-  replaces, so one made once the early one has arrived wins; one made on a device
-  that had not synced is still dropped. Fix: refuse a future date on the server,
-  and tell the sender what it was dated instead.
+- **UF-63 — A cover changed on a device whose clock is ahead beats later
+  changes.** Read (`TrackArtwork.cs:39`). UF-40's fix for tags, not yet made for
+  artwork: the server takes `editedAt` as sent, so a cover dated in its future
+  wins over one changed after it arrived by a device that had not synced. Fix:
+  the same as for tags, dating it the server's now and telling the sender.
 
 ## Checked and found sound
 

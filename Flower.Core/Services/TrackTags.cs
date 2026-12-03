@@ -102,8 +102,15 @@ public sealed record LibraryTagEditsRequestDto(List<TrackTagEditDto> Edits);
 // not happen there and are worth sending again; every other edit is settled,
 // applied or not (one the server already has something newer for is settled
 // too). LibraryToken is the catalog token the edits produced - see
-// LibraryUploadStatusDto.LibraryToken for why it is handed back.
-public sealed record LibraryTagEditsResponseDto(int Applied, List<string> NotWritten, string? LibraryToken = null);
+// LibraryUploadStatusDto.LibraryToken for why it is handed back. Redated are
+// the edits the server dated otherwise than they were sent.
+public sealed record LibraryTagEditsResponseDto(
+    int Applied, List<string> NotWritten, string? LibraryToken = null, List<TagEditRedatedDto>? Redated = null);
+
+// An edit sent dated in the server's future, by a device whose clock is ahead,
+// is dated the server's now instead (UF-40); the sender dates it so too, or its
+// copy would go on beating every later edit. Matched by song and sent date.
+public sealed record TagEditRedatedDto(string TrackId, DateTimeOffset EditedAt, DateTimeOffset DatedAt);
 
 // The one mapping between a Track, a TrackTagsDto and a file's tags - which
 // used to be written out field by field in each Track Info view, and is now
@@ -313,17 +320,30 @@ public static class TrackTags
     // brought up to date: an older edit stalled on one file, with a newer one
     // finishing meanwhile, left file and library disagreeing (UF-57). Another
     // edit of the same songs waits its turn and compares its dates after.
+    //
+    // No edit is dated later than the server's now: one from a device whose
+    // clock is ahead would otherwise beat every edit made before that time
+    // came, by devices that had not heard of it (UF-40).
     public static LibraryTagEditsResponseDto ApplyEdits(Library library, IReadOnlyList<TrackTagEditDto> edits, ILogger logger)
     {
         using var held = TagFileSave.Hold([.. edits.Select(e => library.Find(e.TrackId)?.Path).OfType<string>().Distinct()]);
         var applied = new List<(Track Track, TrackTagsDto Tags, TrackTagFieldSet Fields, TagEdits Dates)>();
         var notWritten = new List<string>();
+        var redated = new List<TagEditRedatedDto>();
+        var now = DateTimeOffset.UtcNow;
         foreach (var edit in edits)
         {
             if (library.Find(edit.TrackId) is not { Path: { } path } track)
                 continue;
 
-            var dates = TagEdits.Of(edit.Fields & TrackTagFieldSet.All, edit.EditedAt);
+            var editedAt = edit.EditedAt;
+            if (editedAt > now)
+            {
+                redated.Add(new TagEditRedatedDto(edit.TrackId, edit.EditedAt, now));
+                editedAt = now;
+            }
+
+            var dates = TagEdits.Of(edit.Fields & TrackTagFieldSet.All, editedAt);
             dates = dates.Only(dates.NewerThan(track.TagEdits));
             if (dates.Fields == TrackTagFieldSet.None)
                 continue;
@@ -341,7 +361,8 @@ public static class TrackTags
         }
 
         library.ApplySyncedTags(applied);
-        return new LibraryTagEditsResponseDto(applied.Count, [.. notWritten.Distinct()], library.ChangeToken);
+        return new LibraryTagEditsResponseDto(
+            applied.Count, [.. notWritten.Distinct()], library.ChangeToken, redated.Count == 0 ? null : redated);
     }
 
     public static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
