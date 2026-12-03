@@ -94,6 +94,22 @@ public class ImporterTests : IDisposable
         Assert.Equal(0, lossy.BitsPerSample);
     }
 
+    // .alac is the same MP4 as .m4a under another name. Flower accepts it
+    // everywhere, and TagLib picks its parser from the name and knows no
+    // .alac, so such a song was taken in and then never appeared (UF-52).
+    [Fact]
+    public void An_alac_named_file_is_read_and_takes_tag_edits()
+    {
+        var path = Path.Combine(Dir("alac"), "song.alac");
+        File.WriteAllBytes(path, Flower.Tests.Decoding.Scenarios.Fixture.Alac.Bytes());
+
+        Flower.Services.TrackTags.WriteToFile(path, new Flower.Services.TrackTagsDto(Title: "Edited"), Flower.Services.TrackTagFieldSet.Title);
+        var track = Assert.Single(NewImporter().Import([_root]));
+
+        Assert.Equal("Edited", track.Title);
+        Assert.Equal(16, track.BitsPerSample);
+    }
+
     // The empty case has to stay empty rather than guessing a default music
     // folder: unchecking Settings > Library's iTunes integration works by
     // dropping Music.app's media folder from the configured list, and on a

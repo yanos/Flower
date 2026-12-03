@@ -4,14 +4,14 @@ Bugs a person using Flower would hit: data lost, the wrong thing done, a dead
 end, or behaviour that misleads. The `user-flow-review` skill finds them and
 keeps this list; `/release` treats every open **P0** here as blocking the tag.
 
-**Status:** UF-40, UF-41, UF-47, UF-52, UF-61 and UF-62 open, none of them P0
-and none to fix now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag
-and cover editing, changes from several sources, local against downloaded
-songs, conflicts, file corruption) and `afd064a6` on 2026-12-02 (the same areas
-again, plus removal and restoring, pairing and unpairing, downloads, and
-interrupted work). The second found UF-46, UF-48 and UF-51 to be P0 and added
-UF-53 to UF-59; UF-60 to UF-62 came up while fixing those. Every P0 and every
-fix-now finding is fixed.
+**Status:** UF-40, UF-41, UF-47, UF-61 and UF-62 open, none of them P0 and none
+to fix now. From two audits: `f0372e98` on 2026-11-29 (file sync, tag and cover
+editing, changes from several sources, local against downloaded songs,
+conflicts, file corruption) and `afd064a6` on 2026-12-02 (the same areas again,
+plus removal and restoring, pairing and unpairing, downloads, and interrupted
+work). The second found UF-46, UF-48 and UF-51 to be P0 and added UF-53 to
+UF-59; UF-60 to UF-62 came up while fixing those. Every P0 and every fix-now
+finding is fixed.
 
 Severities are the ones in `.claude/skills/release/REVIEW.md`. **Reproduced**
 means a throwaway test against an export of the audited commit went red on the
@@ -53,9 +53,6 @@ Each fix should bring its reproduction back as a regression test, most of them i
   `AtomicJsonFile` flushes. A power cut can leave an empty song on some
   filesystems. Not tried: nothing cut the power or modelled a filesystem's write
   ordering.
-- **UF-52 — An `.alac` file is accepted everywhere and never appears.** Reproduced
-  (`Importer.cs:171`): TagLib does not read that extension, though the same bytes
-  named `.m4a` import.
 - **UF-61 — A song removed before the UF-51 fix cannot be deleted from Flower.**
   Read. Exclusions recorded before schema step 25 have no file stamp, so *Delete
   Files…* leaves their files alone and reports them as not deleted. They can still
