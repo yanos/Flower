@@ -13,8 +13,11 @@ namespace Flower.Services;
 // happen there and are worth sending again. Every other song is settled,
 // applied or not (one the server already has newer artwork for is settled
 // too). LibraryToken is the catalog token the change produced - see
-// LibraryUploadStatusDto.LibraryToken.
-public sealed record LibraryArtEditResponseDto(int Applied, List<string> NotWritten, string? LibraryToken = null);
+// LibraryUploadStatusDto.LibraryToken. DatedAt is the date the server gave
+// the change, when it is not the one sent (ReceivedEditDate); the sender
+// dates its own copy so too.
+public sealed record LibraryArtEditResponseDto(
+    int Applied, List<string> NotWritten, string? LibraryToken = null, DateTimeOffset? DatedAt = null);
 
 // A server applying artwork an owner's device changed - the artwork twin of
 // TrackTags.ApplyEdits, and in Flower.Core for the same reason: the real
@@ -33,7 +36,10 @@ public static class TrackArtwork
         Library library, IReadOnlyList<string> trackIds, DateTimeOffset editedAt, LocalAlbumArt? art, ILogger logger,
         ArtworkPlacement placement = ArtworkPlacement.Files)
     {
-        // The newest change wins, as it does for tags.
+        // The newest change wins, as it does for tags, and is dated no later
+        // than now.
+        var sent = editedAt;
+        editedAt = ReceivedEditDate.Of(sent, DateTimeOffset.UtcNow);
         var named = trackIds
             .Select(id => (Id: id, Track: library.Find(id)))
             .Where(x => x.Track is { Path: not null } && !(x.Track.ArtEditedAt is { } known && known >= editedAt))
@@ -48,7 +54,8 @@ public static class TrackArtwork
         return new LibraryArtEditResponseDto(
             results.Count(r => r.Written),
             [.. named.Where(x => notWritten.Contains(x.Track!)).Select(x => x.Id)],
-            library.ChangeToken);
+            library.ChangeToken,
+            editedAt == sent ? null : editedAt);
     }
 
     // Whether two copies of a song carry the same picture: both none, or the

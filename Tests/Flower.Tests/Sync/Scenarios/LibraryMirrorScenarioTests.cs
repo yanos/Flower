@@ -1493,6 +1493,42 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         }
     }
 
+    // UF-63, UF-40's case for covers: a cover changed on a device whose clock
+    // is an hour ahead is dated the server's now on arrival, so one changed
+    // after it by a device that had not heard of it still wins everywhere.
+    [Fact]
+    public async Task A_cover_dated_in_the_servers_future_loses_to_one_changed_after_it_arrived()
+    {
+        var before = SyntheticPng.Build(4, 4, red: 0x10);
+        var fastCover = SyntheticPng.Build(6, 6, red: 0x80);
+        var tabletCover = SyntheticPng.Build(8, 6, red: 0xF0);
+        var server = NewServer();
+        var fast = NewDevice();
+        var tablet = NewDevice();
+        foreach (var device in new[] { fast, tablet })
+        {
+            device.AddFile("song.wav", "Song");
+            Assert.True(AlbumArtWriter.TryWrite(device.PathOf("song.wav"), before, "image/png"));
+            device.Scan();
+            await device.SyncAsync(server);
+        }
+
+        fast.SetArt("Song", fastCover);
+        fast.Single("Song").ArtEditedAt = DateTimeOffset.UtcNow.AddHours(1);
+        await fast.SyncAsync(server);
+        Assert.Equal(fastCover, LocalAlbumArtReader.EmbeddedIn(ServerPath(server, "song.wav"))?.Bytes);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        tablet.SetArt("Song", tabletCover);
+
+        await tablet.SyncAsync(server);
+        await fast.SyncAsync(server);
+        await fast.SyncAsync(server);
+
+        Assert.Equal(tabletCover, LocalAlbumArtReader.EmbeddedIn(ServerPath(server, "song.wav"))?.Bytes);
+        Assert.Equal(tabletCover, tablet.ArtIn("song.wav"));
+        Assert.Equal(tabletCover, fast.ArtIn("song.wav"));
+    }
+
     // A cover saved in the album's folder goes into the server's folder of
     // that album the same way. Read from the song's own file, as the push
     // used to read it, it was no picture at all - and was sent as a removal.

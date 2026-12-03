@@ -3740,6 +3740,32 @@ namespace Flower.Models
             });
         }
 
+        // The artwork counterpart of SettleSentTags' redating: the server dated
+        // a cover sent at sentAt as datedAt. A song whose cover changed again
+        // since keeps its newer date. Bookkeeping, so not announced.
+        public void RedateSentArt(IReadOnlyList<Track> sent, DateTimeOffset sentAt, DateTimeOffset datedAt)
+        {
+            var changed = new List<Track>(sent.Count);
+            lock (_lock)
+            {
+                foreach (var track in sent)
+                {
+                    var current = ResolveCurrent(track);
+                    if (current.ArtEditedAt != sentAt)
+                        continue;
+
+                    current.ArtEditedAt = datedAt;
+                    changed.Add(current);
+                }
+            }
+
+            Persist(() =>
+            {
+                foreach (var track in changed)
+                    _store!.Upsert(track);
+            });
+        }
+
         private void RaiseTrackChanged(IReadOnlyList<Track> tracks, TrackChange change, ChangeSource source = ChangeSource.Local) =>
             TrackChanged?.Invoke(this, new TrackChangedEventArgs(tracks, change, source));
 

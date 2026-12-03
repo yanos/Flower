@@ -525,11 +525,15 @@ public class LibraryMirrorService
                         : client.RemoveArtworkAsync(ids, group.Key.At, group.Key.Placement, ct), ct);
 
                     var notWritten = response.NotWritten.ToHashSet();
+                    var datedAt = response.DatedAt ?? group.Key.At;
                     foreach (var id in ids)
                     {
                         if (!notWritten.Contains(id))
-                            _librarySync.NoteServerArtEditedAt(device.Fingerprint, id, group.Key.At);
+                            _librarySync.NoteServerArtEditedAt(device.Fingerprint, id, datedAt);
                     }
+
+                    if (datedAt != group.Key.At)
+                        _library.RedateSentArt([.. batch.Where(t => !notWritten.Contains(t.OriginTrackId!))], group.Key.At, datedAt);
 
                     NoteUnwritten(device, _unwrittenArt, ids, notWritten);
 

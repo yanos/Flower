@@ -968,8 +968,10 @@ too. Absent when there were none.
 
 **Artwork.** `PUT /library/artwork?ids=a,b,c&editedAt=<ISO 8601>` with the image
 as the body, or `DELETE` with the same query for no picture at all →
-`{applied, notWritten, libraryToken}`. The query is covered by the signature
+`{applied, notWritten, libraryToken, datedAt?}`. The query is covered by the signature
 like a body is.
+An `editedAt` later than the server's clock is taken as the server's now, as for
+tags; `datedAt` is then that date, and the sender dates its copy so too.
 `&to=folder` keeps it in the album's folder rather than the files, as for
 `/cover-art` above: the device sends it wherever it keeps the cover itself.
 

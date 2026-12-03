@@ -107,9 +107,9 @@ public sealed record LibraryTagEditsRequestDto(List<TrackTagEditDto> Edits);
 public sealed record LibraryTagEditsResponseDto(
     int Applied, List<string> NotWritten, string? LibraryToken = null, List<TagEditRedatedDto>? Redated = null);
 
-// An edit sent dated in the server's future, by a device whose clock is ahead,
-// is dated the server's now instead (UF-40); the sender dates it so too, or its
-// copy would go on beating every later edit. Matched by song and sent date.
+// An edit the server dated otherwise than it was sent (ReceivedEditDate); the
+// sender dates it so too, or its copy would go on beating every later edit.
+// Matched by song and sent date.
 public sealed record TagEditRedatedDto(string TrackId, DateTimeOffset EditedAt, DateTimeOffset DatedAt);
 
 // The one mapping between a Track, a TrackTagsDto and a file's tags - which
@@ -321,9 +321,7 @@ public static class TrackTags
     // finishing meanwhile, left file and library disagreeing (UF-57). Another
     // edit of the same songs waits its turn and compares its dates after.
     //
-    // No edit is dated later than the server's now: one from a device whose
-    // clock is ahead would otherwise beat every edit made before that time
-    // came, by devices that had not heard of it (UF-40).
+    // No edit is dated later than the server's now (ReceivedEditDate).
     public static LibraryTagEditsResponseDto ApplyEdits(Library library, IReadOnlyList<TrackTagEditDto> edits, ILogger logger)
     {
         using var held = TagFileSave.Hold([.. edits.Select(e => library.Find(e.TrackId)?.Path).OfType<string>().Distinct()]);
@@ -336,12 +334,9 @@ public static class TrackTags
             if (library.Find(edit.TrackId) is not { Path: { } path } track)
                 continue;
 
-            var editedAt = edit.EditedAt;
-            if (editedAt > now)
-            {
-                redated.Add(new TagEditRedatedDto(edit.TrackId, edit.EditedAt, now));
-                editedAt = now;
-            }
+            var editedAt = ReceivedEditDate.Of(edit.EditedAt, now);
+            if (editedAt != edit.EditedAt)
+                redated.Add(new TagEditRedatedDto(edit.TrackId, edit.EditedAt, editedAt));
 
             var dates = TagEdits.Of(edit.Fields & TrackTagFieldSet.All, editedAt);
             dates = dates.Only(dates.NewerThan(track.TagEdits));
