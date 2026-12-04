@@ -19,6 +19,16 @@
            Open App Data Location/Trusted Devices live now,
            organized into General/Library/Devices tabs (see
            SettingsWindow.axaml) rather than split across a menu and a dialog. -->
+      <!-- Import… takes songs and folders in one dialog where the platform
+           has one; elsewhere MainWindow splits it into Import Files… and
+           Import Folder…. -->
+      <NativeMenuItem Header="File">
+        <NativeMenuItem.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Import…"/>
+          </NativeMenu>
+        </NativeMenuItem.Menu>
+      </NativeMenuItem>
       <!-- Playback transport, mirroring PlaylistControls' own three buttons
            (prev/play-pause/next - see UserControls/PlaylistControls.axaml) but
            reachable without the mouse. No Gesture on any of these: unlike

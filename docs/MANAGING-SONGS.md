@@ -24,7 +24,7 @@ The server owner grants administrator access when pairing a device. Below, **own
 | **Owner's device** | Drag songs into Flower. They're copied to `Music/Flower` and uploaded to the server. |
 | **Listener's device** | Drag songs into Flower. They're stored locally and not uploaded. |
 
-Flower detects new songs in its music folders automatically. On an owner's device, songs dragged into Flower are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds. On a local-only computer, add a folder before using drag and drop. Paired devices use Flower's own folder and downloads instead of user-selected library folders.
+Flower detects new songs in its music folders automatically. On desktop, add songs by dragging files or folders into the window, or with **File > Import…** (on Windows and Linux, **Import Files…** or **Import Folder…**). On an owner's device, songs added this way are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds. On a local-only computer, add a folder first. Paired devices use Flower's own folder and downloads instead of user-selected library folders.
 
 Flower offers to import **Music.app** on first launch. On an owner's device, **Settings → Library → Add songs from Music.app to Flower** also uploads any songs missing from the server.
 

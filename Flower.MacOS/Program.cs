@@ -70,6 +70,10 @@ class Program
         // construction.
         PlatformNowPlaying.Current = new AppleNowPlaying();
 
+        // File > Import as one panel for songs and folders alike. Before
+        // Avalonia starts, since MainWindow builds its menu from it.
+        PlatformImportPicker.Current = new AppleImportPicker();
+
         // A newer dmg, looked for on GitHub and installed over this bundle -
         // only in the dmg itself (see FlowerReleaseBuild in the csproj).
         // Velopack updates the other two desktops; here it would need the app

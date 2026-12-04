@@ -1069,6 +1069,70 @@ public partial class MainView : UserControl
             _viewModel.AddDroppedSongsAsync(paths).Forget(Logger, "Adding dropped songs");
     }
 
+    // ── File > Import ─────────────────────────────────────────────────────────
+
+    // Whether File > Import has anywhere to put songs: the same rule as a drop.
+    public bool CanImportSongs => _viewModel is { AcceptsDroppedSongs: true };
+
+    // Songs chosen in a dialog, added the way dropped ones are. One dialog
+    // for files and folders where the platform has it (PlatformImportPicker);
+    // otherwise Avalonia's, which takes files or folders, as folders says.
+    public void ImportSongs(bool folders = false)
+    {
+        if (CanImportSongs)
+            ImportSongsAsync(folders).Forget(Logger, "Importing songs");
+    }
+
+    private async Task ImportSongsAsync(bool folders)
+    {
+        const string title = "Import Songs";
+        IReadOnlyList<string> paths;
+        if (PlatformImportPicker.Current is { } native)
+            paths = await native.PickAsync(title);
+        else if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+            return;
+        else if (folders)
+        {
+            paths = LocalPaths(await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = true,
+            }));
+        }
+        else
+        {
+            paths = LocalPaths(await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = title,
+                AllowMultiple = true,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("Songs")
+                    {
+                        Patterns = [.. AudioFormats.Extensions.Select(ext => "*." + ext)],
+                        MimeTypes = ["audio/*"],
+                    },
+                    FilePickerFileTypes.All,
+                ],
+            }));
+        }
+
+        if (paths.Count > 0 && _viewModel != null)
+            await _viewModel.AddDroppedSongsAsync(paths);
+    }
+
+    private static List<string> LocalPaths(IEnumerable<IStorageItem> items)
+    {
+        var paths = new List<string>();
+        foreach (var item in items)
+        {
+            if (item.TryGetLocalPath() is { } path)
+                paths.Add(path);
+            item.Dispose();
+        }
+        return paths;
+    }
+
     // ── MusicListView event handlers ──────────────────────────────────────────
 
     // The row's own position is the queue position - see MainViewModel.PlayTrack's
@@ -1994,6 +2058,11 @@ public partial class MainView : UserControl
         else if (e.Key == Key.K && e.KeyModifiers == PlatformShortcuts.Primary)
         {
             FocusFilter();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.O && e.KeyModifiers == PlatformShortcuts.Primary)
+        {
+            ImportSongs();
             e.Handled = true;
         }
         else if (e.Key is Key.Up or Key.Down && e.KeyModifiers == PlatformShortcuts.Primary)

@@ -3116,10 +3116,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // this machine's own folders. A browser tab's is a server's catalog.
     public bool AcceptsDroppedSongs => _importer?.ScansLocalFiles == true && !OperatingSystem.IsBrowser();
 
-    // Songs dropped on the window - files, folders, or both. Those already in
-    // a library folder are added where they are; the rest are copied into the
-    // first one (LibraryDrop) and added from there, at once rather than when
-    // the watcher next notices.
+    // Songs dropped on the window or chosen with File > Import - files,
+    // folders, or both. Those already in a library folder are added where
+    // they are; the rest are copied into the first one (LibraryDrop) and added
+    // from there, at once rather than when the watcher next notices.
     public async Task AddDroppedSongsAsync(IReadOnlyList<string> paths)
     {
         if (!AcceptsDroppedSongs || paths.Count == 0)
@@ -3146,7 +3146,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         if (roots.Count == 0)
         {
             // Said where the drop was made, for long enough to read.
-            using var notice = _busy.BeginScope("Add a library folder in Settings to drop songs here");
+            using var notice = _busy.BeginScope("Add a library folder in Settings to add songs");
             await Task.Delay(TimeSpan.FromSeconds(4));
             return;
         }

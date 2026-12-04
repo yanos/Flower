@@ -106,6 +106,8 @@ public partial class MainWindow : Window
             AppLogging.Shutdown();
         };
 
+        SplitImportWithoutCombinedPicker();
+
         // The gestures shown in the native menu bar must match MainView's actual
         // key handling (Cmd on macOS, Ctrl elsewhere), so set them here instead
         // of static XAML "Cmd+..." strings.
@@ -180,6 +182,8 @@ public partial class MainWindow : Window
                         _menuIcons.Add((item, kind));
                 }
 
+                SetIcon("Import Files…",   MaterialIconKind.FileMusicOutline);
+                SetIcon("Import Folder…",  MaterialIconKind.FolderMusicOutline);
                 SetIcon("Play/Pause",      MaterialIconKind.PlayPause);
                 SetIcon("Next Track",      MaterialIconKind.SkipNext);
                 SetIcon("Previous Track",  MaterialIconKind.SkipPrevious);
@@ -215,6 +219,23 @@ public partial class MainWindow : Window
                 ActualThemeVariantChanged += (_, _) => PaintMenuIcons();
             }
         }
+    }
+
+    // Without one dialog for files and folders (PlatformImportPicker), File's
+    // Import… becomes Import Files… and Import Folder…, as Avalonia's pickers
+    // take one or the other.
+    private void SplitImportWithoutCombinedPicker()
+    {
+        if (PlatformImportPicker.Current != null)
+            return;
+
+        var fileMenu = NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>()
+            .FirstOrDefault(item => item.Header == "File")?.Menu;
+        if (fileMenu?.Items.OfType<NativeMenuItem>().FirstOrDefault(item => item.Header == "Import…") is not { } import)
+            return;
+
+        import.Header = "Import Files…";
+        fileMenu.Items.Insert(fileMenu.Items.IndexOf(import) + 1, new NativeMenuItem("Import Folder…"));
     }
 
     // Windows/Linux's mirror of the macOS app menu (About, Settings), built
@@ -277,6 +298,11 @@ public partial class MainWindow : Window
                 item.Gesture = new KeyGesture(k, PlatformShortcuts.Primary | extra);
             item.Click += (_, _) => click();
         }
+
+        // File - one of Import… or Import Files… is there, never both.
+        On("Import…", () => MainContent.ImportSongs(), Key.O);
+        On("Import Files…", () => MainContent.ImportSongs(), Key.O);
+        On("Import Folder…", () => MainContent.ImportSongs(folders: true));
 
         // Controls
         On("Go to Current Song", () => _ = Vm()?.GoToCurrentlyPlayingTrackAsync(), Key.L);
@@ -361,6 +387,13 @@ public partial class MainWindow : Window
                 item.IsEnabled = enabled;
         }
 
+        // Greyed where songs could not be dropped either (AcceptsDroppedSongs).
+        WhenOpened(PlatformImportPicker.Current != null ? "Import…" : "Import Files…", () =>
+        {
+            Enable("Import…", MainContent.CanImportSongs);
+            Enable("Import Files…", MainContent.CanImportSongs);
+            Enable("Import Folder…", MainContent.CanImportSongs);
+        });
         WhenOpened("Go to Current Song", () =>
         {
             var playing = Vm()?.NowPlaying.CurrentlyPlayingTrack;
