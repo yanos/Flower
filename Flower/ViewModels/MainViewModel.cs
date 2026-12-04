@@ -149,6 +149,48 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         }
     }
 
+    // Where a song copied into the library is filed (SongPathFormat), set in
+    // the desktop's Settings > Library and saved as it is typed.
+    public string ImportFolderFormat
+    {
+        get => _appSettings.ImportFolderFormat ?? "";
+        set => SetImportFormat(() => _appSettings.ImportFolderFormat != value, () => _appSettings.ImportFolderFormat = value);
+    }
+
+    public bool RenamesImportsFromTags
+    {
+        get => _appSettings.RenameImportsFromTags;
+        set => SetImportFormat(() => _appSettings.RenameImportsFromTags != value, () => _appSettings.RenameImportsFromTags = value);
+    }
+
+    public string ImportFileNameFormat
+    {
+        get => _appSettings.ImportFileNameFormat ?? "";
+        set => SetImportFormat(() => _appSettings.ImportFileNameFormat != value, () => _appSettings.ImportFileNameFormat = value);
+    }
+
+    public SongPathFormat ImportPathFormat => new(
+        _appSettings.ImportFolderFormat,
+        _appSettings.RenameImportsFromTags ? _appSettings.ImportFileNameFormat ?? "" : null);
+
+    // What the formats make of a made-up song, shown under them.
+    public string ImportPathExample => ImportPathFormat.Example();
+
+    public static string ImportFormatTags { get; } =
+        "Tags: " + string.Join(", ", SongPathFormat.TagNames.Select(t => "{" + t + "}"))
+        + ". \"/\" starts a folder; text in [ ] is left out when a tag in it is empty.";
+
+    private void SetImportFormat(Func<bool> changes, Action store,
+        [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    {
+        if (!changes())
+            return;
+        store();
+        SaveSettings();
+        OnPropertyChanged(property);
+        OnPropertyChanged(nameof(ImportPathExample));
+    }
+
     // What Track Info shows and edits, on either head - see TrackInfoViewModel.
     // Built here for the same reason as ArtEditorFor: this holds who may edit
     // what and which server a song comes from.
@@ -3174,7 +3216,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         string? outcome;
         using (var busy = _busy.BeginScope("Adding songs…"))
         {
-            var result = await new LibraryDrop(roots, _logger, path => _libraryMirror?.NoteWhole(path)).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
+            var result = await new LibraryDrop(roots, _logger, path => _libraryMirror?.NoteWhole(path), format: ImportPathFormat).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
             _logger.LogInformation("Dropped songs: {Count} to add, {Copied} copied into {Root}, {Failed} could not be copied",
                 result.Files.Count, result.Copied, roots[0], result.Failed);
 

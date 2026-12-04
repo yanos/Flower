@@ -121,6 +121,26 @@ public class LibraryDropTests : IDisposable
         Assert.Equal(1, result.Copied);
     }
 
+    [Fact]
+    public async Task A_song_from_outside_is_filed_and_named_as_the_format_says()
+    {
+        var source = Song(Elsewhere, "track10.wav", "Highway to Hell", "AC/DC");
+        using (var file = TagLib.File.Create(source))
+        {
+            file.Tag.Title = "Night Prowler";
+            file.Tag.Track = 10;
+            file.Tag.Year = 1979;
+            file.Save();
+        }
+        var format = new SongPathFormat("{Album Artist}/[{Year} - ]{Album}", "[{Track} ]{Title}");
+
+        var result = await new LibraryDrop([Library], NullLogger.Instance, format: format).PrepareAsync([source]);
+
+        var copy = Path.Combine(Library, "AC_DC", "1979 - Highway to Hell", "10 Night Prowler.wav");
+        Assert.Equal([copy], result.Files);
+        Assert.True(File.Exists(copy));
+    }
+
     // Copying an album off a slow drive is the part of a drop that takes the
     // time, so the count covers every song dropped: the ones copied in and
     // the ones already in the library alike.

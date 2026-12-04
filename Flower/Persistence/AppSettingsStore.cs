@@ -133,6 +133,13 @@ namespace Flower.Persistence
         [JsonConverter(typeof(JsonStringEnumConverter<ArtworkPlacement>))]
         public ArtworkPlacement ArtworkPlacement { get; set; } = ArtworkPlacement.Files;
 
+        // Where a song copied into the library is filed (SongPathFormat): its
+        // folders, and its file name from its tags when RenameImportsFromTags.
+        // Set in Settings > Library on the desktop (MainViewModel.ImportFolderFormat).
+        public string ImportFolderFormat { get; set; } = SongPathFormat.DefaultFolderFormat;
+        public bool RenameImportsFromTags { get; set; }
+        public string ImportFileNameFormat { get; set; } = SongPathFormat.DefaultFileNameFormat;
+
         // Songs taken off Recently Played from their menu, each with the last
         // time it had started when it was - see
         // HomeViewModel.HideFromRecentlyPlayed. Keyed by song id.

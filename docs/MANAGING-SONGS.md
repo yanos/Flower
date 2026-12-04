@@ -26,6 +26,13 @@ The server owner grants administrator access when pairing a device. Below, **own
 
 Flower detects new songs in its music folders automatically. On desktop, add songs by dragging files or folders into the window, or with **File > Import…** (on Windows and Linux, **Import Files…** or **Import Folder…**). On an owner's device, songs added this way are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds.
 
+A copied song goes into a folder named for its album artist, inside one named for its album, and keeps its file name. To change this, go to **Settings → Library → Added songs**:
+
+- **Folders** is a format such as `{Album Artist}/{Album}`. Each `/` starts a new folder. Leave it empty to put songs directly in the library folder.
+- **Rename songs from their tags** names each file from a second format, `[{Disc}-][{Track} ]{Title}` by default.
+
+A format can use these tags: `{Album Artist}`, `{Artist}`, `{Album}`, `{Title}`, `{Track}`, `{Disc}`, `{Year}`, `{Genre}` and `{Composer}`. Text in square brackets is left out when a tag inside it is empty, so `[{Year} - ]{Album}` gives `Pastel Blues` for a song with no year. `{Disc}` is empty unless the album has more than one disc. A missing artist, album, year, genre or composer outside brackets becomes `Unknown Artist`, `Unknown Album` and so on; a missing title keeps the file's own name. Settings shows an example path as you type. Songs already in the library are not moved or renamed.
+
 ### Where Flower keeps songs
 
 On a computer, Flower keeps the songs it is given in `Music/Flower`:

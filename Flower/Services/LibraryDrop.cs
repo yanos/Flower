@@ -15,8 +15,9 @@ namespace Flower.Services;
 // Songs dropped on the desktop window: files, folders of them, or both.
 //
 // A song already inside a library folder is just added. One from anywhere
-// else is copied in first - into the first library folder, under
-// <album artist>/<album>/ - and the original is left where it was, the way
+// else is copied in first - into the first library folder, where format puts
+// it (<album artist>/<album>/ unless set otherwise) - and the original is left
+// where it was, the way
 // Music.app's "Copy files to the Music folder" works. Copied rather than
 // referenced where it lies, because the library is what its folders hold: a
 // song outside them would vanish from the next scan, and is not one an admin
@@ -26,7 +27,8 @@ namespace Flower.Services;
 // copied hears where each song was copied to, as soon as it is. copyFile is a
 // test seam.
 public sealed class LibraryDrop(
-    IReadOnlyList<string> libraryRoots, ILogger logger, Action<string>? copied = null, Action<string, string>? copyFile = null)
+    IReadOnlyList<string> libraryRoots, ILogger logger, Action<string>? copied = null, Action<string, string>? copyFile = null,
+    SongPathFormat? format = null)
 {
     public sealed record Result(IReadOnlyList<string> Files, int Copied, int Failed);
 
@@ -162,8 +164,8 @@ public sealed class LibraryDrop(
     // nothing (UF-13).
     private (string Path, bool AlreadyThere) Destination(string root, string source)
     {
-        var folder = FolderFor(root, source);
-        var name = Path.GetFileNameWithoutExtension(source);
+        var (folders, name) = (format ?? SongPathFormat.Default).For(TagsOf(source), Path.GetFileNameWithoutExtension(source));
+        var folder = Path.Combine([root, .. folders]);
         var extension = Path.GetExtension(source);
         var candidate = Path.Combine(folder, name + extension);
         for (var n = 2; File.Exists(candidate); n++)
@@ -196,21 +198,17 @@ public sealed class LibraryDrop(
         }
     }
 
-    private string FolderFor(string root, string source)
+    private Track? TagsOf(string source)
     {
-        Track? tags = null;
         try
         {
-            tags = new Importer.Importer(NullLogger<Importer.Importer>.Instance).ImportFile(source);
+            return new Importer.Importer(NullLogger<Importer.Importer>.Instance).ImportFile(source);
         }
         catch (Exception ex)
         {
             logger.LogDebug(ex, "Could not read the tags of dropped song {Source}", source);
+            return null;
         }
-
-        return Path.Combine(root,
-            Segment(tags?.EffectiveAlbumArtist, "Unknown Artist"),
-            Segment(tags?.Album, "Unknown Album"));
     }
 
     // A tag made into one folder name: anything the platform forbids in a
