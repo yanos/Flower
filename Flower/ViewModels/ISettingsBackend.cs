@@ -102,6 +102,9 @@ public sealed record SettingsSnapshot
     public string IconEmoji { get; init; } = "";
     public bool HasIconPicture { get; init; }
     public IReadOnlyList<string> LibraryPaths { get; init; } = [];
+    // Folders scanned that are not library folders and cannot be removed -
+    // a paired device's server folder. Shown below LibraryPaths.
+    public IReadOnlyList<string> FlowersOwnFolders { get; init; } = [];
     public PathRules Paths { get; init; } = PathRules.Default;
     // A server's only - see SettingsCapabilities.ITunesMasterSwitch. The app's
     // own backend leaves it unset here and ignores it in the draft.

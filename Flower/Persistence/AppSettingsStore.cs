@@ -342,6 +342,11 @@ namespace Flower.Persistence
         // else's and the answer was not to take it over. See FlowerFolder.
         public string? FlowerFolderPath { get; set; }
 
+        // The folder each server this device has paired with keeps its songs
+        // in, under Flower's folder's Servers/. By name, not by path: on iOS
+        // the container's path changes across a reinstall. See FlowerFolder.
+        public List<ServerFolderRecord> ServerFolders { get; set; } = [];
+
         // Log viewer preferences, remembered between launches the same way
         // IsRepeatEnabled/IsShuffleEnabled are - see LogViewerViewModel. Shared
         // by both places a log is read: the app's own Log window (View > Log...)
@@ -396,6 +401,17 @@ namespace Flower.Persistence
         // be overridden by hand-editing settings.json. Applied at startup in
         // App.axaml.cs the same way the equalizer is.
         public AudioTimingSettings AudioTiming { get; set; } = new();
+    }
+
+    public class ServerFolderRecord
+    {
+        public string Fingerprint { get; set; } = "";
+        public string Name        { get; set; } = "";
+
+        // Whether this folder's songs may go up to another server this device
+        // is paired with as an administrator, by that server's fingerprint.
+        // Missing means not asked yet, which holds them back.
+        public Dictionary<string, bool> SendTo { get; set; } = [];
     }
 
     public class ColumnState
@@ -471,29 +487,24 @@ namespace Flower.Persistence
             }
 
             // First run only (no settings file on disk yet), and only if nothing
-            // above already gave this device a folder: start from the platform's
-            // own music folder so a fresh install has something to scan. Seeded
-            // into the persisted list rather than applied as a scan-time default,
-            // so that it is visible in Settings and - unlike the invisible
-            // fallback Importer used to have - stays removed once removed. Mobile
-            // is excluded: Android scans via MediaStore rather than a path, and
-            // iOS's own Documents directory is handled inside Importer, since its
-            // absolute path can change across a reinstall and so must not be
-            // persisted here.
-            //
-            // Nor when it would scan the Music.app library being offered above,
-            // which on a default Mac it would - that library lives under ~/Music.
-            // The library then starts empty, and stays empty on a no: the seed
-            // is not put back afterwards, since it holds the very songs that
-            // were just declined.
+            // above already gave this device a folder: start from Local, the
+            // folder Flower copies the songs it is given into (FlowerFolder),
+            // so a fresh install has somewhere to put them. Not ~/Music, as it
+            // used to be: that nests Local inside another library folder, and
+            // on a default Mac it is the Music.app library being offered
+            // above. Seeded into the persisted list rather than applied as a
+            // scan-time default, so that it is visible in Settings and stays
+            // removed once removed. A browser tab has no folders, and the
+            // phones none to seed: Android scans via MediaStore rather than a
+            // path, and iOS's own Documents directory is handled inside
+            // Importer, since its absolute path can change across a reinstall
+            // and so must not be persisted here.
             if (stored is null && settings.LibraryPaths.Count == 0 &&
-                !OperatingSystem.IsIOS() && !OperatingSystem.IsAndroid() &&
-                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) is { Length: > 0 } musicFolder &&
-                Directory.Exists(musicFolder) &&
-                !ITunesLibraryOffer.IsCoveredBy(offeredFolder, musicFolder))
+                !OperatingSystem.IsIOS() && !OperatingSystem.IsAndroid() && !OperatingSystem.IsBrowser())
             {
-                _logger.LogInformation("First run - seeding library folders with {MusicFolder}", musicFolder);
-                settings.LibraryPaths.Add(musicFolder);
+                var local = FlowerFolder.LocalPathFor(settings);
+                _logger.LogInformation("First run - seeding library folders with {Local}", local);
+                settings.LibraryPaths.Add(local);
                 changed = true;
             }
 

@@ -300,6 +300,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     public IReadOnlyList<string> LibraryPaths => _appSettings.LibraryPaths;
 
+    // The folders this device scans that are not among its library folders:
+    // Flower chose them - the paired server's folder, Music.app's music - and
+    // Settings shows them without letting them be removed.
+    public IReadOnlyList<string> FlowersOwnFolders
+    {
+        get
+        {
+            var chosen = PathRules.For(_appSettings.LibraryPaths).RootComparer;
+            return [.. DeviceLibraryFolders.ScanPaths(_appSettings).Where(p => !_appSettings.LibraryPaths.Contains(p, chosen))];
+        }
+    }
+
     // What this device calls itself to peers - see PeerSyncCoordinator.DeviceAlias.
     public string DeviceAlias
     {
@@ -3125,22 +3137,30 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         if (!AcceptsDroppedSongs || paths.Count == 0)
             return;
 
-        // On a device paired to a server, a song from anywhere else goes into
-        // Flower's own folder - never a library folder, and never Music.app's
-        // even when that one is taken in. See docs/SYNC-PLAN.md, "A paired
-        // device has two sources of files, and no folders".
-        var roots = Importer.Importer.ScanRoots(DeviceLibraryFolders.ScanPaths(_appSettings));
-        if (!string.IsNullOrEmpty(_appSettings.PairedServerFingerprint) && _flowerFolder != null)
+        // A song from anywhere else is copied into a folder of Flower's own:
+        // on a device paired to a server, that server's folder - never a
+        // library folder, and never Music.app's even when that one is taken
+        // in. Unpaired, Local, while it is one of the library folders. See
+        // docs/SYNC-PLAN.md, "Flower's folder: Local and one folder per
+        // server".
+        var paired = !string.IsNullOrEmpty(_appSettings.PairedServerFingerprint);
+        string? own = null;
+        if (_flowerFolder != null && (paired || DeviceLibraryFolders.ListedLocal(_appSettings) != null))
         {
-            if (await _flowerFolder.ClaimAsync() is not { } flower)
+            own = paired ? await _flowerFolder.ClaimServerFolderAsync() : await _flowerFolder.ClaimLocalAsync();
+            if (own == null)
             {
                 using var refused = _busy.BeginScope("Flower's folder isn't available, so the songs were not added");
                 await Task.Delay(TimeSpan.FromSeconds(4));
                 return;
             }
+        }
 
-            var sameFolder = PathRules.For([flower, .. roots]).RootComparer;
-            roots = [flower, .. roots.Where(r => !sameFolder.Equals(r, flower))];
+        var roots = Importer.Importer.ScanRoots(DeviceLibraryFolders.ScanPaths(_appSettings));
+        if (own != null)
+        {
+            var sameFolder = PathRules.For([own, .. roots]).RootComparer;
+            roots = [own, .. roots.Where(r => !sameFolder.Equals(r, own))];
         }
 
         if (roots.Count == 0)
@@ -3163,7 +3183,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             foreach (var file in unreadable)
                 _logger.LogWarning("Dropped file {File} could not be read as a song", file);
 
-            // The first drop on a paired device is what makes Flower's folder
+            // The first drop on a paired device is what makes the server's folder
             // one this device scans. After the songs are in, not before: a
             // rescan that read the folder ahead of the copy would write the
             // library back without them.

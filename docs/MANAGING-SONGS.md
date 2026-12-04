@@ -20,11 +20,27 @@ The server owner grants administrator access when pairing a device. Below, **own
 
 | Setup | How to add music |
 |---|---|
-| **Local only** | Choose **Settings → Library → Add folder…**. After that, drag songs into Flower to copy them to your first library folder; the originals remain in place. |
-| **Owner's device** | Drag songs into Flower. They're copied to `Music/Flower` and uploaded to the server. |
-| **Listener's device** | Drag songs into Flower. They're stored locally and not uploaded. |
+| **Local only** | Drag songs into Flower. They're copied to `Music/Flower/Local`; the originals remain in place. |
+| **Owner's device** | Drag songs into Flower. They're copied to `Music/Flower/Servers/<server name>` and uploaded to the server. |
+| **Listener's device** | Drag songs into Flower. They're stored in `Music/Flower/Servers/<server name>` and not uploaded. |
 
-Flower detects new songs in its music folders automatically. On desktop, add songs by dragging files or folders into the window, or with **File > Import…** (on Windows and Linux, **Import Files…** or **Import Folder…**). On an owner's device, songs added this way are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds. On a local-only computer, add a folder first. Paired devices use Flower's own folder and downloads instead of user-selected library folders.
+Flower detects new songs in its music folders automatically. On desktop, add songs by dragging files or folders into the window, or with **File > Import…** (on Windows and Linux, **Import Files…** or **Import Folder…**). On an owner's device, songs added this way are uploaded straight away; a file added or changed outside Flower is uploaded once it has stayed unchanged for 30 seconds.
+
+### Where Flower keeps songs
+
+On a computer, Flower keeps the songs it is given in `Music/Flower`:
+
+- **`Local`** is a library folder for your own songs. A new install starts with it. You can add other folders beside it in **Settings → Library**, or remove it. While it is listed, songs you add to an unpaired computer are copied into it.
+- **`Servers/<server name>`** holds one server's songs: your downloads, and the songs you add while paired. Each server you pair with gets its own folder.
+
+Flower never moves songs between these folders:
+
+- **Pairing as an owner** uploads the songs in `Local`. Once the server has a song, it stays in `Local`. Deleting it there frees the space and leaves the song on the server.
+- **Unpairing** keeps the server's folder as a library folder, so the songs you downloaded stay in your library. They are yours from then on: deleting one deletes the song. Songs you only streamed leave the library.
+- **Pairing with the same server again** finds its folder, so nothing is downloaded twice.
+- **Pairing with a different server** as an owner asks before uploading another server's folder to it. Without a yes, those songs stay on this computer.
+
+**Settings → Library** lists every folder Flower scans. While paired, the list cannot be changed.
 
 Flower offers to import **Music.app** on first launch. On an owner's device, **Settings → Library → Add songs from Music.app to Flower** also uploads any songs missing from the server.
 
@@ -70,7 +86,7 @@ Songs temporarily unavailable from a server remain in your playlists until they'
 | File location | What happens |
 |---|---|
 | Local-only device | The song disappears on the next scan. Its history returns if the file comes back. |
-| Owner's device: Flower folder or Music.app | Only this device's copy disappears; the song stays on the server. |
+| Owner's device: `Local`, the server's folder, or Music.app | Only this device's copy disappears; the song stays on the server. |
 | Owner's device: an older library folder retained from before pairing | **The song is removed from the server for everyone.** Other independently owned files stay on disk; downloaded copies are removed. |
 | Listener's device | Only the local copy disappears. |
 

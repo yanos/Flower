@@ -603,11 +603,11 @@
                            Margin="20,4,0,0" FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
               </StackPanel>
 
-              <TextBlock Grid.Row="5" Text="Library folders" FontWeight="SemiBold" Margin="0,16,0,8"
-                         IsEnabled="{Binding CanManageLibrary}"/>
+              <!-- Shown on a paired device too, where only the buttons below
+                   are disabled: the list says where this device's songs are. -->
+              <TextBlock Grid.Row="5" Text="Library folders" FontWeight="SemiBold" Margin="0,16,0,8"/>
 
-              <Border Grid.Row="6" MinHeight="140" Classes="listFrame"
-                      IsEnabled="{Binding CanManageLibrary}">
+              <Border Grid.Row="6" MinHeight="140" Classes="listFrame">
                 <ListBox x:Name="PathsList" ItemsSource="{Binding LibraryPaths}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:LibraryPathRow">

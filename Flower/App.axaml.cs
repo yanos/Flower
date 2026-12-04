@@ -1007,6 +1007,22 @@ public partial class App : Application
                     "Use Another Folder"));
             }
 
+            // Songs kept from a server this device was paired with before go
+            // up to the one it is paired with now only on a yes, asked once
+            // per folder - see LibraryMirrorService.AskToSendFolder.
+            if (provider.GetService<LibraryMirrorService>() is { } mirror)
+            {
+                var store = provider.GetRequiredService<AppSettingsStore>();
+                mirror.SaveSettings = () => store.SaveAsync(appSettings);
+                mirror.AskToSendFolder = (folder, server) => Dispatcher.UIThread.InvokeAsync(() => ConfirmDialogWindow.ShowAsync(
+                    window,
+                    $"Send \"{folder}\" to {server}?",
+                    $"This computer keeps the songs it had from \"{folder}\", a server it was paired with before. "
+                    + $"Sending them adds the ones {server} doesn't have to its library, for everyone who uses it.",
+                    "Send Them",
+                    "Keep Them Here"));
+            }
+
             // Avalonia's DBus integration can tear down after the dispatcher
             // has already stopped, and its observers then throw an unhandled
             // TaskCanceledException on a thread-pool thread, crashing the
@@ -1258,11 +1274,15 @@ public partial class App : Application
                 if (isLocalImporter)
                 {
                     // Downloads from before Flower had a folder of its own
-                    // sat in ~/Music. Moved in before the scan, so it finds
-                    // them where they now are.
-                    if (watchesLibraryFolders && provider.GetService<FlowerFolder>() is { } flowerFolder)
+                    // sat in ~/Music, and a server's songs at the top of
+                    // Flower's folder from before each server had its own.
+                    // Moved in before the scan, so it finds them where they
+                    // now are.
+                    if (provider.GetService<FlowerFolder>() is { } flowerFolder)
                     {
-                        await flowerFolder.MoveOldDownloadsAsync(library);
+                        if (watchesLibraryFolders)
+                            await flowerFolder.MoveOldDownloadsAsync(library);
+                        await flowerFolder.MoveIntoServerFolderAsync(library);
                         scanPaths = DeviceLibraryFolders.ScanPaths(appSettings);
                     }
 

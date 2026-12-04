@@ -15,7 +15,10 @@ namespace Flower.ViewModels;
 // actually contributed anything to the scan. Negative means "not counted" - the
 // remote/server backend has no cheap way to attribute a track to a folder without
 // pulling the whole catalog over the wire, and a wrong count is worse than none.
-public sealed record LibraryPathRow(string Path, int SongCount)
+//
+// IsFlowers marks a folder Flower scans without it being a library folder - a
+// paired server's - which is shown and cannot be removed.
+public sealed record LibraryPathRow(string Path, int SongCount, bool IsFlowers = false)
 {
     public bool HasSongCount => SongCount >= 0;
     public string SongCountDisplay => SongCount switch

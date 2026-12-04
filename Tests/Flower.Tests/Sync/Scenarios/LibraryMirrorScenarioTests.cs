@@ -70,6 +70,10 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         // Flower's own folder, and a Music.app media folder - for a device
         // that, paired, picks no library folders (DeviceLibraryFolders).
         public string FlowerFolderPath { get; }
+
+        // The simulated server's folder inside it, where its songs are kept:
+        // the server is always called "Server" (SimulatedFlowerServer.Device).
+        public string ServerFolderPath => Path.Combine(FlowerFolderPath, FlowerFolder.ServersName, "Server");
         public string MediaFolder { get; }
 
         // pairedSources is a device with no library folders: what it holds
@@ -157,7 +161,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
             Path.Combine(MediaFolder, "Music", relativePath.Replace('/', Path.DirectorySeparatorChar));
 
         public string FlowerPathOf(string relativePath) =>
-            Path.Combine(FlowerFolderPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            Path.Combine(ServerFolderPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
 
         // A song arriving in Music.app: under its media folder's Music.
         public void AddToMusicApp(string relativePath, string title, byte seed = 1) =>
@@ -168,16 +172,41 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         public void PairWith(SimulatedFlowerServer server, bool addSongsFromMusicApp = false)
         {
             Settings.PairedServerFingerprint = server.Fingerprint;
+            Settings.PairedServerAlias = server.Device.Alias;
             Settings.PairedServerGrantsAdmin = server.CallerIsAdmin;
             Settings.AddSongsFromMusicApp = addSongsFromMusicApp;
         }
 
+        // Unpaired, as PeerSyncCoordinator.UnpairServer leaves the library
+        // and the folders.
+        public void Unpair()
+        {
+            UseOwnFolders();
+            DeviceLibraryFolders.ForgetPairedServer(Settings, Library);
+            Settings.PairedServerAlias = null;
+            Settings.PairedServerGrantsAdmin = false;
+        }
+
+        // The question asked before another server's folder goes up to this
+        // one, as the desktop asks it (App.axaml.cs).
+        public Func<string, string, Task<bool>>? AskToSendFolder
+        {
+            set => Mirror.AskToSendFolder = value;
+        }
+
+        public string? ServerFolderOf(SimulatedFlowerServer server)
+        {
+            UseOwnFolders();
+            return FlowerFolder.ServerFolderPathFor(Settings, server.Fingerprint);
+        }
+
         // Songs dropped on the window, as MainViewModel.AddDroppedSongsAsync
-        // does it on a paired device: copied into Flower's folder, and read in.
+        // does it on a paired device: copied into the server's folder, and
+        // read in.
         public async Task DropAsync(params string[] paths)
         {
             UseOwnFolders();
-            var folder = await new FlowerFolder(Settings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance).ClaimAsync();
+            var folder = await new FlowerFolder(Settings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance).ClaimServerFolderAsync();
             var result = await new LibraryDrop([folder!], NullLogger.Instance, Mirror.NoteWhole).PrepareAsync(paths);
             foreach (var file in result.Files)
                 Library.AddScannedTrack(_importer.ImportFile(file)!);
@@ -294,8 +323,8 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
     private Device NewDeviceThatWaits(bool pairedSources = false) =>
         Own(new Device(pairedSources) { StillFor = LibraryMirrorService.DefaultStillFor });
 
-    private SimulatedFlowerServer NewServer(bool callerIsAdmin = true) =>
-        Own(new SimulatedFlowerServer([], musicFolder: Path.Combine(DataDirectory, $"server-music-{Guid.NewGuid():N}"))
+    private SimulatedFlowerServer NewServer(bool callerIsAdmin = true, string fingerprint = "server-fp") =>
+        Own(new SimulatedFlowerServer([], fingerprint, musicFolder: Path.Combine(DataDirectory, $"server-music-{Guid.NewGuid():N}"))
         {
             CallerIsAdmin = callerIsAdmin,
         });
@@ -1953,6 +1982,94 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Empty(server.Library.RemovedTracks);
     }
 
+    // Unpairing keeps the server's folder: the songs downloaded from it stay
+    // in the library as this device's own files, and pairing with the same
+    // server again lends them back without a download.
+    [Fact]
+    public async Task Unpairing_keeps_the_downloaded_songs_and_pairing_again_lends_them_back()
+    {
+        var server = NewServer();
+        ServerFile(server, "Grouper/Shade/song.wav", "Song");
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        await mac.SyncAsync(server);
+        await mac.DownloadAsync(server, "Song");
+        var path = mac.Single("Song").Path!;
+
+        mac.Unpair();
+        mac.Scan();
+
+        Assert.Equal(path, mac.Single("Song").Path);
+        Assert.False(mac.Single("Song").IsLocallyDownloaded);
+        Assert.Contains(mac.ServerFolderOf(server), mac.Settings.LibraryPaths);
+
+        mac.PairWith(server);
+        mac.Scan();
+        await mac.SyncAsync(server);
+
+        Assert.Equal(path, mac.Single("Song").Path);
+        Assert.True(mac.Single("Song").IsLocallyDownloaded);
+        Assert.Single(server.Library.Tracks);
+    }
+
+    // One server's songs are never copied onto another without a yes: held
+    // back with nobody to ask, then asked once, and the answer kept.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Another_servers_songs_go_up_only_on_a_yes_asked_once(bool yes)
+    {
+        var lambda = NewServer(fingerprint: "lambda-fp");
+        var kappa = NewServer(fingerprint: "kappa-fp");
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(lambda);
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New"));
+        await mac.SyncAsync(lambda);
+        mac.Unpair();
+        mac.PairWith(kappa);
+        mac.Scan();
+
+        Assert.Equal(0, (await mac.SyncAsync(kappa)).Uploaded);
+
+        var asked = 0;
+        mac.AskToSendFolder = (_, _) =>
+        {
+            asked++;
+            return Task.FromResult(yes);
+        };
+        await mac.SyncAsync(kappa);
+        await mac.SyncAsync(kappa);
+
+        Assert.Equal(1, asked);
+        Assert.Equal(yes ? ["New"] : [], kappa.Library.Tracks.Select(t => t.Title));
+        Assert.Equal(yes, mac.Single("New").IsLocallyDownloaded);
+    }
+
+    // A song in Local goes up from an administrator's device and is then the
+    // server's, lent where it is - and Local, while paired, is only added to.
+    [Fact]
+    public async Task A_song_in_Local_goes_up_and_is_lent_where_it_is()
+    {
+        var server = NewServer();
+        var mac = NewDevice(pairedSources: true);
+        var local = Path.Combine(mac.FlowerFolderPath, FlowerFolder.LocalName);
+        mac.Settings.LibraryPaths = [local];
+        var song = TaggedAudioFile.Create(local, "Grouper/Shade/new.wav", "New");
+        mac.PairWith(server);
+        mac.Scan();
+
+        Assert.Equal(1, (await mac.SyncAsync(server)).Uploaded);
+        Assert.Equal(song, mac.Single("New").Path);
+        Assert.True(mac.Single("New").IsLocallyDownloaded);
+
+        File.Delete(song);
+        mac.Scan();
+        await mac.SyncAsync(server);
+
+        Assert.Equal(["New"], server.Library.Tracks.Select(t => t.Title));
+        Assert.Empty(server.Library.RemovedTracks);
+    }
+
     // UF-25: a large song copied from a slow drive, with a scan and a sync
     // landing halfway. The half that is there is not the song.
     [Theory]
@@ -3290,7 +3407,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         byte[]? theirs = null;
         server.BeforeNextDownload = () =>
         {
-            TaggedAudioFile.Create(phone.FlowerFolderPath, "song.wav", "Their own file", seed: 9);
+            TaggedAudioFile.Create(phone.ServerFolderPath, "song.wav", "Their own file", seed: 9);
             theirs = File.ReadAllBytes(destination);
         };
 

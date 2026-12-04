@@ -58,7 +58,8 @@ public sealed class FlowerFolder(AppSettings settings, Func<Task> saveSettings, 
 
     private readonly SemaphoreSlim _claiming = new(1, 1);
 
-    private static bool IsAppPrivate => Override == null && (OperatingSystem.IsIOS() || OperatingSystem.IsAndroid());
+    // A phone's folder, inside the app's own container.
+    public static bool IsAppPrivate => Override == null && (OperatingSystem.IsIOS() || OperatingSystem.IsAndroid());
 
     // Where the folder is, whether or not it exists yet, or is Flower's. One
     // chosen by a no to the takeover question first: only a desktop ever has
@@ -200,6 +201,265 @@ public sealed class FlowerFolder(AppSettings settings, Func<Task> saveSettings, 
             logger.LogWarning(ex, "Could not make {Folder} Flower's folder", path);
             return null;
         }
+    }
+
+    // ── Local and the servers' folders ───────────────────────────────────────
+    //
+    //   <Flower's folder>/Local/            a device's own songs, a library folder
+    //   <Flower's folder>/Servers/<name>/   one server's downloads and imports
+    //
+    // A server's folder is named after the server when this device first pairs
+    // with it, and never renamed. What says which server it is: the fingerprint
+    // in its own marker, and AppSettings.ServerFolders. Flower never moves a
+    // song from one of these folders to another. See docs/SYNC-PLAN.md,
+    // "Flower's folder: Local and one folder per server".
+
+    public const string LocalName = "Local";
+    public const string ServersName = "Servers";
+    private const string ServerLine = "server: ";
+
+    // Where Local is, whether or not it exists yet.
+    public static string LocalPathFor(AppSettings settings) => Path.Combine(PathFor(settings), LocalName);
+
+    // Where a server's folder is, by the record kept of it; null for a server
+    // this device has never had a folder for.
+    public static string? ServerFolderPathFor(AppSettings settings, string? fingerprint) =>
+        RecordFor(settings, fingerprint) is { } record ? Path.Combine(PathFor(settings), ServersName, record.Name) : null;
+
+    // The paired server's folder, when it is there and marked as that
+    // server's - without creating anything. What a scan walks.
+    public static string? UsableServerFolder(AppSettings settings) =>
+        ServerFolderPathFor(settings, settings.PairedServerFingerprint) is { } path
+        && FingerprintIn(path) == settings.PairedServerFingerprint
+            ? path
+            : null;
+
+    // The folders of servers this device is not paired with now, that are
+    // still there: what it kept from them.
+    public static IEnumerable<(ServerFolderRecord Record, string Path)> OtherServersFolders(AppSettings settings) =>
+        settings.ServerFolders
+            .Where(r => r.Fingerprint != settings.PairedServerFingerprint)
+            .Select(r => (Record: r, Path: Path.Combine(PathFor(settings), ServersName, r.Name)))
+            .Where(f => FingerprintIn(f.Path) == f.Record.Fingerprint);
+
+    private static ServerFolderRecord? RecordFor(AppSettings settings, string? fingerprint) =>
+        string.IsNullOrEmpty(fingerprint) ? null : settings.ServerFolders.FirstOrDefault(r => r.Fingerprint == fingerprint);
+
+    // The server a folder's marker names, or null for a folder that is not a
+    // server's (or not there).
+    internal static string? FingerprintIn(string folder)
+    {
+        try
+        {
+            var marker = Path.Combine(folder, MarkerName);
+            if (!File.Exists(marker))
+                return null;
+            return File.ReadLines(marker)
+                .FirstOrDefault(line => line.StartsWith(ServerLine, StringComparison.Ordinal))?[ServerLine.Length..].Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // A server's folder - the paired server's unless another is named - made
+    // if it is not there yet: found again by its marker when the record of it
+    // was lost, or created under the server's name, numbered when another
+    // server already has that name. Null with no server, or when Flower's
+    // folder cannot be had.
+    public async Task<string?> ClaimServerFolderAsync(string? fingerprint = null, string? alias = null)
+    {
+        if (fingerprint is not { Length: > 0 })
+        {
+            fingerprint = settings.PairedServerFingerprint;
+            alias = settings.PairedServerAlias;
+        }
+        if (fingerprint is not { Length: > 0 })
+            return null;
+        if (await ClaimAsync() is not { } root)
+            return null;
+
+        await _claiming.WaitAsync();
+        try
+        {
+            var servers = Path.Combine(root, ServersName);
+            if (RecordFor(settings, fingerprint) is { } record)
+            {
+                var recorded = Path.Combine(servers, record.Name);
+                if (FingerprintIn(recorded) == fingerprint)
+                    return recorded;
+                if (StateOf(recorded) == FolderState.Free)
+                    return MarkServer(recorded, fingerprint);
+                settings.ServerFolders.Remove(record);
+            }
+
+            var path = FindServerFolder(servers, fingerprint) ?? FreeServerName(servers, alias);
+            if (FingerprintIn(path) != fingerprint && MarkServer(path, fingerprint) == null)
+                return null;
+
+            settings.ServerFolders.Add(new ServerFolderRecord { Fingerprint = fingerprint, Name = Path.GetFileName(path) });
+            await saveSettings();
+            logger.LogInformation("{Folder} is where this device keeps {Server}'s songs", path, alias);
+            return path;
+        }
+        finally
+        {
+            _claiming.Release();
+        }
+    }
+
+    private static string? FindServerFolder(string servers, string fingerprint)
+    {
+        try
+        {
+            return Directory.Exists(servers)
+                ? Directory.EnumerateDirectories(servers).FirstOrDefault(d => FingerprintIn(d) == fingerprint)
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // The server's name as a folder name, numbered past any folder already
+    // there: another server's, or anything else.
+    private static string FreeServerName(string servers, string? alias)
+    {
+        var name = LibraryDrop.Segment(alias, "Server");
+        var candidate = Path.Combine(servers, name);
+        for (var n = 2; StateOf(candidate) != FolderState.Free; n++)
+            candidate = Path.Combine(servers, $"{name} {n}");
+        return candidate;
+    }
+
+    private string? MarkServer(string path, string fingerprint)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            var marker = Path.Combine(path, MarkerName);
+            File.WriteAllText(marker,
+                "This folder is Flower's: it keeps the songs of one server, downloaded or added on this device.\n"
+                + ServerLine + fingerprint + "\n");
+            if (OperatingSystem.IsWindows())
+                File.SetAttributes(marker, FileAttributes.Hidden);
+            return path;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not make {Folder} a server's folder", path);
+            return null;
+        }
+    }
+
+    // Local, made Flower's along with Flower's folder: where an unpaired
+    // device copies songs it is given. Null when Flower's folder cannot be
+    // had. A Flower's folder that moved beside somebody else's moves Local
+    // with it, in the library folders too.
+    public async Task<string?> ClaimLocalAsync()
+    {
+        var was = LocalPathFor(settings);
+        if (await ClaimAsync() is not { } root)
+            return null;
+
+        var local = Path.Combine(root, LocalName);
+        try
+        {
+            Directory.CreateDirectory(local);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not make {Folder}", local);
+            return null;
+        }
+
+        var listed = settings.LibraryPaths.FindIndex(p => PathRules.For([p, was]).RootComparer.Equals(p, was));
+        if (listed >= 0 && settings.LibraryPaths[listed] != local)
+        {
+            settings.LibraryPaths[listed] = local;
+            await saveSettings();
+        }
+        return local;
+    }
+
+    // Once, after this layout arrived: the songs at the top of Flower's
+    // folder, from when it held one server's songs loose, moved into the
+    // paired server's folder at the same relative paths. Only files the
+    // library knows - on a phone only downloads, since iOS's Documents folder
+    // also holds the person's own files - and nothing already in Local or
+    // Servers. Run before the startup scan; one cut short is finished by the
+    // next launch, which finds what is left.
+    public async Task MoveIntoServerFolderAsync(Library library)
+    {
+        if (string.IsNullOrEmpty(settings.PairedServerFingerprint) || UsablePath(settings) is not { } root)
+            return;
+        if (!LooseSongs(library, root).Any())
+            return;
+        if (await ClaimServerFolderAsync() is not { } folder)
+            return;
+
+        var moved = MoveLooseSongs(library, root, folder, logger);
+        if (moved > 0)
+            logger.LogInformation("Moved {Count} song(s) from the top of {Root} into {Folder}", moved, root, folder);
+    }
+
+    private static IEnumerable<Track> LooseSongs(Library library, string root) =>
+        library.Tracks.Where(t => t.Path is { } path
+                                  && (t.IsLocallyDownloaded || !IsAppPrivate)
+                                  && LibraryFolderWatcher.IsUnder(root, path)
+                                  && !LibraryFolderWatcher.IsUnder(Path.Combine(root, ServersName), path)
+                                  && !LibraryFolderWatcher.IsUnder(Path.Combine(root, LocalName), path));
+
+    // A file already where one is going is not overwritten: the same bytes
+    // are the same song, which then keeps that file; other bytes take a
+    // numbered name. A file the library knows as another song stays put.
+    internal static int MoveLooseSongs(Library library, string root, string folder, ILogger logger)
+    {
+        var moved = 0;
+        foreach (var track in LooseSongs(library, root).ToList())
+        {
+            var path = track.Path!;
+            try
+            {
+                if (!File.Exists(path))
+                    continue;
+
+                var target = Path.Combine(folder, Path.GetRelativePath(root, path));
+                var directory = Path.GetDirectoryName(target)!;
+                var name = Path.GetFileNameWithoutExtension(target);
+                var extension = Path.GetExtension(target);
+                var same = false;
+                for (var n = 2; File.Exists(target); n++)
+                {
+                    if (LibraryDrop.SameBytes(target, path))
+                    {
+                        same = true;
+                        break;
+                    }
+                    target = Path.Combine(directory, $"{name} {n}{extension}");
+                }
+
+                if (same && library.Tracks.Any(t => t.Id != track.Id && t.Path == target))
+                    continue;
+
+                Directory.CreateDirectory(directory);
+                if (same)
+                    File.Delete(path);
+                else
+                    File.Move(path, target);
+                library.MoveTrack(track, target);
+                LibraryFolders.RemoveEmptyFolders(Path.GetDirectoryName(path), root);
+                moved++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Could not move {Path} into its server's folder", LogPath.Short(path));
+            }
+        }
+
+        return moved;
     }
 
     // Downloads that went straight into ~/Music, from before this folder

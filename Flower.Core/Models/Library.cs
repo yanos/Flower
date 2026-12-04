@@ -1810,6 +1810,39 @@ namespace Flower.Models
             return lent.Count;
         }
 
+        // The other way: downloads under these folders are this device's own
+        // files again, because the server they were lent from is gone and a
+        // scan of these folders will go on finding them - its folder kept on
+        // unpairing, Local, iOS's Documents. Deleting one now deletes the
+        // song. Returns how many changed.
+        public int OwnFiles(IReadOnlyCollection<string> folders)
+        {
+            var owned = new List<Track>();
+            lock (_lock)
+            {
+                foreach (var track in Tracks)
+                {
+                    if (track is { IsLocallyDownloaded: true, Path: { } path }
+                        && folders.Any(folder => LibraryFolderWatcher.IsUnder(folder, path)))
+                    {
+                        track.IsLocallyDownloaded = false;
+                        owned.Add(track);
+                    }
+                }
+            }
+
+            if (owned.Count == 0)
+                return 0;
+
+            Persist(() =>
+            {
+                foreach (var track in owned)
+                    _store!.Upsert(track);
+            });
+            RaiseTrackChanged(owned, TrackChange.File);
+            return owned.Count;
+        }
+
         // What these files looked like when they were first matched with the
         // server's copies, or a move that turned out not to be one: bookkeeping
         // about this device's own files that nothing draws and no other device

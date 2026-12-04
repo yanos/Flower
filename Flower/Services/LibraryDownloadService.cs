@@ -59,12 +59,12 @@ public class LibraryDownloadService
 
         try
         {
-            // Flower's own folder (see FlowerFolder) - which, the first time,
-            // may mean asking whether a folder of that name already there can
-            // be had.
-            if (await _flowerFolder.ClaimAsync() is not { } folder)
+            // The folder of the server the song comes from, inside Flower's own
+            // (see FlowerFolder) - which, the first time, may mean asking
+            // whether a folder of that name already there can be had.
+            if (await _flowerFolder.ClaimServerFolderAsync(track.OriginDeviceFingerprint, peer.Alias) is not { } folder)
             {
-                _logger.LogWarning("Cannot download {Title}: Flower's folder is not Flower's to write to yet", track.Title);
+                _logger.LogWarning("Cannot download {Title}: the server's folder is not Flower's to write to yet", track.Title);
                 return TrackDownloadResult.Failed;
             }
 

@@ -262,9 +262,9 @@ public static class MainViewModelHarness
                    TestLogArchive.InTempDirectory(),
             NullLogger<LibrarySyncService>.Instance, NullLogger<RemoteLibraryImporter>.Instance,
             NullLogger<Flower.Importer.Importer>.Instance);
+        var flowerFolder = new FlowerFolder(appSettings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance);
         var libraryDownloadService = new LibraryDownloadService(
-            library, deviceIdentity, signingKey, appSettings,
-            new FlowerFolder(appSettings, () => Task.CompletedTask, NullLogger<FlowerFolder>.Instance),
+            library, deviceIdentity, signingKey, appSettings, flowerFolder,
             NullLogger<LibraryDownloadService>.Instance);
         var peerPairingService = new PeerPairingService(
             deviceIdentity, signingKey, NullLogger<PeerPairingService>.Instance);
@@ -288,6 +288,7 @@ public static class MainViewModelHarness
             NullLoggerFactory.Instance,
             networkDiscovery, reachability, playlistSyncService, librarySyncService, libraryDownloadService,
             peerPairingService, peerTrackResolver, deviceIdentity, signingKey,
+            flowerFolder: flowerFolder,
             smartPlaylists: smartPlaylists);
 
         return new Parts(main, playlistControl, currentlyPlaying, audio, appSettings, library, mainPlaylist,

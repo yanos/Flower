@@ -12,6 +12,7 @@ using Flower.Importer;
 using Flower.Models;
 using Flower.Persistence;
 using Flower.Persistence.Sql;
+using Flower.Services;
 using Flower.Tests.TestSupport;
 using Flower.ViewModels;
 
@@ -29,6 +30,31 @@ namespace Flower.Tests.Persistence;
 // device.json, trusted-peers.json and the rest still do.
 public class AppSettingsStoreTests : IsolatedHome
 {
+    // A first run starts from Local, the folder Flower copies songs into -
+    // not ~/Music, which would nest it inside another library folder.
+    [Fact]
+    public void A_first_run_starts_with_Local_as_its_library_folder()
+    {
+        var settings = new AppSettingsStore().Load();
+
+        Assert.Equal([FlowerFolder.LocalPathFor(settings)], settings.LibraryPaths);
+    }
+
+    // Which folder each server's songs are in survives a relaunch, and so
+    // does whether one server's songs may go up to another.
+    [Fact]
+    public async Task AppSettingsStore_round_trips_the_servers_folders()
+    {
+        var record = new ServerFolderRecord { Fingerprint = "lambda-fp", Name = "Lambda" };
+        record.SendTo["kappa-fp"] = true;
+        await new AppSettingsStore().SaveAsync(new AppSettings { ServerFolders = [record] });
+
+        var loaded = Assert.Single(new AppSettingsStore().Load().ServerFolders);
+
+        Assert.Equal(("lambda-fp", "Lambda"), (loaded.Fingerprint, loaded.Name));
+        Assert.True(loaded.SendTo["kappa-fp"]);
+    }
+
     [Fact]
     public async Task AppSettingsStore_round_trips_window_geometry()
     {

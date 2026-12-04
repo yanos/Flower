@@ -1344,9 +1344,9 @@ Under this design a paired device has no library folders, and one that pairs wit
 - An MP3 replaced by a FLAC of the same song, by Replace File… and by a scan: the song keeps its id and plays, the server holds the FLAC under the old name with `.flac` and the MP3 set aside, and a second device's download is replaced by the FLAC under the new extension.
 - A detected FLAC → AAC replacement is not sent up and not offered again; the server keeps the FLAC.
 
-## Flower's folder: `Local` and one folder per server — planned
+## Flower's folder: `Local` and one folder per server — done
 
-**The problem.** Flower's folder is one flat folder, used only while paired. An unpaired desktop gets `~/Music` itself as a library folder on its first run, so dropped and imported songs are copied into `~/Music/<artist>/<album>/`, beside Music.app's folders and anything else kept there. On a default Mac that offers its Music.app library, no folder is seeded at all, and File > Import or a drop stops at "Add a library folder in Settings to add songs". On a paired device, two servers' downloads land in the same folder, and unpairing takes every downloaded song out of the library although its file is still there.
+**The problem.** Flower's folder is one flat folder, used only while paired. An unpaired desktop gets `~/Music` itself as a library folder on its first run, so dropped and imported songs are copied into `~/Music/<artist>/<album>/`, beside Music.app's folders and anything else kept there. On a default Mac that offers its Music.app library, no folder is seeded at all, and File > Import or a drop stops at "Add a library folder in Settings to add songs". On a paired device, two servers' downloads land in the same folder. Unpairing kept the downloaded songs only as downloads with no server behind them, carried forward through rescans of folders that no longer included theirs.
 
 **The layout.**
 
@@ -1384,14 +1384,21 @@ Other folders a device had before pairing are "Folders a device had before pairi
 - **iOS** gets the same layout under Documents, which is both the download folder and the scan root, and is visible in the Files app: `Documents/Local` and `Documents/Servers/<name>`. Its scan root stays Documents; which subfolders count follows the same rules as the desktop's.
 - **Android** has no `Local`: an unpaired phone's library is MediaStore. A paired phone's downloads go into `Servers/<name>` inside its app-private `Downloads`, and stay scanned after unpairing like the desktop's.
 
-### Steps
+### Steps — all done (December 2026)
 
-1. **Server folders.** `FlowerFolder` resolves the paired server's folder (fingerprint in its marker, path in `AppSettings`), creating it on first use; downloads and paired imports go there; `DeviceLibraryFolders.ScanPaths` and `AddOnlyRoots` name that folder rather than Flower's folder.
-2. **The one-time move** of today's top-level files into the paired server's folder, before the startup scan, resumable.
-3. **Settings lists every folder** — `Local`, server folders, folders added by hand — read-only while paired.
-4. **Unpairing keeps the server's folder**: added to the library folders, its songs no longer downloads. Pairing again with the same server takes it back; with another, asks once.
-5. **`Local`.** Seeded on a first run instead of `~/Music`; unpaired imports and drops copy into it while it is listed; on an administrator's device its songs are lent in place once the server has them.
-6. **iOS's layout** under Documents, and Android's per-server downloads.
+1. **Server folders.** `FlowerFolder.ClaimServerFolderAsync` finds or makes a server's folder: by `AppSettings.ServerFolders` (fingerprint and folder name, never a path, since iOS's container path changes across a reinstall), then by the fingerprint in a `Servers/*/.flower` marker, then as a new folder named by `LibraryDrop.Segment`. A download goes into the folder of the server the song comes from (`Track.OriginDeviceFingerprint`), a paired import into the paired server's. `DeviceLibraryFolders.PairedServersFolder` is what `ScanPaths` adds on a desktop; `LendingRoots` (the server's folder, `Local`, another server's folder that was let go) is what `LibraryMirrorService.LendImports` lends from, and `AddOnlyRoots` adds Music.app's music to it.
+2. **The one-time move.** `FlowerFolder.MoveIntoServerFolderAsync`, before the startup scan on every head. A file at the destination is not overwritten (same bytes keep it, other bytes take a number), and a launch after one cut short finds what is still loose.
+3. **Settings lists every folder.** `MainViewModel.FlowersOwnFolders` (what `ScanPaths` adds to the library folders) reaches the list as rows marked `IsFlowers`, which cannot be removed. The list stays readable while paired; only its buttons are disabled.
+4. **Unpairing keeps the server's folder.** `DeviceLibraryFolders.ForgetPairedServer`, called by `PeerSyncCoordinator.UnpairServer`, adds the folder to the library folders and has `Library.OwnFiles` turn the lent songs in every folder still scanned back into this device's own. Another server's folder is held back from uploads (`HeldBackServerFolders`, filtered out of `PendingUploads`) until `LibraryMirrorService.AskToSendFolder` gets an answer, kept per server in `ServerFolderRecord.SendTo`.
+5. **`Local`.** Seeded on a first run instead of `~/Music` (`AppSettingsStore.Load`). `MainViewModel.AddDroppedSongsAsync` copies an unpaired import into it while it is listed (`FlowerFolder.ClaimLocalAsync`, which moves the listed path along if Flower's folder had to go beside somebody else's).
+6. **The phones.** Downloads go into `Servers/<name>` inside iOS's Documents and Android's app-private `Downloads`; the one-time move runs there too, for downloads only.
+
+**Where this differs from the plan above.**
+
+- **No `Local` on iOS.** Nothing on a phone copies songs in (there is no drop or import), so a `Documents/Local` would only ever be empty. Files added through the Files app go anywhere in Documents, which is scanned whole, as before.
+- **The question is asked only on the desktop.** A phone has nobody wired to ask, so another server's folder stays held back there, which is the safe answer. The folder is still played from.
+- **On a phone, Flower's folder as a whole** stays what is scanned, add-only and lent from while paired, as before: iOS scans Documents whole, and on Android it is where downloads are carried forward from. The server's folder is inside it.
+- **Devices unpaired before this change** keep their old downloads at the top of Flower's folder, as downloads with no server behind them; only a paired device's are moved.
 
 ### Tests
 
@@ -1415,7 +1422,7 @@ Build order step 4 is now **done in full**: on top of scaffolding and playback, 
 **Remaining work:**
 
 - **"A paired device has two sources of files, and no folders"** (above) — steps 1–3 done, 4–6 open: moves recognised by their audio, replacing a song's file with a better one, and folders a device had before pairing. The two TODOs there (an opt-in naming scheme, transcoding for a device that asks) are later still.
-- **"Flower's folder: `Local` and one folder per server"** (above) — planned, not started.
+- **"Flower's folder: `Local` and one folder per server"** (above) — done; not yet tried on a phone.
 - **Real-device verification** still owed: the Android download path, and end-to-end sync against a real second device rather than a test harness.
 - **The browser's device key, in a real tab.** The server half is verified (see "The browser is a device, for real" below); the DOM half is not — a tab pairing from the fragment, its IndexedDB key surviving a reload, the settings overlay opening on `page=settings`.
 - **Ratings.** Nothing on `Track` holds a rating and no UI sets one. Stars are the one judgement that exists, and they already travel: Track Info sets them and the library merge carries `Starred` both ways. A rating would take the same road if one is ever wanted.

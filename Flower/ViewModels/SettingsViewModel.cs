@@ -698,7 +698,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void RemoveLibraryPath(LibraryPathRow? row)
     {
-        if (row == null)
+        if (row is null or { IsFlowers: true })
             return;
 
         _paths.RemoveAll(p => PathsFor(_paths).RootComparer.Equals(p, row.Path));
@@ -1154,6 +1154,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         LibraryPaths.Clear();
         foreach (var path in _paths)
             LibraryPaths.Add(new LibraryPathRow(path, _backend.CountSongsUnder(path)));
+        foreach (var path in _snapshot.FlowersOwnFolders)
+            LibraryPaths.Add(new LibraryPathRow(path, _backend.CountSongsUnder(path), IsFlowers: true));
     }
 
     private List<string> ParseCidrs() =>

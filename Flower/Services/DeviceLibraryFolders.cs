@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using Flower.Models;
 using Flower.Persistence;
 
 namespace Flower.Services;
@@ -42,11 +43,26 @@ public static class DeviceLibraryFolders
         if (!IsPaired(settings))
             return paths;
 
-        if (FlowerFolder.UsablePath(settings) is { } flower && !IsCovered(paths, flower))
-            paths.Add(flower);
+        if (PairedServersFolder(settings) is { } server && !IsCovered(paths, server))
+            paths.Add(server);
         if (MusicAppSource(settings) is { } musicApp)
             paths.Add(musicApp);
         return paths;
+    }
+
+    // Where the paired server's songs are kept on this device: its folder
+    // under Flower's folder's Servers/. On a phone, Flower's folder as a
+    // whole, which is the app's own and holds the servers' folders: iOS scans
+    // its Documents folder whole, and Android's downloads are carried forward
+    // rather than scanned.
+    public static string? PairedServersFolder(AppSettings settings) =>
+        FlowerFolder.IsAppPrivate ? FlowerFolder.UsablePath(settings) : FlowerFolder.UsableServerFolder(settings);
+
+    // Local, when it is one of this device's library folders.
+    public static string? ListedLocal(AppSettings settings)
+    {
+        var local = FlowerFolder.LocalPathFor(settings);
+        return settings.LibraryPaths.Any(p => PathRules.For([p, local]).RootComparer.Equals(p, local)) ? local : null;
     }
 
     // The folders a scan walks that only ever add songs: a file gone from one
@@ -58,24 +74,75 @@ public static class DeviceLibraryFolders
     //     the song. Ingest's guard against a false deletion (the folder must
     //     still be there and not empty) does not help: the folder is there and
     //     full.
-    //   - Flower's own, because what it holds is the server's songs, lent:
-    //     downloads, and imports once the server has them (LibraryMirrorService.
-    //     LendImports). One still waiting to go up is not on the server either,
-    //     so has nothing to report.
+    //   - The server's folder and Local, because what they hold is the
+    //     server's songs, lent: downloads, and songs added here once the server
+    //     has them (LibraryMirrorService.LendImports). One still waiting to go
+    //     up is not on the server either, so has nothing to report.
     //
     // Taking a song off the server is something done in Flower, never inferred
     // from a file.
     public static List<string> AddOnlyRoots(AppSettings settings)
     {
+        var roots = LendingRoots(settings);
+        if (IsPaired(settings) && MusicAppSource(settings) is { } musicApp)
+            roots.Add(musicApp);
+        return roots;
+    }
+
+    // Where a song this device added is lent to the server once it has it:
+    // the server's folder, Local, and another server's folder whose songs
+    // were let go to this one. See LibraryMirrorService.LendImports.
+    public static List<string> LendingRoots(AppSettings settings)
+    {
         var roots = new List<string>();
         if (!IsPaired(settings))
             return roots;
 
-        if (FlowerFolder.UsablePath(settings) is { } flower)
-            roots.Add(flower);
-        if (MusicAppSource(settings) is { } musicApp)
-            roots.Add(musicApp);
+        if (PairedServersFolder(settings) is { } server)
+            roots.Add(server);
+        if (ListedLocal(settings) is { } local)
+            roots.Add(local);
+        roots.AddRange(FlowerFolder.OtherServersFolders(settings)
+            .Where(f => f.Record.SendTo.GetValueOrDefault(settings.PairedServerFingerprint!))
+            .Select(f => f.Path));
         return roots;
+    }
+
+    // Other servers' folders whose songs are not to go up to the server this
+    // device is paired with: not asked about yet, or asked and refused. One
+    // server's songs are never copied onto another without a yes.
+    public static List<(ServerFolderRecord Record, string Path)> HeldBackServerFolders(AppSettings settings) =>
+        IsPaired(settings)
+            ? FlowerFolder.OtherServersFolders(settings)
+                .Where(f => !f.Record.SendTo.GetValueOrDefault(settings.PairedServerFingerprint!))
+                .ToList()
+            : [];
+
+    // What unpairing does to the library and its folders: the pairing is
+    // cleared first, so a sync still under way cannot merge that server's
+    // catalog back in; its placeholders go (Library.RemoveTracksFromOrigin);
+    // its folder stays, as a library folder, so the songs downloaded from it
+    // stay in the library and play from their files; and every lent song in
+    // a folder still scanned - that one, Local, iOS's Documents - is this
+    // device's own again, since nothing stands behind it now. A phone's folder
+    // needs adding to nothing: iOS scans its Documents folder whole, and
+    // Android's downloads are carried forward rather than scanned. Returns the
+    // fingerprint that was paired. See docs/SYNC-PLAN.md, "Unpairing keeps
+    // the server's folder".
+    public static string? ForgetPairedServer(AppSettings settings, Library? library)
+    {
+        var origin = settings.PairedServerFingerprint;
+        var serverFolder = FlowerFolder.IsAppPrivate ? null : FlowerFolder.UsableServerFolder(settings);
+        settings.PairedServerFingerprint = null;
+        if (serverFolder != null && !IsCovered(settings.LibraryPaths, serverFolder))
+            settings.LibraryPaths.Add(serverFolder);
+
+        if (origin != null && library != null)
+        {
+            library.RemoveTracksFromOrigin(origin);
+            library.OwnFiles(Importer.Importer.ScanRoots(ScanPaths(settings)));
+        }
+        return origin;
     }
 
     // The music in this Mac's Music.app library, when this device takes it in

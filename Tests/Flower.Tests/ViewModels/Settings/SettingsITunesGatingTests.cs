@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -83,6 +84,27 @@ public class SettingsITunesGatingTests
         Assert.Equal(count - 1, vm.LibraryPaths.Count);
         Assert.True(await vm.SaveAsync(TestContext.Current.CancellationToken));
         Assert.True(backend.Saved!.LibraryPathsChanged);
+    }
+
+    // A folder Flower scans without it being a library folder - a paired
+    // server's - is listed with them, and cannot be removed.
+    [Fact]
+    public async Task Flowers_own_folders_are_listed_and_cannot_be_removed()
+    {
+        var backend = new StubBackend(ServerCapabilities, new SettingsSnapshot
+        {
+            LibraryPaths = ["/music/Local"],
+            FlowersOwnFolders = ["/music/Servers/Lambda"],
+        });
+        var vm = new SettingsViewModel(backend);
+        await vm.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["/music/Local", "/music/Servers/Lambda"], vm.LibraryPaths.Select(r => r.Path));
+        vm.RemoveLibraryPathCommand.Execute(vm.LibraryPaths[1]);
+
+        Assert.Equal(2, vm.LibraryPaths.Count);
+        Assert.True(await vm.SaveAsync(TestContext.Current.CancellationToken));
+        Assert.False(backend.Saved!.LibraryPathsChanged);
     }
 
     // The server's capability set (see RemoteServerSettingsBackend), which now

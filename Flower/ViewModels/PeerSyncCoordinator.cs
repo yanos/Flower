@@ -980,10 +980,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         // The fingerprint is cleared first, so a sync still under way cannot
         // merge that server's catalog back in once they are gone
         // (Library.MergeSyncedTracks asks IsOriginPaired).
-        var origin = _appSettings.PairedServerFingerprint;
-        _appSettings.PairedServerFingerprint = null;
-        if (origin != null)
-            _library?.RemoveTracksFromOrigin(origin);
+        var origin = DeviceLibraryFolders.ForgetPairedServer(_appSettings, _library);
 
         // Drops the TLS pin along with the pairing - see PairWithServer for
         // why it was recorded. A certificate this device would have accepted

@@ -214,14 +214,52 @@ public class LibraryMirrorService
     // What this device has that the server should: a file that is here, that a
     // scan of this device's own folders found, and that the server neither
     // has nor has had.
-    internal List<Track> PendingUploads(DiscoveredDevice device) =>
-        _library.Tracks
+    //
+    // Not a song in another server's folder that was not let go to this one
+    // (DeviceLibraryFolders.HeldBackServerFolders): AskToSendHeldBackAsync.
+    internal List<Track> PendingUploads(DiscoveredDevice device)
+    {
+        var heldBack = DeviceLibraryFolders.HeldBackServerFolders(_appSettings).Select(f => f.Path).ToList();
+        return _library.Tracks
             .Where(t => t.Path != null
                         && !t.IsLocallyDownloaded
                         && !t.WithdrawnByOrigin
                         && !IsOnServer(t, device)
-                        && !WasRefused(t))
+                        && !WasRefused(t)
+                        && !DeviceLibraryFolders.IsUnderAny(heldBack, t.Path))
             .ToList();
+    }
+
+    // Asks whether the songs kept from one server may go up to another: the
+    // folder's name, the server asked for, and the answer. Set by a head that
+    // can ask (the desktop's main window); with nothing to ask, they are held
+    // back. SaveSettings writes the answer down, so it is asked once.
+    public Func<string, string, Task<bool>>? AskToSendFolder { get; set; }
+    public Func<Task>? SaveSettings { get; set; }
+
+    // Another server's folder with songs this server lacks, not asked about
+    // yet: asked now, one folder at a time, and the answer kept either way.
+    private async Task AskToSendHeldBackAsync(DiscoveredDevice device)
+    {
+        if (AskToSendFolder is not { } ask)
+            return;
+
+        foreach (var (record, path) in DeviceLibraryFolders.HeldBackServerFolders(_appSettings))
+        {
+            if (record.SendTo.ContainsKey(device.Fingerprint)
+                || !_library.Tracks.Any(t => t.Path is { } p && !t.IsLocallyDownloaded && !IsOnServer(t, device)
+                                            && LibraryFolderWatcher.IsUnder(path, p)))
+            {
+                continue;
+            }
+
+            var yes = await ask(record.Name, device.Alias);
+            record.SendTo[device.Fingerprint] = yes;
+            if (SaveSettings != null)
+                await SaveSettings();
+            _logger.LogInformation("The songs in {Folder} {Answer} go up to {Server}", path, yes ? "may" : "may not", device.Alias);
+        }
+    }
 
     private bool WasRefused(Track track) =>
         _refused.TryGetValue(track.Id, out var refused) && track.Path is { } path
@@ -640,6 +678,8 @@ public class LibraryMirrorService
             if (!_librarySync.HasCurrentCatalogFrom(device.Fingerprint))
                 return LibraryUploadSummary.Nothing;
 
+            await AskToSendHeldBackAsync(device);
+
             // Before anything that treats a file as this device's own.
             LendImports(device);
 
@@ -800,20 +840,22 @@ public class LibraryMirrorService
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
-    // Songs in Flower's own folder that the server now holds - uploaded from
-    // here, or matched by a pull with one it already had - are its songs,
-    // lent to this device, exactly as if they had been downloaded from it.
-    // Until then an import is this device's own and is offered up like any
-    // other file. See Library.LendFiles, and docs/SYNC-PLAN.md, "An import
-    // becomes a download once the server has it".
+    // Songs in the server's folder or Local that the server now holds -
+    // uploaded from here, or matched by a pull with one it already had - are
+    // its songs, lent to this device, exactly as if they had been downloaded
+    // from it. Until then such a song is this device's own and is offered up
+    // like any other file. See Library.LendFiles, DeviceLibraryFolders.
+    // LendingRoots, and docs/SYNC-PLAN.md, "An import becomes a download once
+    // the server has it".
     internal void LendImports(DiscoveredDevice device)
     {
-        if (FlowerFolder.UsablePath(_appSettings) is not { } folder)
+        var folders = DeviceLibraryFolders.LendingRoots(_appSettings);
+        if (folders.Count == 0)
             return;
 
         var imports = _library.Tracks
             .Where(t => t.Path != null && !t.IsLocallyDownloaded && IsOnServer(t, device)
-                        && LibraryFolderWatcher.IsUnder(folder, t.Path)
+                        && DeviceLibraryFolders.IsUnderAny(folders, t.Path)
                         // Changed or replaced since the server got it: still
                         // this device's until that has gone up too.
                         && (t.OriginFileStamp is not { } sent || sent == StampOf(t.Path)))

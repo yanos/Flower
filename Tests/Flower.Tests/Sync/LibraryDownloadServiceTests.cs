@@ -36,6 +36,8 @@ public class LibraryDownloadServiceTests : IDisposable
 {
     private readonly string _tempHome;
     private readonly string _downloadFolder;
+    // Where a download from PeerAt's server lands: its folder under Servers/.
+    private readonly string _serverFolder;
 
     public LibraryDownloadServiceTests()
     {
@@ -45,6 +47,7 @@ public class LibraryDownloadServiceTests : IDisposable
 
         _downloadFolder = Path.Combine(_tempHome, "Downloads");
         FlowerFolder.OverrideForThisFlow = _downloadFolder;
+        _serverFolder = Path.Combine(_downloadFolder, FlowerFolder.ServersName, "Peer");
     }
 
     public void Dispose()
@@ -138,7 +141,7 @@ public class LibraryDownloadServiceTests : IDisposable
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
         Assert.NotNull(track.Path);
-        Assert.StartsWith(_downloadFolder, track.Path);
+        Assert.StartsWith(_serverFolder, track.Path);
         Assert.EndsWith(".wav", track.Path);
         Assert.Equal(audioBytes, await File.ReadAllBytesAsync(track.Path!, TestContext.Current.CancellationToken));
 
@@ -200,8 +203,8 @@ public class LibraryDownloadServiceTests : IDisposable
 
         Assert.Equal(TrackDownloadResult.Failed, first);
         Assert.Null(track.Path);
-        // Only the folder's own marker (FlowerFolder) is left.
-        Assert.Equal([".flower"], Directory.EnumerateFiles(_downloadFolder, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
+        // Only the folders' own markers (FlowerFolder) are left.
+        Assert.Equal([".flower"], Directory.EnumerateFiles(_serverFolder, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
 
         portal = false;
         Assert.Equal(TrackDownloadResult.Downloaded, await service.DownloadAsync(track, PeerAt(server.Port)));
@@ -232,7 +235,7 @@ public class LibraryDownloadServiceTests : IDisposable
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
         Assert.Equal(
-            Path.Combine(_downloadFolder, "Angine de Poitrine", "Vol.II", "01 Fabienk.wav"),
+            Path.Combine(_serverFolder, "Angine de Poitrine", "Vol.II", "01 Fabienk.wav"),
             track.Path);
         Assert.True(File.Exists(track.Path));
     }
@@ -249,7 +252,7 @@ public class LibraryDownloadServiceTests : IDisposable
         var result = await service.DownloadAsync(track, PeerAt(server.Port));
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
-        Assert.Equal(Path.Combine(_downloadFolder, $"{track.Id:N}.wav"), track.Path);
+        Assert.Equal(Path.Combine(_serverFolder, $"{track.Id:N}.wav"), track.Path);
     }
 
     // The relative path is untrusted input from a peer, and it is being turned
@@ -267,7 +270,7 @@ public class LibraryDownloadServiceTests : IDisposable
         var result = await service.DownloadAsync(track, PeerAt(server.Port));
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
-        Assert.Equal(Path.Combine(_downloadFolder, "etc", "flower-owned.wav"), track.Path);
+        Assert.Equal(Path.Combine(_serverFolder, "etc", "flower-owned.wav"), track.Path);
     }
 
     // Two tracks landing on one path would leave one of them playing the
@@ -278,7 +281,7 @@ public class LibraryDownloadServiceTests : IDisposable
     public async Task DownloadAsync_does_not_overwrite_another_tracks_file_on_a_relative_path_collision()
     {
         using var server = ServingAudio(SyntheticWav.Build(TimeSpan.FromSeconds(1), SyntheticWav.Marker(1)));
-        var taken = Path.Combine(_downloadFolder, "Artist", "Album", "01 Song.wav");
+        var taken = Path.Combine(_serverFolder, "Artist", "Album", "01 Song.wav");
         var occupant = Placeholder(path: taken);
         var track = Placeholder(extension: "wav");
         track.OriginRelativePath = "Artist/Album/01 Song.wav";
@@ -291,7 +294,7 @@ public class LibraryDownloadServiceTests : IDisposable
         var result = await service.DownloadAsync(track, PeerAt(server.Port));
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
-        Assert.Equal(Path.Combine(_downloadFolder, $"{track.Id:N}.wav"), track.Path);
+        Assert.Equal(Path.Combine(_serverFolder, $"{track.Id:N}.wav"), track.Path);
         Assert.Equal(taken, occupant.Path);
     }
 
@@ -302,9 +305,10 @@ public class LibraryDownloadServiceTests : IDisposable
     public async Task DownloadAsync_does_not_overwrite_a_file_the_library_does_not_know()
     {
         using var server = ServingAudio(SyntheticWav.Build(TimeSpan.FromSeconds(1), SyntheticWav.Marker(1)));
-        var taken = Path.Combine(_downloadFolder, "Artist", "Album", "01 Song.wav");
+        var taken = Path.Combine(_serverFolder, "Artist", "Album", "01 Song.wav");
         Directory.CreateDirectory(Path.GetDirectoryName(taken)!);
         File.WriteAllText(Path.Combine(_downloadFolder, FlowerFolder.MarkerName), "");
+        File.WriteAllText(Path.Combine(_serverFolder, FlowerFolder.MarkerName), "server: peer-fp\n");
         File.WriteAllText(taken, "not this download");
         var track = Placeholder(extension: "wav");
         track.OriginRelativePath = "Artist/Album/01 Song.wav";
@@ -313,7 +317,7 @@ public class LibraryDownloadServiceTests : IDisposable
         var result = await service.DownloadAsync(track, PeerAt(server.Port));
 
         Assert.Equal(TrackDownloadResult.Downloaded, result);
-        Assert.Equal(Path.Combine(_downloadFolder, $"{track.Id:N}.wav"), track.Path);
+        Assert.Equal(Path.Combine(_serverFolder, $"{track.Id:N}.wav"), track.Path);
         Assert.Equal("not this download", File.ReadAllText(taken));
     }
 
