@@ -119,8 +119,7 @@ case "$kind" in
         # The mounted disk wears the app's icon rather than a generic drive:
         # the icns actool built from the head's asset catalog, as
         # .VolumeIcon.icns, and the volume's root flagged as having a custom
-        # icon. -srcfolder drops that flag from the folder it copies, so it is
-        # set on the image itself, mounted writable, before compressing it.
+        # icon.
         icns="$stage/Flower.app/Contents/Resources/AppIcon.icns"
         if [[ ! -f "$icns" ]]; then
             echo "error: the bundle has no AppIcon.icns - is AppIcon still set in the csproj?" >&2
@@ -128,11 +127,15 @@ case "$kind" in
         fi
         cp "$icns" "$stage/.VolumeIcon.icns"
 
+        # Filled through a mount of our own rather than -srcfolder, whose copy
+        # into a shared /Volumes/Flower once lost a file mid-copy on CI.
         writable="$work/writable.dmg"
-        hdiutil create -volname Flower -srcfolder "$stage" -fs HFS+ -format UDRW -ov "$writable"
+        size_mb=$(( $(du -sm "$stage" | cut -f1) * 12 / 10 + 20 ))
+        hdiutil create -size "${size_mb}m" -volname Flower -fs HFS+ -ov "$writable" >/dev/null
         mount="$work/mount"
         mkdir -p "$mount"
         hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$writable" >/dev/null
+        ditto "$stage" "$mount"
         SetFile -a C "$mount"
         hdiutil detach "$mount" >/dev/null
 
