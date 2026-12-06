@@ -68,7 +68,7 @@
               Width="240" Height="36" CornerRadius="10" Padding="12,0,4,0"
               VerticalAlignment="Bottom">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-          <materialIcons:MaterialIcon Grid.Column="0" Kind="Magnify"
+          <materialIcons:MaterialIcon Grid.Column="0" Kind="FilterVariant"
                                       Foreground="{DynamicResource AppTextMutedBrush}"
                                       Width="15" Height="15"
                                       VerticalAlignment="Center"/>

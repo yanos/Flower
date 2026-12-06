@@ -8,14 +8,14 @@
              mc:Ignorable="d"
              x:Class="Flower.UserControls.FilterControl">
 
-  <!-- The desktop page header's filter: a magnifier and the app's own box
+  <!-- The desktop page header's filter: the filter icon and the app's own box
        (TextInput, with its clear button) drawing no border of its own,
-       inside the header's outlined oval. The magnifier is muted, like the
+       inside the header's outlined oval. The icon is muted, like the
        placeholder beside it. -->
   <Border Classes="outlined" Height="40" Padding="14,0,4,0">
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
       <materialIcons:MaterialIcon Grid.Column="0"
-                                  Kind="Magnify"
+                                  Kind="FilterVariant"
                                   Foreground="{DynamicResource AppTextMutedBrush}"
                                   Width="17" Height="17"
                                   VerticalAlignment="Center"/>

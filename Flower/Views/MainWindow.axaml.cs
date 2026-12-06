@@ -213,7 +213,7 @@ public partial class MainWindow : Window
                 SetIcon("Songs",           MaterialIconKind.Music);
                 SetIcon("Albums",          MaterialIconKind.Album);
                 SetIcon("Artists",         MaterialIconKind.AccountOutline);
-                SetIcon("Filter",          MaterialIconKind.Magnify);
+                SetIcon("Filter",          MaterialIconKind.FilterVariant);
 
                 PaintMenuIcons();
                 ActualThemeVariantChanged += (_, _) => PaintMenuIcons();

@@ -123,7 +123,7 @@
 
         <Border Grid.Column="6" Classes="outlined" Height="40" Width="240" Padding="14,0,4,0">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-            <materialIcons:MaterialIcon Grid.Column="0" Kind="Magnify" Width="17" Height="17"
+            <materialIcons:MaterialIcon Grid.Column="0" Kind="FilterVariant" Width="17" Height="17"
                                         VerticalAlignment="Center"
                                         Foreground="{DynamicResource AppTextMutedBrush}"/>
             <controls:TextInput Grid.Column="1"
