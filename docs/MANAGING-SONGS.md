@@ -128,7 +128,7 @@ Open **Track Info** from a song menu, or press `Cmd/Ctrl+I` on desktop. Edit the
 - **Paste** takes a copied image, a copied image file, or the path or web link of one.
 - On desktop, you can drop an image onto the cover at the top of Track Info or onto the **Artwork** tab.
 - A new or removed cover is written when you save, like the other fields. Closing Track Info without saving leaves the files unchanged.
-- If some files couldn't be changed, Track Info stays open and names them. Flower doesn't change a damaged file; repair or replace it, then save again.
+- If some files couldn't be changed, Track Info stays open and names them. Flower doesn't change a damaged file; use **Replace File…** to swap in a good copy, then save again.
 - You can't edit tags in the browser player yet.
 
 ### Editing in another program

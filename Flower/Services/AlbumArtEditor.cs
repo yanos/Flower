@@ -147,7 +147,7 @@ public sealed class AlbumArtEditor(
             new LocalAlbumArt(bytes, mimeType),
             (client, ids, placement, progress) => client.SetCoverArtAsync(ids, bytes, mimeType, placement, progress),
             ArtworkDimensions.Of(bytes),
-            "The artwork couldn't be written to",
+            "Couldn't add the artwork to",
             progress);
 
     // The counterpart: takes the picture back out.
@@ -156,7 +156,7 @@ public sealed class AlbumArtEditor(
             art: null,
             (client, ids, placement, progress) => client.RemoveCoverArtAsync(ids, placement, progress),
             ArtworkDimensions.None,
-            "The artwork couldn't be removed from",
+            "Couldn't remove the artwork from",
             progress);
 
     // serverArtwork is what a song the server rewrote now measures, as far as

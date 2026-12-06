@@ -13,7 +13,7 @@ public static class FileWriteFailure
 {
     private const int NamedAtMost = 3;
 
-    // failureVerb reads into the count: "The artwork couldn't be written to".
+    // failureVerb reads into the count: "Couldn't add the artwork to".
     // Null when nothing failed. failed may name fewer than failedCount.
     public static string? Describe(
         string failureVerb, int total, int failedCount, IReadOnlyList<FailedFile> failed, bool onServer = false)
@@ -22,7 +22,7 @@ public static class FileWriteFailure
             return null;
 
         var where = onServer ? " on the server" : "";
-        var what = total == 1 ? $"the file{where}" : $"{failedCount} of {total} files{where}";
+        var what = total == 1 ? $"the song{where}" : $"{failedCount} of {total} songs{where}";
         return $"{failureVerb} {what}. {Remedy(failed)}".TrimEnd();
     }
 
@@ -34,14 +34,14 @@ public static class FileWriteFailure
         var damaged = failed.Where(f => f.Damaged).ToList();
         if (damaged.Count > 0)
             sentences.Add(damaged.Count == 1
-                ? $"Damaged, so Flower won't change it: {Names(damaged)}. Repair or replace the file, then try again."
-                : $"Damaged, so Flower won't change them: {Names(damaged)}. Repair or replace the files, then try again.");
+                ? $"{Names(damaged)} has a damaged file, which Flower leaves alone rather than risk making it worse. Use Replace File… to swap in a good copy, then try again."
+                : $"{Names(damaged)} have damaged files, which Flower leaves alone rather than risk making them worse. Use Replace Files… to swap in good copies, then try again.");
 
         var rest = failed.Where(f => !f.Damaged).ToList();
         if (rest.Count > 0)
             sentences.Add(rest.Count == 1
-                ? $"Not written: {Names(rest)}. Check that its file isn't locked or read-only, then try again."
-                : $"Not written: {Names(rest)}. Check that their files aren't locked or read-only, then try again.");
+                ? $"Check that the file of {Names(rest)} isn't locked or read-only, then try again."
+                : $"Check that the files of {Names(rest)} aren't locked or read-only, then try again.");
 
         return string.Join(" ", sentences);
     }

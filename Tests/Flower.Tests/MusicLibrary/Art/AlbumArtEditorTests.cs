@@ -74,7 +74,7 @@ public class AlbumArtEditorTests
 
         var error = await editor.WriteAsync(Png, "image/png");
 
-        Assert.StartsWith("The artwork couldn't be written to the file.", error);
+        Assert.StartsWith("Couldn't add the artwork to the song.", error);
         Assert.Null(track.ArtEditedAt);
     }
 
@@ -95,8 +95,8 @@ public class AlbumArtEditorTests
 
         var error = await editor.WriteAsync(Png, "image/png", new InlineProgress(reports.Add));
 
-        Assert.Contains("1 of 2 files", error);
-        Assert.Contains("Damaged", error);
+        Assert.Contains("1 of 2 songs", error);
+        Assert.Contains("damaged file", error);
         Assert.Contains("Wish & Wonder", error);
         Assert.Equal([1, 2], reports);
         Assert.Equal(before, File.ReadAllBytes(damaged.Path));
@@ -159,8 +159,8 @@ public class AlbumArtEditorTests
 
         var error = await ServerEditor(songs, server.Port).WriteAsync(SyntheticPng.Build(640, 480), "image/png");
 
-        Assert.Contains("1 of 2 files on the server", error);
-        Assert.Contains("Damaged", error);
+        Assert.Contains("1 of 2 songs on the server", error);
+        Assert.Contains("damaged file", error);
         Assert.Contains("Song 1", error);
         Assert.NotNull(songs[0].ArtEditedAt);
         Assert.Equal(640, songs[0].ArtWidth);
@@ -206,7 +206,7 @@ public class AlbumArtEditorTests
 
         var error = await ServerEditor(songs, server.Port).WriteAsync(Png, "image/png");
 
-        Assert.Contains("2 of 2 files on the server", error);
+        Assert.Contains("2 of 2 songs on the server", error);
         Assert.All(songs, song => Assert.Null(song.ArtEditedAt));
     }
 
