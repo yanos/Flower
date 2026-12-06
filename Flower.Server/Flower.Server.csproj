@@ -63,9 +63,9 @@
        Playlists: it streams files as they are and decodes nothing, but
        analysing a song means hearing it. Chosen by build host as in
        Flower.csproj, and the publish is framework-dependent, so a Docker
-       image carries whatever the build stage's OS ships: FFAudio.NET.Linux is
-       linux-x64 only for now, and an arm64 image has no decoder (the engine
-       says so on the settings page rather than failing every song). -->
+       image carries whatever the build stage's OS ships: FFAudio.NET.Linux
+       has linux-x64 and linux-arm64, one for each of the image's two
+       architectures. -->
   <ItemGroup>
     <PackageReference Include="FFAudio.NET.macOS" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
     <PackageReference Include="FFAudio.NET.Linux" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />

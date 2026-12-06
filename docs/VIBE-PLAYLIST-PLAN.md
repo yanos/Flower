@@ -836,7 +836,7 @@ models.
    settings tab in the browser and on an admin device's server screen. Check
    the Docker image on both architectures (ONNX Runtime's native library and
    ffaudio's in `mcr.microsoft.com/dotnet/aspnet:10.0`). FFAudio.NET.Linux
-   ships x64 only, so an arm64 image has no decoder until it gets one.
+   shipped x64 only until 1.2.0 (December 2026), which added arm64.
 
    **Built, November 2026.** `SemanticAudioService` hosts the engine: it
    hands it ONNX Runtime's encoders (one thread each) and FFAudio's decoder,
