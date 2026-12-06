@@ -12,10 +12,14 @@
   <!-- What is playing, at the left of the player bar: the cover, flush with
        the bar's edge, then three lines - the song's title in the display
        serif, as on the phone's Now Playing, where a song's title is the
-       subject of the screen; who it is by; and the album - and the song's
-       star beside them (CurrentlyPlayingControlViewModel.IsStarred). The seek
-       bar is under the transport now (MainView). The lines select. -->
-  <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="16">
+       subject of the screen; who it is by; and the album. The song's star
+       (CurrentlyPlayingControlViewModel.IsStarred) follows the title on its
+       line. The seek bar is under the transport now (MainView). The lines
+       select. -->
+  <!-- The text column is "*" so a long line is cut short at the width MainView
+       gives this control, rather than running under the transport and taking
+       the star with it. -->
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
 
     <controls:AlbumArtView Grid.Column="0"
                            Width="92" Height="92"
@@ -23,11 +27,35 @@
                            AlbumArt="{Binding AlbumArt}"/>
 
     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-      <SelectableTextBlock Text="{Binding Title}"
-                 FontFamily="{DynamicResource AppDisplayTextFontFamily}"
-                 FontSize="18"
-                 FontWeight="SemiBold"
-                 TextTrimming="CharacterEllipsis"/>
+      <!-- Docked right, the star sits just after a short title and keeps its
+           place when a long one is trimmed. The negative margin keeps the
+           button's round hover from making the line taller, and is 2px more
+           at the top so the star centres on the capitals rather than on a
+           line box that leaves room for descenders. -->
+      <DockPanel HorizontalAlignment="Left">
+        <Button DockPanel.Dock="Right"
+                Classes="pill"
+                Padding="7"
+                Margin="4,-10,0,-6"
+                IsVisible="{Binding CurrentlyPlayingTrack, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="Star"
+                Click="Star_Click">
+          <Panel>
+            <materialIcons:MaterialIcon Kind="StarOutline" Width="18" Height="18"
+                                        Foreground="{DynamicResource AppTextSecondaryBrush}"
+                                        IsVisible="{Binding !IsStarred}"/>
+            <materialIcons:MaterialIcon Kind="Star" Width="18" Height="18"
+                                        Foreground="{DynamicResource AppTextPrimaryBrush}"
+                                        IsVisible="{Binding IsStarred}"/>
+          </Panel>
+        </Button>
+        <SelectableTextBlock Text="{Binding Title}"
+                   FontFamily="{DynamicResource AppDisplayTextFontFamily}"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
       <SelectableTextBlock Text="{Binding ArtistLine}"
                  FontSize="13"
                  Foreground="{DynamicResource AppTextValueBrush}"
@@ -38,22 +66,5 @@
                  Foreground="{DynamicResource AppTextSecondaryBrush}"
                  TextTrimming="CharacterEllipsis"/>
     </StackPanel>
-
-    <Button Grid.Column="2"
-            Classes="pill"
-            Padding="13"
-            VerticalAlignment="Center"
-            IsVisible="{Binding CurrentlyPlayingTrack, Converter={x:Static ObjectConverters.IsNotNull}}"
-            ToolTip.Tip="Star"
-            Click="Star_Click">
-      <Panel>
-        <materialIcons:MaterialIcon Kind="StarOutline" Width="18" Height="18"
-                                    Foreground="{DynamicResource AppTextSecondaryBrush}"
-                                    IsVisible="{Binding !IsStarred}"/>
-        <materialIcons:MaterialIcon Kind="Star" Width="18" Height="18"
-                                    Foreground="{DynamicResource AppTextPrimaryBrush}"
-                                    IsVisible="{Binding IsStarred}"/>
-      </Panel>
-    </Button>
   </Grid>
 </UserControl>

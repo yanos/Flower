@@ -3,6 +3,7 @@ using System.ComponentModel;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 using Flower.Services;
 using Flower.ViewModels;
@@ -24,6 +25,8 @@ public partial class NowPlayingView : UserControl
         ActualThemeVariantChanged += (_, _) => ApplyCover();
         LayoutUpdated += (_, _) => SizeBackdrop();
     }
+
+    private void Star_Click(object? sender, RoutedEventArgs e) => _playing?.ToggleStar();
 
     private void WatchCover(CurrentlyPlayingControlViewModel? playing)
     {

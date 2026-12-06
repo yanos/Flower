@@ -226,17 +226,36 @@
              this screen the song is the subject, not one row among many. Cormorant's small
              x-height is why it is 28 where Inter would be 22. -->
         <StackPanel x:Name="Names" Grid.Row="0" Spacing="2" HorizontalAlignment="Center">
-          <!-- Each line is copied on a long press (CopyText). -->
-          <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                     layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                     Background="Transparent"
-                     FontFamily="{DynamicResource AppDisplayFontFamily}"
-                     FontSize="28"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource AppOnArtBrush}"
-                     HorizontalAlignment="Center"
-                     TextAlignment="Center"
-                     TextTrimming="CharacterEllipsis" />
+          <!-- The song's star just after its title, which stays centred on
+               the sheet while there is room (CentredWithTrailingPanel). The
+               margin lifts it 4px, onto the capitals' centre: the line box
+               leaves room below them for descenders. -->
+          <layout:CentredWithTrailingPanel>
+            <!-- Each line is copied on a long press (CopyText). -->
+            <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
+                       layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
+                       Background="Transparent"
+                       FontFamily="{DynamicResource AppDisplayFontFamily}"
+                       FontSize="28"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppOnArtBrush}"
+                       VerticalAlignment="Center"
+                       TextAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <Button Width="40"
+                    Margin="0,-8,0,0"
+                    Background="Transparent" BorderThickness="0" Padding="8"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding CurrentlyPlaying.CurrentlyPlayingTrack, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Click="Star_Click">
+              <Panel>
+                <materialIcons:MaterialIcon Kind="StarOutline" Width="24" Height="24"
+                                            IsVisible="{Binding !CurrentlyPlaying.IsStarred}" />
+                <materialIcons:MaterialIcon Kind="Star" Width="24" Height="24"
+                                            IsVisible="{Binding CurrentlyPlaying.IsStarred}" />
+              </Panel>
+            </Button>
+          </layout:CentredWithTrailingPanel>
           <!-- The artist and the album, a line each, each a way there - the
                cover above is the album's too. A line too long for the screen
                scrolls round slowly rather than losing its end (MarqueeText). -->
