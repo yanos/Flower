@@ -74,6 +74,9 @@ class Program
         // Avalonia starts, since MainWindow builds its menu from it.
         PlatformImportPicker.Current = new AppleImportPicker();
 
+        // Select All, copy and paste in the system's open and save panels.
+        ApplePanelEditKeys.Install();
+
         // A newer dmg, looked for on GitHub and installed over this bundle -
         // only in the dmg itself (see FlowerReleaseBuild in the csproj).
         // Velopack updates the other two desktops; here it would need the app
