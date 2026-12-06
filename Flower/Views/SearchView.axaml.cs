@@ -75,7 +75,7 @@ public partial class SearchView : UserControl
     // XAML instantiates reaches its logger.
     private ILogger Logger => Main!.LoggerFactory.CreateLogger<SearchView>();
 
-    // Cmd/Ctrl+F and the View menu's Search: the page shown, the box ready to
+    // Cmd/Ctrl+S and the View menu's Search: the page shown, the box ready to
     // type in. Posted, since the page was hidden a moment ago.
     public void FocusBox() => Dispatcher.UIThread.Post(() => Box.Focus());
 

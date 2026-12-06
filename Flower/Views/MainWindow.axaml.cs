@@ -354,7 +354,7 @@ public partial class MainWindow : Window
         });
 
         // View - the sidebar's Library rows, Cmd/Ctrl+1 to 6 in its order,
-        // and Search, Cmd/Ctrl+F.
+        // and Search, Cmd/Ctrl+S.
         foreach (var (kind, key) in MainView.SectionKeys)
         {
             var section = kind;

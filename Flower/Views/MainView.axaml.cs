@@ -2185,12 +2185,12 @@ public partial class MainView : UserControl
         !vm.IsShowingHome && !vm.IsShowingArtistPage && !vm.IsShowingDeviceDetail && !vm.IsShowingServerSettings;
 
     // The sidebar's Library rows, in its order, and the Cmd/Ctrl+number
-    // that shows each - MainWindow's View menu lists them. Search is Cmd/Ctrl+F,
-    // as finding is everywhere, rather than a number of its own.
+    // that shows each - MainWindow's View menu lists them. Search is Cmd/Ctrl+S,
+    // rather than a number of its own.
     public static readonly (SidebarItemKind Kind, Key Key)[] SectionKeys =
     [
         (SidebarItemKind.Home, Key.D1),
-        (SidebarItemKind.Search, Key.F),
+        (SidebarItemKind.Search, Key.S),
         (SidebarItemKind.Queue, Key.D2),
         (SidebarItemKind.History, Key.D3),
         (SidebarItemKind.Songs, Key.D4),
