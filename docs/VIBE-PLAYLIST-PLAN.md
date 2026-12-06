@@ -891,6 +891,11 @@ models.
    where its songs come from. A paired device's own settings say in one line
    whether its server makes them.
 
+   Pools are rebuilt at most once an hour while analysis is under way, and
+   once when it finishes (`VibePlaylistPools`), so they grow with the analysed
+   library. Paired native devices learn of the rebuilt pool through
+   `playlistsToken`; the browser refresh gap below remains.
+
    Still to do in this phase:
    - **Set the pool margin by listening.** It is 0.15 below the best song for
      now (`VibePlaylistPools.PoolMargin`), from phase 0's 1,000-song sample,
@@ -978,8 +983,3 @@ models.
   owner marked it did no better than 6 clips (see the table above). It stays for now, since it is
   the setting for songs whose best part is in the middle, and the settings
   page says what it costs.
-- **What a Vibe Playlist shows while the server is still analysing.** Its pool
-  is built only from songs analysed so far. It grows as analysis continues,
-  but only if the pool is rebuilt. The proposal is to rebuild the pool of every
-  Vibe Playlist at most once an hour while analysis is under way, and once
-  when it finishes.

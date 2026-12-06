@@ -1,6 +1,6 @@
 # Updates: the dev channel, Install, and updating the server from an app
 
-Built; what is left is at the end.
+Built; no planned implementation work remains.
 
 ## Channels
 
@@ -70,11 +70,5 @@ change to anyone's compose file.
   told: the routes are an administrator's.
 
 Tried for real in the aspnet image: restart, install, container restart with the
-update kept, a broken build rolled back, and a good one after it.
-
-## Left
-
-- The Mac swap on an app that came through Gatekeeper into `/Applications`:
-  macOS may ask to let Flower manage apps, since it is not signed with an
-  identity. Only tried on test bundles.
-- The first dev publish, on GitHub's runners.
+update kept, a broken build rolled back, and a good one after it. The dev publish
+has also succeeded on [GitHub's runners](https://github.com/yanos/Flower/actions/runs/47617028510).

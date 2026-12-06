@@ -145,11 +145,6 @@ write access.
 - **Dedupe is keyed by `(fingerprint, EventId)`.** A report holds at most 500
   events, and an `EventId` is at most 64 characters.
 
-**Consequence, open:** a guest browser tab's History is read from the
-catalog's `LastPlayed`, and a guest is not served that field (see below), so
-after a refresh the tab shows no History at all. Per-listener history is the
-real fix. It is out of scope here and is listed under "Out of scope".
-
 ### A guest is served the songs, not the listening
 
 `GET /library` used to send every caller the same catalog, and for each song
@@ -551,25 +546,6 @@ learn or write, and September's backlog had two more. All were closed on
   Warning, so ASP.NET Core's per-request lines are not written. An operator who
   raises that to Information does log tickets, each good for its track's
   length plus fifteen minutes.
-
-## Out of scope
-
-- **Per-listener history**, which would let a guest browser tab keep its own
-  History. See step 1.
-- **Owner-published, read-only playlists for guests.**
-- **Moving the signing scheme to RFC 9421** (HTTP Message Signatures). It is
-  what Flower's scheme would be if it followed a standard, but nothing
-  third-party speaks Flower's protocol, so there is nothing to interoperate
-  with.
-- **A rogue admin device.** An admin is the owner. The defence is revoking that
-  device from another admin device, which exists today.
-- **What a revoked guest leaves behind.** Its playlists stay on the server
-  under its fingerprint, as its Continue Playing shelf already did. Nothing
-  reads them, and revoking a device does not delete them.
-- **A guest re-paired as an admin.** Its listener changes from its fingerprint
-  to the owner's, so it no longer sees the playlists it kept as a guest. There
-  is no route that changes a device's admin flag, so the only way here is
-  re-pairing the same key with an admin code.
 
 Sources for the comparisons:
 

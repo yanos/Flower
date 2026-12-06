@@ -1123,13 +1123,11 @@ statement about the caller and is the only one reported as **403**;
 missing, malformed, stale or replayed - is a **401** and means nothing
 beyond "this attempt failed, try again". Only 403 may unpair anything.
 
-**Explicitly still deferred**: TLS/transport encryption. `HttpListener`'s
-HTTPS support off Windows remains a long-standing gap
-(`dotnet/runtime#19752`); the signing scheme above closes the impersonation
-hole without it, but traffic (including the signed headers themselves) is
-still plain HTTP - eavesdropping on the same LAN is an accepted residual
-risk, same "same-LAN threat model" framing as before, revisit if sync ever
-needs to leave a trusted LAN.
+Transport encryption was deferred at this stage. It is now built:
+`Flower.Server` serves TLS using its device key, and paired clients validate
+the certificate against the key they already hold. See
+[`REMOTE-TRANSPORT-PLAN.md`, "The certificate"](REMOTE-TRANSPORT-PLAN.md#the-certificate--built)
+and [`SECURITY.md`, "Encrypted connections"](SECURITY.md#encrypted-connections).
 
 ## Ingest: an owner's device keeps the server's files in step — done
 
@@ -1444,7 +1442,7 @@ Build order step 4 is now **done in full**: on top of scaffolding and playback, 
 
 **Remaining work:**
 
-- **"A paired device has two sources of files, and no folders"** (above) — steps 1–3 done, 4–6 open: moves recognised by their audio, replacing a song's file with a better one, and folders a device had before pairing. The two TODOs there (an opt-in naming scheme, transcoding for a device that asks) are later still.
+- **"A paired device has two sources of files, and no folders"** (above) — steps 1–3 and 5 done; steps 4 and 6 remain: moves recognised by their audio, with the server move guarded on the relative paths having agreed, and folders a device had before pairing. Transcoding for a device that asks is later still. File replacement and the server's song path format are built.
 - **"Flower's folder: `Local` and one folder per server"** (above) — done; not yet tried on a phone.
 - **Real-device verification** still owed: the Android download path, and end-to-end sync against a real second device rather than a test harness.
 - **The browser's device key, in a real tab.** The server half is verified (see "The browser is a device, for real" below); the DOM half is not — a tab pairing from the fragment, its IndexedDB key surviving a reload, the settings overlay opening on `page=settings`.

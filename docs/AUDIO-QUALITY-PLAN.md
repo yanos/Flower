@@ -684,7 +684,7 @@ the fix is to drop a decode-ahead's connection once its staging is full and
 reopen at the offset when promoted. If the 3 s loop turns out to be unchanged
 repeats, it should be de-duplicated in `AppleNetworkChange`.
 
-## Phase 6 — put the output stage where the controls are (steps 1–7 built)
+## Phase 6 — put the output stage where the controls are (all eight steps built)
 
 Phase 5 left a fork: pure-C render callback on Android and iOS, managed callback
 on desktop. This phase was originally scoped as collapsing that fork — one

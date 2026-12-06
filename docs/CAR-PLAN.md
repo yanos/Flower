@@ -131,7 +131,7 @@ goes nowhere near `MainViewModel`'s selection.
 
 `NowPlayingCommand` gains Play, Pause, Seek, Shuffle and Repeat, and the seam
 publishes shuffle, repeat and the queue. Play and Pause act only when they change
-something. This also closes `MEDIA-KEYS-PLAN.md` "What is left" 4 (seeking from
+something. This also closes `MEDIA-KEYS-PLAN.md` "What is left" 3 (seeking from
 the OS).
 
 ## Phases
