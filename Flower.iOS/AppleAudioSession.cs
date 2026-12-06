@@ -18,8 +18,8 @@ namespace Flower.iOS;
 // supports AirPlay and stereo Bluetooth output such as AirPods rather than
 // falling back to the handset speaker.
 //
-// The route sharing policy is what decides whether AVRoutePickerView (see
-// AppleRoutePicker) can offer AirPlay 2 receivers - HomePods, an Apple TV, a
+// The route sharing policy is what decides whether the system route picker
+// (Control Center, the Lock Screen) can offer AirPlay 2 receivers - HomePods, an Apple TV, a
 // multi-room group - or only the legacy AirPlay 1 devices the default policy
 // exposes. LongFormAudio is Apple's declaration of "this app plays music or
 // podcasts, not UI sounds", and is only accepted alongside the playback
@@ -160,8 +160,8 @@ public sealed class AppleAudioSession : IPlatformAudioSession, IDisposable
         Playing,
     }
 
-    // Playback, with the long-form route sharing policy AVRoutePickerView needs
-    // to offer AirPlay 2 receivers. Bluetooth output is stereo A2DP rather than
+    // Playback, with the long-form route sharing policy the system route picker
+    // needs to offer AirPlay 2 receivers. Bluetooth output is stereo A2DP rather than
     // the mono headset path without asking: AllowBluetoothA2DP is implicit for
     // the playback category, and is one of the options iOS refuses to be *told*
     // about there.

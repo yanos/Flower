@@ -109,12 +109,6 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>, IMXMetricManagerSub
         PlatformAudioSession.Factory = loggerFactory =>
             new AppleAudioSession(loggerFactory.CreateLogger<AppleAudioSession>());
 
-        // Apple's AirPlay/Bluetooth route button, hosted by
-        // Flower.UserControls.RoutePickerControl wherever the mobile UI asks
-        // for one. Same before-Avalonia-starts timing as the three above,
-        // since RoutePickerControl reads Current once in its constructor.
-        PlatformRoutePicker.Current = new AppleRoutePicker();
-
         // The tick a long press gives as its menu opens - see IHaptics.
         PlatformHaptics.Current = new AppleHaptics();
 

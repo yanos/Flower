@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:controls="clr-namespace:Flower.UserControls"
              xmlns:layout="clr-namespace:Flower.Controls"
              xmlns:services="clr-namespace:Flower.Services"
              xmlns:mobile="clr-namespace:Flower.Views.Mobile"
@@ -166,17 +165,6 @@
           <materialIcons:MaterialIcon Kind="ChevronDown" Width="22" Height="22" />
         </Button>
       </Border>
-
-      <!-- Apple's own AirPlay/Bluetooth route button, hosted natively - and
-           nothing at all on platforms that have no such control (see
-           RoutePickerControl). Sized here because a NativeControlHost has no
-           intrinsic size of its own to measure. Centred in the bar: the
-           circles either side are the same 40 wide, so the middle of this
-           column is the middle of the sheet. -->
-      <controls:RoutePickerControl Grid.Column="1"
-                                   Width="30" Height="30"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
 
       <!-- The hamburger every screen has (ScreenMenuButton), here with the
            song playing's own entries - see MobileMainViewModel

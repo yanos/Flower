@@ -3,7 +3,7 @@
 > Development plan and implementation history. Some sections describe earlier
 > designs. For current usage and setup, see the [user guides](README.md).
 
-Scope: **Bluetooth output** on Windows, macOS, Linux, Android (iOS gets it as a side effect of Phase 2). Phase 1's desktop picker and Phase 2's iOS/macOS route pickers are **built**, and Phase 2 has been heard routing to a real AirPlay receiver from both a Mac and an iPhone (November 2026) — see below. What is left is hardware verification of Phase 1 and of losing the output device, and Phase 3's Android smoke test. **AirPlay sender** on macOS/iOS only — Windows/Linux have no viable AirPlay sender path (no first-party access; third-party reverse-engineered senders like `pyatv`/`shairplay` are stuck on legacy AirPlay 1/RAOP and don't work against AirPlay 2 receivers), dropped from scope by decision.
+Scope: **Bluetooth output** on Windows, macOS, Linux, Android (iOS gets it as a side effect of Phase 2). Phase 1's desktop picker and Phase 2's macOS route picker are **built** (iOS's was built, then removed in favour of Control Center's), and Phase 2 has been heard routing to a real AirPlay receiver from both a Mac and an iPhone (November 2026) — see below. What is left is hardware verification of Phase 1 and of losing the output device, and Phase 3's Android smoke test. **AirPlay sender** on macOS/iOS only — Windows/Linux have no viable AirPlay sender path (no first-party access; third-party reverse-engineered senders like `pyatv`/`shairplay` are stuck on legacy AirPlay 1/RAOP and don't work against AirPlay 2 receivers), dropped from scope by decision.
 
 ## Key findings
 
@@ -32,6 +32,13 @@ Shipped on iOS as Apple's own route button in the Now Playing sheet's top bar,
 plus the session and route-change work behind it, and on macOS as the same
 button in the desktop status bar — which needed a new platform head to reach
 AVKit at all, see "macOS: the `Flower.MacOS` head" below.
+
+**The iOS button was removed again (December 2026).** Its `NativeControlHost`
+sometimes drew over the song title instead of in the top bar, and Control
+Center and the Lock Screen already offer the same picker. The session work
+below stays: the long-form route sharing policy is what lets those system
+pickers offer AirPlay 2 receivers. The account below describes the button as
+it was built.
 
 **The phase's original premise was wrong about iOS, in a way that made it much
 smaller.** It was written when LibVLC owned the output stage and said

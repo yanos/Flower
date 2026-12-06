@@ -10,16 +10,17 @@ namespace Flower.Services
     // cannot show or drive AirPlay receivers at all, and would sit alongside
     // the system picker the user already knows.
     //
-    // The returned control is a NativeControlHost wrapping the real UIView, so
-    // it can only be created by a platform head that has AVKit - which today
-    // means Flower.iOS. Everywhere else Current stays null and
-    // RoutePickerControl hides itself.
+    // The returned control is a NativeControlHost wrapping the real NSView, so
+    // it can only be created by a platform head that has AVKit: Flower.MacOS.
+    // Everywhere else Current stays null and RoutePickerControl hides itself.
+    // iOS has none: a native view hosted in the phone's sheets drew over the
+    // song title, and Control Center already offers the same picker.
     public interface IPlatformRoutePicker
     {
         Control CreatePicker();
     }
 
-    // Set by the platform entry point (Flower.iOS's AppDelegate) before
+    // Set by the platform entry point (Flower.MacOS's Program) before
     // Avalonia starts - same timing/convention as PlatformNowPlaying.Current.
     public static class PlatformRoutePicker
     {
