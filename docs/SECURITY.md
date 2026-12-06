@@ -116,9 +116,10 @@ server memory, are revoked with the issuing device, and are limited to 32 per
 device. They allow repeated requests so seeking works. Ticketed requests
 consume the issuing device's media budget.
 
-Tickets appear in URL query strings. Flower's own logs omit queries; raising
-ASP.NET Core's `Microsoft.*` logging from Warning to Information can record
-those URLs. Review proxy access logs for the same risk.
+Tickets appear in URL query strings. Flower redacts their values in file,
+console and live logs, including exception text and ASP.NET Core request logs
+at verbose levels. Reverse-proxy access logs are separate: configure them to
+omit query strings or redact `ticket` values before storing or sharing them.
 
 ## Listener permissions and privacy
 

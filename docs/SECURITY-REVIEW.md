@@ -539,13 +539,11 @@ learn or write, and September's backlog had two more. All were closed on
   no ceiling past which new nonces are refused: a full guard would lock out
   every honest device too, and the request budgets already bound how fast it
   can fill.
-- **Stream tickets are bearer tokens in a query string.** That is what an
-  `<audio>` element can carry, and it means a ticket appears in full in any
-  log that records request URLs. Flower's own log lines name a request's path,
-  never its query, and the shipped configuration keeps `Microsoft.*` at
-  Warning, so ASP.NET Core's per-request lines are not written. An operator who
-  raises that to Information does log tickets, each good for its track's
-  length plus fifteen minutes.
+- **Stream tickets are redacted from Flower's logs** (December 2026).
+  Tickets remain bearer tokens in media URLs, but the file and console
+  formatters and the live-log sink replace their values with `<redacted>`,
+  including in exception text and verbose ASP.NET Core request logs.
+  Reverse-proxy access logs are configured separately; see `SECURITY.md`.
 
 Sources for the comparisons:
 

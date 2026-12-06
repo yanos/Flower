@@ -104,9 +104,8 @@ namespace Flower.Logging
 
             var logger = configuration
                 .Enrich.FromLogContext()
-                .WriteTo.File(path,
-                    outputTemplate:
-                    "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}",
+                .WriteTo.File(new TicketRedactingTextFormatter(
+                    "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"), path,
                     fileSizeLimitBytes: fileSizeLimitBytes,
                     rollOnFileSizeLimit: fileSizeLimitBytes != null,
                     retainedFileCountLimit: null)
@@ -114,8 +113,8 @@ namespace Flower.Logging
                 // specifically so sync activity (discovery, playlist/library sync
                 // decisions, trust gate) can be watched in real time while testing,
                 // rather than only readable after the fact from the log file.
-                .WriteTo.Console(outputTemplate:
-                    "{Timestamp:HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+                .WriteTo.Console(new TicketRedactingTextFormatter(
+                    "{Timestamp:HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"))
                 // Feeds the live view of this process's log: the app's Log
                 // window and the snapshot LibrarySyncService pushes to a paired
                 // Server, or the server's own admin Logs tab - see

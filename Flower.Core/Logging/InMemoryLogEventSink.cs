@@ -24,9 +24,9 @@ namespace Flower.Logging
             _store.Add(new InMemoryLogEntry(
                 logEvent.Timestamp,
                 logEvent.Level.ToString(),
-                sourceContext,
-                logEvent.RenderMessage(),
-                logEvent.Exception?.ToString()));
+                sourceContext == null ? null : LogTicketRedactor.Text(sourceContext),
+                LogTicketRedactor.Text(logEvent.RenderMessage()),
+                logEvent.Exception is { } exception ? LogTicketRedactor.Text(exception.ToString()) : null));
         }
     }
 }

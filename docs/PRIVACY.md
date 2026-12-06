@@ -104,6 +104,9 @@ problems. These logs do **not** go to Flower's developer or accompany crash repo
 Logs can include song and file names, full paths, errors and network addresses.
 At startup and when networks change, they record IP addresses and routers, so
 the owner can see which networks the device used and when.
+Flower replaces stream-ticket values in logged URLs with `<redacted>`,
+including URLs in exceptions. A reverse proxy's access logs are configured
+separately.
 
 Turn the switch off in Settings to stop future uploads. The server retains
 uploaded logs for up to seven days, capped at 128 MB per device.
