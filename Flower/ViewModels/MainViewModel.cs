@@ -3212,7 +3212,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             if (IsPairedToServer)
             {
                 _logger.LogInformation(
-                    "Filing dropped songs by {Server}'s format {Format}, heard {Since}; last synced {LastSynced}",
+                    "Filing dropped songs by {Server}'s format {Format}, in effect since {Since}; last synced {LastSynced}",
                     _appSettings.PairedServerAlias, format,
                     _appSettings.PairedServerSongPathFormatSince?.ToString("u") ?? "never, so the default",
                     _appSettings.PairedServerLastSyncedAt?.ToString("u") ?? "never");

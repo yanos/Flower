@@ -2047,6 +2047,47 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(ServerPath(server, "Shade/new.wav"), server.Library.Tracks.Single(t => t.Title == "New").Path);
     }
 
+    // ~/Music as a library folder holds ~/Music/Flower: the copy still goes
+    // to the server's place below the server's folder, not below ~/Music.
+    [Fact]
+    public async Task A_copy_follows_the_server_inside_its_folder_when_a_library_folder_holds_that()
+    {
+        var server = NewServer();
+        server.SongPathFormat = new SongPathFormat("{Album}", "{Title}");
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        var music = Path.GetDirectoryName(mac.FlowerFolderPath)!;
+        mac.Settings.LibraryPaths = [music];
+        var outside = TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New", artist: "Grouper", album: "Shade");
+
+        await mac.DropAsync(outside);
+        await mac.SyncAsync(server);
+
+        Assert.True(File.Exists(ServerPath(server, "Shade/New.wav")));
+        Assert.Equal(mac.FlowerPathOf("Shade/New.wav"), mac.Single("New").Path);
+        Assert.False(Directory.Exists(Path.Combine(music, "Shade")));
+    }
+
+    // A FLAC matched with the server's MP3 takes the server's place but stays
+    // a FLAC: renaming it .mp3 would not make it one.
+    [Fact]
+    public async Task A_copy_of_another_kind_goes_where_the_server_keeps_the_song_under_its_own_extension()
+    {
+        var server = NewServer();
+        var mp3 = SyntheticMp3.Create(server.MusicFolder!, "Old Layout/new.mp3", "New", Length);
+        server.Library.AddScannedTrack(new Importer.Importer(NullLogger<Importer.Importer>.Instance).ImportFile(mp3)!);
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New", duration: Length));
+        await mac.SyncAsync(server);
+        mac.Scan();
+        await mac.SyncAsync(server);
+
+        Assert.Equal(mac.FlowerPathOf("Old Layout/new.wav"), mac.Single("New").Path);
+        Assert.Equal(mp3, Assert.Single(server.Library.Tracks).Path);
+    }
+
     // Unpairing keeps the server's folder: the songs downloaded from it stay
     // in the library as this device's own files, and pairing with the same
     // server again lends them back without a download.

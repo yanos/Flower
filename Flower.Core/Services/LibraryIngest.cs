@@ -206,10 +206,22 @@ public sealed class LibraryIngest
                 // nothing to replace: the server's copy already is this one.
                 if (await HasContentAsync(target, request.Length, sha256, ct))
                 {
-                    return replaces
-                        ? new IngestResult(IngestOutcome.Completed, new LibraryUploadStatusDto(
-                            null, request.Length, request.ReplacesTrackId, null, _library.ChangeToken))
-                        : Adopt(target, request.RelativePath, request.Length, request.DateAdded);
+                    if (replaces)
+                    {
+                        return new IngestResult(IngestOutcome.Completed, new LibraryUploadStatusDto(
+                            null, request.Length, request.ReplacesTrackId, null, _library.ChangeToken,
+                            RelativePath: LibraryDtoMapper.RelativePathOf(_library.Find(request.ReplacesTrackId)!, PathRules.For(_libraryRoots()))));
+                    }
+
+                    // Not filed again: that would be a second copy of a song
+                    // this server already has where the device put it.
+                    if (request.FileByFormat)
+                    {
+                        _logger.LogInformation(
+                            "Not filing the upload of {RelativePath}: this server already holds these same bytes there",
+                            request.RelativePath);
+                    }
+                    return Adopt(target, request.RelativePath, request.Length, request.DateAdded);
                 }
 
                 // A different file is in the way, and it stays - unless it is

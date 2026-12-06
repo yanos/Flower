@@ -928,7 +928,9 @@ folder. With `fileByFormat` the server files a new song by its own format
 instead (`importFolderFormat` and the rest, from the tags in the file), and
 `relativePath` only gives the file its extension and a fallback name. A
 different file already at the filed name is not a conflict: the server numbers
-the name (`Title 2.flac`). Identical bytes there are taken as that song. With `replacesTrackId` it replaces that song's file wherever it is, and
+the name (`Title 2.flac`). Identical bytes there are taken as that song, and
+so are identical bytes already at `relativePath` itself, which are not filed
+again. With `replacesTrackId` it replaces that song's file wherever it is, and
 the song keeps its id. The file takes the song's old name with `relativePath`'s
 extension, so a FLAC can replace an MP3; a different file already under that
 name is `409` `conflict`.

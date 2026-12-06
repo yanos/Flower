@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -34,17 +35,19 @@ public sealed record SongPathFormat(string? FolderFormat, string? FileNameFormat
         ["Album Artist", "Artist", "Album", "Title", "Track", "Disc", "Year", "Genre", "Composer"];
 
     // The folders below the library folder, outermost first, and the file's
-    // name without its extension.
+    // name without its extension. A kept name is made portable too: the
+    // server files by this, and a device predicts where it will.
     public (IReadOnlyList<string> Folders, string Name) For(Track? tags, string originalName)
     {
-        var folders = Expand(FolderFormat ?? "", tags, originalName)
+        var ownName = Segment(originalName, "Untitled");
+        var folders = Expand(FolderFormat ?? "", tags, ownName)
             .Split(['/', '\\'])
             .Select(f => Segment(f, ""))
             .Where(f => f.Length > 0)
             .ToList();
         var name = FileNameFormat is { } format
-            ? Segment(Expand(format, tags, originalName), originalName)
-            : originalName;
+            ? Segment(Expand(format, tags, ownName), ownName)
+            : ownName;
         return (folders, name);
     }
 
@@ -68,23 +71,58 @@ public sealed record SongPathFormat(string? FolderFormat, string? FileNameFormat
     public override string ToString() =>
         $"\"{FolderFormat}\"" + (FileNameFormat is { } name ? $" named \"{name}\"" : " keeping file names");
 
-    // A tag made into one folder or file name: anything Windows, macOS or
-    // Linux forbids in a name taken out, whichever this runs on - a server
-    // files songs for devices of every kind - and no leading or trailing dots
-    // or spaces: a leading dot would hide the folder from every scan
-    // (Importer.IsUnderHiddenFolder).
+    // A tag made into one folder or file name that Windows, macOS and Linux
+    // all accept, whichever this runs on - a server files songs for devices of
+    // every kind. No leading dot either: it would hide the folder from every
+    // scan (Importer.IsUnderHiddenFolder).
     public static string Segment(string? value, string fallback)
     {
         if (string.IsNullOrWhiteSpace(value))
             return fallback;
         var cleaned = new string(value.Select(c => ForbiddenInNames.Contains(c) || char.IsControl(c) ? '_' : c).ToArray())
             .Trim().Trim('.', ' ');
-        if (cleaned.Length > 120)
-            cleaned = cleaned[..120].TrimEnd('.', ' ');
-        return cleaned.Length == 0 ? fallback : cleaned;
+        cleaned = Shortened(cleaned).TrimEnd('.', ' ');
+        if (cleaned.Length == 0)
+            return fallback;
+
+        // CON, NUL, COM1 and the rest are devices on Windows, with any
+        // extension after them.
+        var stemLength = cleaned.IndexOf('.') is var dot and >= 0 ? dot : cleaned.Length;
+        return ReservedOnWindows.Contains(cleaned[..stemLength].TrimEnd(' '))
+            ? cleaned.Insert(stemLength, "_")
+            : cleaned;
     }
 
     private const string ForbiddenInNames = "<>:\"/\\|?*";
+
+    // Linux and macOS take 255 bytes of UTF-8 a name; this leaves room for an
+    // extension and a number (" 12"), and never splits a character.
+    private const int MaxSegmentBytes = 200;
+
+    private static string Shortened(string value)
+    {
+        if (Encoding.UTF8.GetByteCount(value) <= MaxSegmentBytes)
+            return value;
+
+        var kept = new StringBuilder();
+        var bytes = 0;
+        var elements = StringInfo.GetTextElementEnumerator(value);
+        while (elements.MoveNext())
+        {
+            var element = elements.GetTextElement();
+            bytes += Encoding.UTF8.GetByteCount(element);
+            if (bytes > MaxSegmentBytes)
+                break;
+            kept.Append(element);
+        }
+        return kept.ToString();
+    }
+
+    private static readonly HashSet<string> ReservedOnWindows = new(
+        ["CON", "PRN", "AUX", "NUL",
+         "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+         "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"],
+        StringComparer.OrdinalIgnoreCase);
 
     // The path a made-up song would get, for Settings to show under the fields.
     public string Example()

@@ -272,14 +272,15 @@ public sealed class LibraryIngestTests : IDisposable
     public async Task A_new_version_identical_to_what_the_server_has_is_not_sent()
     {
         var bytes = SongBytes("A");
-        await UploadAsync("a.wav", bytes);
+        await UploadAsync("kept/a.wav", bytes);
         var id = _library.Tracks.Single().Id.ToKey();
 
         var result = await _ingest.BeginAsync(
-            RequestFor("a.wav", bytes) with { ReplacesTrackId = id }, TestContext.Current.CancellationToken);
+            RequestFor("elsewhere/a.wav", bytes) with { ReplacesTrackId = id }, TestContext.Current.CancellationToken);
 
         Assert.Equal(IngestOutcome.Completed, result.Outcome);
         Assert.Equal(id, result.Status!.TrackId);
+        Assert.Equal("kept/a.wav", result.Status.RelativePath);
     }
 
     // The importer cannot read the new one: the library keeps the copy it could.

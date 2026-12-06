@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 
 using Flower.Models;
 using Flower.Services;
@@ -104,5 +105,40 @@ public class SongPathFormatTests
     public void An_empty_folder_format_files_at_the_top()
     {
         Assert.Empty(new SongPathFormat("", null).For(Song(), "x").Folders);
+    }
+
+    // The server files by this and a device predicts where it will, so a
+    // kept name has to be one every device can hold, not only this one.
+    [Fact]
+    public void A_kept_name_is_made_one_every_system_can_hold()
+    {
+        Assert.Equal("What's Going On_", SongPathFormat.Default.For(Song(), "What's Going On?").Name);
+    }
+
+    [Theory]
+    [InlineData("CON", "CON_")]
+    [InlineData("nul", "nul_")]
+    [InlineData("Com1.live", "Com1_.live")]
+    [InlineData("CONCERT", "CONCERT")]
+    public void A_name_Windows_keeps_for_a_device_is_changed(string original, string expected)
+    {
+        Assert.Equal(expected, SongPathFormat.Default.For(Song(), original).Name);
+        var song = Song();
+        song.Album = original;
+        Assert.Equal([expected], new SongPathFormat("{Album}", null).For(song, "x").Folders);
+    }
+
+    // Linux and macOS count a name's length in bytes, and a character outside
+    // ASCII takes up to four of them.
+    [Theory]
+    [InlineData("a")]
+    [InlineData("夜")]
+    [InlineData("😀")]
+    public void A_long_name_is_shortened_to_whole_characters_a_disk_will_take(string character)
+    {
+        var name = SongPathFormat.Default.For(Song(), string.Concat(Enumerable.Repeat(character, 300))).Name;
+
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(name + " 12.flac"), 1, 255);
+        Assert.Equal(string.Concat(Enumerable.Repeat(character, name.Length / character.Length)), name);
     }
 }

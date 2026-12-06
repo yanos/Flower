@@ -877,8 +877,7 @@ public class LibraryMirrorService
 
     // A song in the server's folder that a pull matched with one the server
     // already had, filed elsewhere there: this copy moves to the server's
-    // place, as one it filed elsewhere on upload does. Local keeps its paths,
-    // and another kind of file is not renamed to the server's.
+    // place, as one it filed elsewhere on upload does. Local keeps its paths.
     private void FollowWhereServerKeeps(IReadOnlyList<Track> imports, DiscoveredDevice device)
     {
         if (FlowerFolder.UsableServerFolder(_appSettings) is not { } serverFolder)
@@ -889,13 +888,12 @@ public class LibraryMirrorService
         foreach (var track in imports)
         {
             if (track is not { Path: { } path, OriginRelativePath: { } filed }
-                || !LibraryFolderWatcher.IsUnder(serverFolder, path)
-                || !string.Equals(Path.GetExtension(path), Path.GetExtension(filed), StringComparison.OrdinalIgnoreCase))
+                || !LibraryFolderWatcher.IsUnder(serverFolder, path))
             {
                 continue;
             }
 
-            if (rules.Equals(path, Path.Combine([serverFolder, .. filed.Split('/')])))
+            if (rules.Equals(path, WhereServerKeeps(serverFolder, filed, path)))
                 continue;
 
             _logger.LogInformation("{Server} already had {Path} at {Filed}; this device's copy follows",
@@ -962,26 +960,28 @@ public class LibraryMirrorService
         if (awaiting.Count == 0)
             return;
 
-        var roots = PathRules.For(Importer.Importer.ScanRoots(DeviceLibraryFolders.ScanPaths(_appSettings)));
+        // No server folder now (unpaired, or it went): nothing left to follow.
+        var serverFolder = FlowerFolder.UsableServerFolder(_appSettings);
+        var rules = PathRules.For(serverFolder != null ? [serverFolder] : []);
         var done = new List<string>();
         foreach (var path in awaiting)
         {
-            var track = _library.Tracks.FirstOrDefault(t => t.Path is { } p && roots.Equals(p, path));
-            if (track?.OriginRelativePath is not { } filed || roots.RootOf(path) is not { } root || !File.Exists(path))
+            var track = _library.Tracks.FirstOrDefault(t => t.Path is { } p && rules.Equals(p, path));
+            if (serverFolder == null || track?.OriginRelativePath is not { } filed
+                || !LibraryFolderWatcher.IsUnder(serverFolder, path) || !File.Exists(path))
             {
                 done.Add(path);
                 continue;
             }
 
-            var segments = filed.Split('/');
-            var target = Path.Combine([root, .. segments]);
+            var target = WhereServerKeeps(serverFolder, filed, path);
             var directory = Path.GetDirectoryName(target)!;
             var name = Path.GetFileNameWithoutExtension(target);
             var extension = Path.GetExtension(target);
-            for (var n = 2; File.Exists(target) && !roots.Equals(target, path); n++)
+            for (var n = 2; File.Exists(target) && !rules.Equals(target, path); n++)
                 target = Path.Combine(directory, $"{name} {n}{extension}");
 
-            if (roots.Equals(target, path))
+            if (rules.Equals(target, path))
             {
                 done.Add(path);
                 continue;
@@ -992,7 +992,7 @@ public class LibraryMirrorService
                 Directory.CreateDirectory(directory);
                 File.Move(path, target);
                 _library.MoveTrack(track, target);
-                LibraryFolders.RemoveEmptyFolders(Path.GetDirectoryName(path), root);
+                LibraryFolders.RemoveEmptyFolders(Path.GetDirectoryName(path), serverFolder);
                 done.Add(path);
                 _logger.LogInformation("Moved {Path} to {Target}, where the server filed it{Numbered}",
                     LogPath.Short(path), LogPath.Short(target),
@@ -1011,6 +1011,12 @@ public class LibraryMirrorService
             _appSettings.SongsAwaitingServerPath.RemoveAll(p => done.Contains(p));
         _ = _saveSettings();
     }
+
+    // The server's place for this copy, below the server's folder whatever
+    // library folder holds that, under the copy's own extension: a FLAC
+    // matched with the server's MP3 stays a FLAC.
+    private static string WhereServerKeeps(string serverFolder, string filed, string copy) =>
+        Path.ChangeExtension(Path.Combine([serverFolder, .. filed.Split('/')]), Path.GetExtension(copy));
 
     // Songs whose file a scan found somewhere new (Track.MovedFromPath): the
     // server is asked to move its copy to the same place. One small request a
@@ -1123,8 +1129,8 @@ public class LibraryMirrorService
 
         // A new song in the server's folder is the server's to file, by its
         // own format: this device's path was only a prediction of where.
-        var fileByFormat = !replaces && FlowerFolder.UsableServerFolder(_appSettings) is { } serverFolder
-                           && LibraryFolderWatcher.IsUnder(serverFolder, path);
+        var serverFolder = replaces ? null : FlowerFolder.UsableServerFolder(_appSettings);
+        var fileByFormat = serverFolder != null && LibraryFolderWatcher.IsUnder(serverFolder, path);
         if (fileByFormat)
             _logger.LogInformation("Asking {Server} to file {RelativePath} by its format", device.Alias, relativePath);
 
@@ -1167,7 +1173,7 @@ public class LibraryMirrorService
                     status.DateAdded, stamp, status.TagEdits, status.ArtEditedAt, status.FileReplacedAt);
                 if (fileByFormat)
                 {
-                    if (string.Equals(serverPath, relativePath, roots.ComparisonFor(path)))
+                    if (PathRules.For([serverFolder!]).Equals(path, WhereServerKeeps(serverFolder!, serverPath!, path)))
                     {
                         _logger.LogInformation("{Server} filed {RelativePath} where this device had put it", device.Alias, relativePath);
                     }
