@@ -162,15 +162,17 @@ public sealed class TimerLeakGuardAttribute : BeforeAfterTestAttribute
             if (s_tagged.Count == 0)
                 return found;
 
-            var alive = FlowerOwnedTimers().Select(t => t.Timer).ToList();
-
             s_tagged.RemoveAll(tag =>
             {
                 if (!tag.Timer.TryGetTarget(out var timer))
                     return true;
                 if (tag.Ambiguous || tag.Collection != collection)
                     return false;
-                if (!alive.Any(a => ReferenceEquals(a, timer)))
+                // Asked of the timer, not the dispatcher's list: a timer is out
+                // of that list while its Tick runs, and dropping its tag then let
+                // the next test to finish claim it (an iOS CI failure blamed a
+                // pure-function test for a PeerSyncCoordinator).
+                if (!timer.IsEnabled)
                     return true;
 
                 found.Add(tag);
