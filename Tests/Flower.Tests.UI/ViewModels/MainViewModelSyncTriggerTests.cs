@@ -318,7 +318,9 @@ public class MainViewModelSyncTriggerTests : PinnedDataDirectory
     public void ScheduleContentSync_does_not_sync_during_the_cooldown()
     {
         var vm = PairedClient(out _);
-        using var cooldown = Cooldown();
+        // A minute, not the usual 150ms: a slow simulator once spent the whole
+        // 150ms inside the 50ms wait below.
+        using var cooldown = Cooldown(60_000);
 
         vm.ScheduleContentSync();
         Wait(50); // well inside the cooldown

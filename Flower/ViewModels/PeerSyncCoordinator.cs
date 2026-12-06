@@ -1576,6 +1576,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
     {
         _logPushTimer.Stop();
         _subscriptions.Dispose();
+        _contentSyncCts?.Cancel();
         _disposed.Cancel();
     }
 }
