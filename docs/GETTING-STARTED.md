@@ -96,6 +96,7 @@ Use **Cmd** on Mac and **Ctrl** on Windows or Linux.
 | Jump to playing song | `L` |
 | Open Track Info | `Cmd/Ctrl+I` |
 | Open Settings | `Cmd/Ctrl+,` |
+| Remove selected songs from the library (from a playlist, when one is shown) | `Delete` or `Cmd/Ctrl+Backspace` |
 
 ## Troubleshooting
 

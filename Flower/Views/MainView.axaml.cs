@@ -2087,6 +2087,36 @@ public partial class MainView : UserControl
             ShowSection(section.Kind);
             e.Handled = true;
         }
+        // Delete, or Cmd/Ctrl+Backspace: not while typing, where both edit
+        // text, nor from the sidebar, where they would act on a selection
+        // that is not the row focused.
+        else if (((e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None)
+                  || (e.Key == Key.Back && e.KeyModifiers == PlatformShortcuts.Primary))
+                 && e.Source is Visual removeSource
+                 && removeSource.FindAncestorOfType<TextBox>(includeSelf: true) is null
+                 && !SidebarList.IsVisualAncestorOf(removeSource))
+        {
+            RemoveSelectedSongs();
+            e.Handled = true;
+        }
+    }
+
+    // What the song menu offers for taking the selection away: Remove from
+    // Playlist in an ordinary playlist, where the menu withholds Remove from
+    // Library (ActionMenus.ForSongs), and Remove from Library everywhere else.
+    private void RemoveSelectedSongs()
+    {
+        if (_viewModel is not { } vm)
+            return;
+
+        if (ShowsTrackList(vm) && ShownOrdinaryPlaylist(vm) is { } playlist)
+        {
+            if (MusicList.SelectedRows.Count > 0)
+                vm.RemoveRowsFromPlaylist(playlist, MusicList.SelectedRows.ToList()).Forget(Logger, "Removing songs from a playlist");
+            return;
+        }
+        if (SelectedSongs() is { Count: > 0 } songs)
+            LibraryRemovalDialog.RemoveAsync(TopLevel.GetTopLevel(this), songs).Forget(Logger, "Removing songs from the library");
     }
 
     // ── Menu bar ──────────────────────────────────────────────────────────────
