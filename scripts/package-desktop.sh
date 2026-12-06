@@ -134,10 +134,16 @@ case "$kind" in
         hdiutil create -size "${size_mb}m" -volname Flower -fs HFS+ -ov "$writable" >/dev/null
         mount="$work/mount"
         mkdir -p "$mount"
-        hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$writable" >/dev/null
+        # Detached by its device rather than the mount path, which hdiutil on
+        # CI once could not find again ("detach failed - No such file").
+        disk=$(hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$writable" | awk 'NR == 1 { print $1 }')
         ditto "$stage" "$mount"
         SetFile -a C "$mount"
-        hdiutil detach "$mount" >/dev/null
+        if ! hdiutil detach "$disk" >/dev/null; then
+            echo "error: could not detach $disk ($mount); attached images:" >&2
+            hdiutil info >&2
+            exit 1
+        fi
 
         dmg="$out/Flower-$version-macos-arm64.dmg"
         hdiutil convert "$writable" -format UDZO -ov -o "$dmg"
