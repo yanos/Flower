@@ -39,6 +39,15 @@ public class TicketLogEndpointTests
         var files = Directory.GetFiles(Path.Combine(data, "logs"), "flower-*.log");
         Assert.NotEmpty(files);
         foreach (var path in files)
-            Assert.DoesNotContain(ticket, await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+            Assert.DoesNotContain(ticket, await ReadLiveLogAsync(path));
+    }
+
+    // The server's file sink still holds the log open for writing, which Windows
+    // refuses to File.ReadAllText's FileShare.Read.
+    static async Task<string> ReadLiveLogAsync(string path)
+    {
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
     }
 }
