@@ -40,6 +40,10 @@ public sealed class MobileLibraryRemovalViewModel : ViewModelBase
 
     public LibraryRemovalService? Service { get; }
 
+    // Songs left the library, the sheet already down: the shell's cue to leave
+    // a screen that showed only them.
+    public event EventHandler? Removed;
+
     public string Title => _prompt?.Title ?? "";
     public string Message => _prompt?.Message ?? "";
     public string DeleteFilesLabel => _prompt?.DeleteFilesLabel ?? "";
@@ -119,6 +123,8 @@ public sealed class MobileLibraryRemovalViewModel : ViewModelBase
             if (outcome.Error is { } partial)
                 _logger.LogWarning("Remove from Library: {Problem}", partial);
             _setSheet(MobileSheet.None);
+            if (outcome.Removed > 0)
+                Removed?.Invoke(this, EventArgs.Empty);
         }
         finally
         {

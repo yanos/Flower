@@ -79,6 +79,89 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         Assert.False(scope.Mobile.IsShowingConfirmRemoveFromLibrary);
     }
 
+    // ── The album on screen ───────────────────────────────────────────────
+
+    private static MobileMainViewModel OpenAlbum(MainViewModelHarness.MobileParts scope, string album)
+    {
+        var mobile = scope.Mobile;
+        mobile.SelectTabCommand.Execute(nameof(MobileTab.Albums));
+        mobile.SelectAlbumOrArtistCommand.Execute(MainViewModelHarness.AlbumKey(mobile, album));
+        MainViewModelHarness.WaitForTheDrillIn(mobile, album);
+        return mobile;
+    }
+
+    [AvaloniaFact]
+    public void Removing_the_album_on_screen_goes_back_to_where_it_was_opened_from()
+    {
+        var library = new Library([Song("One", "Demos", "/phone/One.m4a"), Song("Two", "Demos", "/phone/Two.m4a"),
+            Song("Keep", "Other", "/phone/Keep.m4a")]);
+        using var scope = Build(library);
+        var mobile = OpenAlbum(scope, "Demos");
+
+        MenuEntry(mobile, "Remove from Library").Invoke();
+        mobile.Removal.ConfirmCommand.Execute(null);
+        UiWait.Settle(() => mobile.IsShowingAlbumGrid, "the emptied album stayed on screen");
+
+        Assert.Single(library.Tracks);
+        Assert.False(mobile.IsShowingConfirmRemoveFromLibrary);
+        // Nor is it one Forward or a tap on Albums away.
+        Assert.False(mobile.CanGoForward);
+        mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
+        mobile.SelectTabCommand.Execute(nameof(MobileTab.Albums));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mobile.IsShowingAlbumGrid);
+    }
+
+    // Search opens an album on the Albums tab, which would otherwise remember
+    // the emptied album as the screen it was last showing.
+    [AvaloniaFact]
+    public void Removing_an_album_opened_from_Search_goes_back_to_Search()
+    {
+        var library = new Library([Song("One", "Demos", "/phone/One.m4a"), Song("Keep", "Other", "/phone/Keep.m4a")]);
+        using var scope = Build(library);
+        var mobile = scope.Mobile;
+        mobile.SelectTabCommand.Execute(nameof(MobileTab.Search));
+        mobile.SelectSearchAlbumCommand.Execute(MainViewModelHarness.AlbumKey(mobile, "Demos"));
+        MainViewModelHarness.WaitForTheDrillIn(mobile, "Demos");
+
+        MenuEntry(mobile, "Remove from Library").Invoke();
+        mobile.Removal.ConfirmCommand.Execute(null);
+        UiWait.Settle(() => mobile.SelectedTab == MobileTab.Search, "the emptied album stayed on screen");
+
+        mobile.SelectTabCommand.Execute(nameof(MobileTab.Albums));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mobile.IsShowingAlbumGrid);
+    }
+
+    [AvaloniaFact]
+    public void Removing_the_albums_last_song_goes_back_too()
+    {
+        var library = new Library([Song("One", "Demos", "/phone/One.m4a"), Song("Keep", "Other", "/phone/Keep.m4a")]);
+        using var scope = Build(library);
+        var mobile = OpenAlbum(scope, "Demos");
+
+        mobile.OpenTrackActionsCommand.Execute(mobile.AlbumDetailRows.Single());
+        mobile.RemoveFromLibraryCommand.Execute(null);
+        mobile.Removal.ConfirmCommand.Execute(null);
+        UiWait.Settle(() => mobile.IsShowingAlbumGrid, "the emptied album stayed on screen");
+    }
+
+    [AvaloniaFact]
+    public void Removing_one_song_of_several_stays_on_the_album()
+    {
+        var library = new Library([Song("One", "Demos", "/phone/One.m4a"), Song("Two", "Demos", "/phone/Two.m4a")]);
+        using var scope = Build(library);
+        var mobile = OpenAlbum(scope, "Demos");
+
+        mobile.OpenTrackActionsCommand.Execute(mobile.AlbumDetailRows.First());
+        mobile.RemoveFromLibraryCommand.Execute(null);
+        mobile.Removal.ConfirmCommand.Execute(null);
+        UiWait.Settle(() => library.Tracks.Count == 1 && !mobile.IsShowingConfirmRemoveFromLibrary, "the song was never removed");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(mobile.IsShowingAlbumTrackList);
+    }
+
     // ── From a screen's header menu ───────────────────────────────────────
 
     private static Track Song(string title, string album, string? path) => new()

@@ -1540,6 +1540,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         CurrentlyPlaying = currentlyPlaying;
         _logger = logger;
         Removal = new MobileLibraryRemovalViewModel(libraryRemoval, sheet => ActiveSheet = sheet, logger);
+        Removal.Removed += (_, _) => LeaveRemovedAlbumAsync().Forget(_logger, "Leaving a removed album");
 
         Search = new SearchViewModel(main);
         Search.QueryChanged += (_, _) =>
@@ -2459,6 +2460,28 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         _forwardHistory.Push(leaving);
 
         await ApplyFrame(frame);
+    }
+
+    // Remove from Library took every song of the album on screen: back to where
+    // it was opened from, and the empty album is not left for Forward or for
+    // its tab to bring back.
+    private async Task LeaveRemovedAlbumAsync()
+    {
+        if (!IsShowingAlbumTrackList || Main.SelectedSubItem is not { } album || !CanGoBack
+            || AlbumHeaderBuilder.Build(Main.Library.Tracks, album) != null)
+            return;
+
+        var tab = _selectedTab;
+        await GoBack();
+        _forwardHistory.TryPop(out _);
+        OnPropertyChanged(nameof(CanGoForward));
+        if (tab != _selectedTab && _tabScreens.TryGetValue(tab, out var screens))
+        {
+            if (screens.Count > 1)
+                _tabScreens[tab] = screens.Take(screens.Count - 1).ToList();
+            else
+                _tabScreens.Remove(tab);
+        }
     }
 
     // Symmetric to GoBack - pops the redo stack and restores it, pushing the
