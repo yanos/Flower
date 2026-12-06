@@ -1,8 +1,13 @@
 visualizers
-themes
+
 Explain how to pair to a server or add music in the server web page
-setting for directory structure 
-replacing files
-extract ios gesture emulation to a nuget
+
 choose jpg for playlist icon, or emoji
+
 fine tune cover art edge, crop and rotation
+
+find damage songs/library problems 
+
+check for missing things in the api so as to not having to update the server all the time. maybe find a way to make the api more robust, or even have compatibility layers.
+
+keep history of when each songs are played. 

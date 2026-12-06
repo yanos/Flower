@@ -25,6 +25,7 @@ These files contain design notes, plans and completed reviews. Use the guides ab
 - [Audio quality](AUDIO-QUALITY-PLAN.md)
 - [AirPlay and Bluetooth](AIRPLAY-BLUETOOTH-PLAN.md)
 - [Media keys](MEDIA-KEYS-PLAN.md)
+- [Album extras](EXTRAS-PLAN.md)
 - [CarPlay and Android Auto](CAR-PLAN.md)
 - [Apple TV](APPLE-TV-PLAN.md)
 - [Localization](LOCALIZATION-PLAN.md)
