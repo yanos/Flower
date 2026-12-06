@@ -37,6 +37,11 @@
            code-behind with the safe area. -->
       <x:Double x:Key="HeaderBlurHeight">76</x:Double>
       <Thickness x:Key="ScreenStackBleed">0,0,0,0</Thickness>
+      <!-- The screen stack bleeds over the landscape side insets as the
+           sheets do (SheetBleed), so an album's wash reaches either edge;
+           each screen's content comes back in by these (ScreenSlot).
+           Replaced from the code-behind with the safe area. -->
+      <Thickness x:Key="ScreenSideInset">0,0,0,0</Thickness>
       <!-- The sheets' own bleed: up under the status bar as the screens go,
            and out to either side over the landscape insets the view pads
            itself by, so a sheet's colour (Now Playing's cover wash, a card's
@@ -498,7 +503,7 @@
            Each slot carries its own sliding header - the back and settings
            buttons, and the Search tab's box (see ScreenSlot) - so all of it
            moves with its screen. -->
-      <controls:ScreenStackPanel x:Name="ScreenStack" Margin="{DynamicResource ScreenStackBleed}" />
+      <controls:ScreenStackPanel x:Name="ScreenStack" Margin="{DynamicResource SheetBleed}" />
 
       <!-- Empty state: shown instead of a blank screen when the current list has nothing in it.
            The host is hidden while the screen stack is moving (ScreenStackPanel.Moving/Settled,

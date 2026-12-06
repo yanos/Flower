@@ -276,7 +276,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
 
     private void ApplyCover()
     {
-        AlbumPage.Background = ArtBackdrop.SheetBrush(ArtBackdrop.DominantColor(_cover?.AlbumArt));
+        AlbumWash.Background = ArtBackdrop.SheetBrush(ArtBackdrop.DominantColor(_cover?.AlbumArt));
         BackdropImage.Source = ArtBackdrop.Soft(_cover?.AlbumArt);
     }
 

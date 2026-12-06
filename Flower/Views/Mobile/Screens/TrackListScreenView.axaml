@@ -8,6 +8,7 @@
              x:Class="Flower.Views.Mobile.Screens.TrackListScreenView"
              x:DataType="vm:MobileMainViewModel"
              x:Name="Root"
+             ClipToBounds="False"
              Background="{DynamicResource AppBackgroundBrush}">
 
   <UserControl.Resources>
@@ -94,7 +95,7 @@
     </Style>
 
     <!-- An album's page is washed in its cover's colour, the way Now Playing
-         is (AlbumPage's Background, from the code-behind) - dark whatever the
+         is (AlbumWash's Background, from the code-behind) - dark whatever the
          theme, so the words on it are white: the name, the artist, the songs,
          and the songs' own icons, which dim rather than turn the pressed
          accent, as on that sheet. The round actions under the name are Now
@@ -153,6 +154,14 @@
        (The wide layout pins the art again, deliberately, but not the
        words - see the album Grid.) -->
   <Panel>
+    <!-- The album's wash (its Background, from the code-behind), out over the
+         landscape side insets the slot keeps this screen inside, so it
+         reaches either edge of the screen rather than stopping beside the
+         notch - hence no clip on this view, or on the slot's ContentHost. -->
+    <Border x:Name="AlbumWash"
+            IsVisible="{Binding #Root.IsAlbumMode}"
+            IsHitTestVisible="False"
+            Margin="{DynamicResource SheetSideBleed}" />
     <Grid x:Name="AlbumPage" Classes="albumTracks onArt" IsVisible="{Binding #Root.IsAlbumMode}" ColumnDefinitions="Auto,*">
       <!-- The rule between songs, faint white on the cover's colour rather
            than the theme's divider, which is a cream line in light mode. -->

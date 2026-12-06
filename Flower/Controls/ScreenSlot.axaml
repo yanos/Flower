@@ -73,8 +73,13 @@
        a strip of background. Everything drawn over it - the header band and
        the recent-searches dropdown - is pushed back down by the status bar's
        height (StatusBarInset), so none of it sits under the clock itself. -->
+  <!-- The slot also runs out over the landscape side insets (MobileMainView
+       bleeds the stack by them), so its background reaches either edge, and
+       the screen and its header come back in by them (ScreenSideInset). -->
   <Panel>
-  <ContentControl x:Name="ContentHost" />
+  <!-- Not clipped, so an album's wash can run back out over the insets
+       (TrackListScreenView's AlbumWash); the slot still clips at its edges. -->
+  <ContentControl x:Name="ContentHost" Margin="{DynamicResource ScreenSideInset}" ClipToBounds="False" />
 
   <!-- The header band's blur: what the screen is showing under the status
        bar and the back and menu buttons, blurred where it is (BackdropBlur)
@@ -89,6 +94,7 @@
                          Radius="18"
                          Mask="{DynamicResource AppHeaderBlurMask}" />
 
+  <Panel Margin="{DynamicResource ScreenSideInset}">
   <Grid RowDefinitions="52,*" Margin="{DynamicResource StatusBarInset}">
 
     <!-- No title in the band: it is the first line of the screen's own
@@ -275,5 +281,6 @@
       </ItemsControl>
     </Border>
   </Grid>
+  </Panel>
   </Panel>
 </UserControl>

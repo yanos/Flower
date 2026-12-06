@@ -226,7 +226,7 @@ public partial class MobileMainView : UserControl
     // appeared while the sheet was up would be left where the stack used to be.
     //
     // The top is also the status bar's height: the screens run up under it
-    // (ScreenStackBleed), so a list starts that much further down to begin
+    // (SheetBleed), so a list starts that much further down to begin
     // below the header rather than under the clock.
     private void BottomChrome_SizeChanged(object? sender, SizeChangedEventArgs e)
     {
@@ -319,6 +319,8 @@ public partial class MobileMainView : UserControl
         // by them left a bar of plain background either side of its colour.
         Resources["SheetBleed"] = new Thickness(-safeArea.Left, -safeArea.Top, -safeArea.Right, 0);
         Resources["SheetSideBleed"] = new Thickness(-safeArea.Left, 0, -safeArea.Right, 0);
+        // The screen stack bleeds the same way, and each screen comes back in.
+        Resources["ScreenSideInset"] = new Thickness(safeArea.Left, 0, safeArea.Right, 0);
 
         // The screens alone run back up under the status bar, so what they
         // show scrolls on beneath the clock rather than stopping at a strip
