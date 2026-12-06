@@ -127,23 +127,39 @@ case "$kind" in
         fi
         cp "$icns" "$stage/.VolumeIcon.icns"
 
-        # Filled through a mount of our own rather than -srcfolder, whose copy
-        # into a shared /Volumes/Flower once lost a file mid-copy on CI.
+        # Filled through a mount of our own rather than -srcfolder, and the
+        # whole image made again from scratch when hdiutil fails: on GitHub's
+        # macOS runners it fails now and then while a background service
+        # (XProtect, Spotlight) holds the new image, as "Resource busy",
+        # "Operation not permitted" or a mount it can no longer find
+        # (actions/runner-images#7522).
         writable="$work/writable.dmg"
-        size_mb=$(( $(du -sm "$stage" | cut -f1) * 12 / 10 + 20 ))
-        hdiutil create -size "${size_mb}m" -volname Flower -fs HFS+ -ov "$writable" >/dev/null
         mount="$work/mount"
-        mkdir -p "$mount"
-        # Detached by its device rather than the mount path, which hdiutil on
-        # CI once could not find again ("detach failed - No such file").
-        disk=$(hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$writable" | awk 'NR == 1 { print $1 }')
-        ditto "$stage" "$mount"
-        SetFile -a C "$mount"
-        if ! hdiutil detach "$disk" >/dev/null; then
-            echo "error: could not detach $disk ($mount); attached images:" >&2
-            hdiutil info >&2
-            exit 1
-        fi
+        size_mb=$(( $(du -sm "$stage" | cut -f1) * 12 / 10 + 20 ))
+        make_image() {
+            local disk
+            rm -f "$writable"
+            mkdir -p "$mount"
+            hdiutil create -size "${size_mb}m" -volname Flower -fs HFS+ "$writable" >/dev/null || return 1
+            disk=$(hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$writable" | awk 'NR == 1 { print $1 }') || return 1
+            if ! { ditto "$stage" "$mount" && SetFile -a C "$mount"; }; then
+                hdiutil detach -force "$disk" >/dev/null 2>&1 || true
+                return 1
+            fi
+            hdiutil detach "$disk" >/dev/null || hdiutil detach -force "$disk" >/dev/null
+        }
+        for attempt in 1 2 3 4; do
+            if make_image; then
+                break
+            fi
+            if (( attempt == 4 )); then
+                echo "error: hdiutil failed four times; attached images:" >&2
+                hdiutil info >&2
+                exit 1
+            fi
+            echo "hdiutil failed (attempt $attempt); trying again in $(( attempt * 15 ))s" >&2
+            sleep $(( attempt * 15 ))
+        done
 
         dmg="$out/Flower-$version-macos-arm64.dmg"
         hdiutil convert "$writable" -format UDZO -ov -o "$dmg"
