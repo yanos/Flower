@@ -258,4 +258,67 @@ public class ServerUpdateTests
 
         Assert.False((await OpenAsync(backend)).IsOffered);
     }
+
+    // The notice an administrator's app shows outside the settings page.
+
+    [Fact]
+    public async Task An_update_the_server_can_install_is_noticed()
+    {
+        var page = await OpenAsync(new Backend());
+
+        Assert.True(page.ShowsNotice);
+        Assert.Contains("1.1.0", page.NoticeText);
+    }
+
+    [Fact]
+    public async Task No_notice_without_an_installable_update()
+    {
+        Assert.False((await OpenAsync(new Backend { Status = Report(available: null) })).ShowsNotice);
+        Assert.False((await OpenAsync(new Backend { Status = Report(canInstall: false) })).ShowsNotice);
+    }
+
+    [Fact]
+    public async Task A_dismissed_notice_comes_back_for_a_later_version()
+    {
+        var backend = new Backend();
+        var page = await OpenAsync(backend);
+
+        page.DismissNoticeCommand.Execute(null);
+        await page.CheckQuietlyAsync(TestContext.Current.CancellationToken);
+        Assert.False(page.ShowsNotice);
+
+        backend.Status = Report(available: "1.2.0");
+        await page.CheckQuietlyAsync(TestContext.Current.CancellationToken);
+        Assert.True(page.ShowsNotice);
+    }
+
+    [Fact]
+    public async Task Installing_from_the_notice_stays_to_say_how_it_ended()
+    {
+        var backend = new Backend();
+        var page = await OpenAsync(backend);
+        backend.Polls.Enqueue(Away);
+        backend.Status = Report(version: "1.1.0", available: null, instance: "after");
+
+        await InstallAsync(page);
+
+        Assert.True(page.ShowsNotice);
+        Assert.Contains("now runs Flower 1.1.0", page.NoticeText);
+
+        page.DismissNoticeCommand.Execute(null);
+        Assert.False(page.ShowsNotice);
+    }
+
+    [Fact]
+    public async Task A_quiet_check_on_an_absent_server_leaves_the_page_as_it_was()
+    {
+        var backend = new Backend();
+        var page = await OpenAsync(backend);
+        var before = page.StatusText;
+        backend.Polls.Enqueue(Away);
+
+        Assert.False(await page.CheckQuietlyAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(before, page.StatusText);
+        Assert.True(page.ShowsNotice);
+    }
 }

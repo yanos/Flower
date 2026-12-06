@@ -18,6 +18,10 @@ namespace Flower.ViewModels;
 // Installing and restarting both end with the server going away and coming
 // back, so both are followed by polling until a different run of it answers
 // (ServerUpdateDto.InstanceId).
+//
+// The paired server's, on an administrator's app, is also the notice across
+// a desktop's page and atop a phone's Home (MainViewModel.PairedServerUpdate),
+// kept current by CheckQuietlyAsync.
 public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, TimeProvider? clock = null) : ViewModelBase
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
@@ -112,6 +116,28 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
 
     public string StatusText => _message ?? Describe(_status);
 
+    // The notice: an update this server can install, until its close button,
+    // which lasts until another version is offered or the app restarts. Once
+    // installing starts it stays, to say how that ended.
+    private string? _dismissedVersion;
+    private bool _noticeHeld;
+
+    public bool ShowsNotice =>
+        IsOffered && (_noticeHeld || (ShowsInstall && _status!.Available != _dismissedVersion));
+
+    public string NoticeText =>
+        _message ?? (_status is { State: ServerUpdateStates.Idle, Error: null, Available: { } available }
+            ? $"Your server can update to Flower {available}. Installing it restarts the server, which stops playback for everyone listening."
+            : StatusText);
+
+    [RelayCommand]
+    private void DismissNotice()
+    {
+        _dismissedVersion = _status?.Available;
+        _noticeHeld = false;
+        Changed();
+    }
+
     private string Describe(ServerUpdateDto? status)
     {
         if (status is null)
@@ -146,6 +172,37 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         Disarm();
         try
         {
+            await AskAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Say($"Couldn't ask the server about updates: {ex.Message}");
+        }
+    }
+
+    // The notice's own look, now and then: what LoadAsync does, without
+    // wiping what the page says or saying why the server could not be asked.
+    // False when it could not.
+    public async Task<bool> CheckQuietlyAsync(CancellationToken ct = default)
+    {
+        if (!IsOffered || IsBusy || _isChecking)
+            return false;
+
+        try
+        {
+            await AskAsync(ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task AskAsync(CancellationToken ct)
+    {
+        try
+        {
             Show(await backend.LoadServerUpdateAsync(ct));
             if (_status!.State is ServerUpdateStates.Downloading or ServerUpdateStates.Installing or ServerUpdateStates.Restarting)
             {
@@ -160,10 +217,6 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         {
             _isUnsupported = true;
             Changed();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Say($"Couldn't ask the server about updates: {ex.Message}");
         }
     }
 
@@ -219,8 +272,14 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
     }
 
     [RelayCommand]
-    private Task InstallAsync() =>
-        CanInstall ? RunAsync("install the update", () => backend.InstallServerUpdateAsync()) : Task.CompletedTask;
+    private Task InstallAsync()
+    {
+        if (!CanInstall)
+            return Task.CompletedTask;
+
+        _noticeHeld = true;
+        return RunAsync("install the update", () => backend.InstallServerUpdateAsync());
+    }
 
     [RelayCommand]
     private Task RestartAsync()
@@ -342,6 +401,7 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
     {
         _message = message;
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(NoticeText));
     }
 
     private void Show(ServerUpdateDto status)
@@ -367,5 +427,7 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         OnPropertyChanged(nameof(IsDev));
         OnPropertyChanged(nameof(ChannelNote));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(ShowsNotice));
+        OnPropertyChanged(nameof(NoticeText));
     }
 }

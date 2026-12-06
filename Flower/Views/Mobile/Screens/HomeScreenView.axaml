@@ -115,6 +115,41 @@
         </Border>
       </Panel>
 
+      <!-- An update for the server this phone administers, as on a desktop's
+           banner (ServerUpdateViewModel.ShowsNotice). -->
+      <Panel IsVisible="{Binding Main.PairedServerUpdate, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
+        <Border DataContext="{Binding Main.PairedServerUpdate}"
+                x:DataType="fvm:ServerUpdateViewModel"
+                IsVisible="{Binding ShowsNotice}"
+                Margin="16,0,16,12"
+                Padding="14,10,6,10"
+                CornerRadius="12"
+                Background="{DynamicResource AppPlaceholderBrush}">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <TextBlock Grid.Column="0" Grid.Row="0"
+                       Text="{Binding NoticeText}"
+                       FontSize="14"
+                       TextWrapping="Wrap" />
+            <HyperlinkButton Grid.Column="0" Grid.Row="1"
+                             Content="Install and Restart"
+                             Command="{Binding InstallCommand}"
+                             IsEnabled="{Binding CanInstall}"
+                             IsVisible="{Binding ShowsInstall}"
+                             Padding="0,8,0,0" />
+            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
+                    Command="{Binding DismissNoticeCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    AutomationProperties.Name="Dismiss"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="8"
+                    VerticalAlignment="Top">
+              <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
+            </Button>
+          </Grid>
+        </Border>
+      </Panel>
+
       <!-- Songs the library holds more than once, as on a desktop's banner
            (DuplicateSongsNoticeViewModel). -->
       <Border DataContext="{Binding Main.DuplicateSongsNotice}"

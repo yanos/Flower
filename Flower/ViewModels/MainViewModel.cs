@@ -1636,8 +1636,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     // The paired server's version and restart, on mobile's Settings sheet for
     // an administrator's phone; desktop has the same on the server's own page.
-    // Made, and asked, when the sheet opens (RefreshPairedServerUpdate). Kept
-    // while the server is away, since a restart is followed by it.
+    // Also the notice across a desktop's page and atop a phone's Home that
+    // the server has an update (ServerUpdateViewModel.ShowsNotice), looked
+    // for by WatchServerUpdates. Kept while the server is away, since a
+    // restart is followed by it.
     private ServerUpdateViewModel? _pairedServerUpdate;
     public ServerUpdateViewModel? PairedServerUpdate
     {
@@ -1648,16 +1650,25 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     private (string Fingerprint, Uri BaseUri)? _pairedServerUpdateFor;
     private HttpClient? _pairedServerUpdateHttp;
 
+    // Told when the sheet opens.
     public void RefreshPairedServerUpdate()
     {
+        if (CurrentPairedServerUpdate() is { } update)
+            _ = update.LoadAsync();
+    }
+
+    // Made for the paired server when this device administers it and it can
+    // be reached, otherwise null - unless it is following a restart.
+    private ServerUpdateViewModel? CurrentPairedServerUpdate()
+    {
         if (PairedServerUpdate is { IsBusy: true } && _pairedServerUpdateFor?.Fingerprint == PairedServerFingerprint)
-            return;
+            return null;
 
         if (!CanInviteDeviceToPairedServer || _reachability?.PairedServerDevice is not { } device)
         {
             if (_pairedServerUpdateFor?.Fingerprint != PairedServerFingerprint)
                 PairedServerUpdate = null;
-            return;
+            return null;
         }
 
         if (PairedServerUpdate is null || _pairedServerUpdateFor != (device.Fingerprint, device.BaseUri))
@@ -1668,7 +1679,67 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
                 new RemoteServerSettingsBackend(CreateServerAdminClient(_pairedServerUpdateHttp, device)));
         }
 
-        _ = PairedServerUpdate.LoadAsync();
+        return PairedServerUpdate;
+    }
+
+    // How often an administrator's app asks its server about an update. The
+    // server asks GitHub at most every 15 minutes, whoever asks it.
+    private static readonly TimeSpan ServerUpdatePoll = TimeSpan.FromHours(1);
+
+    private bool _watchingServerUpdates;
+
+    // The server and version last answered about, so a server that comes back
+    // as another version (updated from elsewhere) is asked again at once.
+    private (string Fingerprint, string? Version)? _serverUpdateAnsweredFor;
+
+    // Runs for the life of the app, from the UI thread. Async void, so
+    // nothing may leave it: CheckQuietlyAsync keeps a failed check to itself.
+    public async void WatchServerUpdates(CancellationToken ct = default)
+    {
+        _watchingServerUpdates = true;
+        try
+        {
+            while (true)
+            {
+                await CheckServerUpdateQuietlyAsync(ct);
+                await Task.Delay(ServerUpdatePoll, ct);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // On every change of the paired server's reachability: one that has come
+    // back, or comes back another version, is asked now rather than within
+    // the hour.
+    private void CheckServerUpdateIfStale()
+    {
+        if (!_watchingServerUpdates || _reachability?.PairedServerDevice is not { } device)
+            return;
+
+        if (_serverUpdateAnsweredFor != (device.Fingerprint, device.ServerVersion))
+            _ = CheckServerUpdateQuietlyAsync();
+    }
+
+    private bool _checkingServerUpdate;
+
+    private async Task CheckServerUpdateQuietlyAsync(CancellationToken ct = default)
+    {
+        if (_checkingServerUpdate || CurrentPairedServerUpdate() is not { } update || _reachability?.PairedServerDevice is not { } device)
+            return;
+
+        _checkingServerUpdate = true;
+        try
+        {
+            var answeredFor = (device.Fingerprint, device.ServerVersion);
+            if (await update.CheckQuietlyAsync(ct))
+                _serverUpdateAnsweredFor = answeredFor;
+        }
+        finally
+        {
+            _checkingServerUpdate = false;
+        }
     }
 
     // Every admin call this ViewModel and ServerAdmin make signs as this
@@ -1792,6 +1863,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         // Mobile's Settings sheet asks the *paired* server rather than the
         // selected one.
         OnPropertyChanged(nameof(CanInviteDeviceToPairedServer));
+        // Being made an administrator is answered on the /info poll, after
+        // the server became reachable.
+        CheckServerUpdateIfStale();
     }
 
     // ── Constructors ──────────────────────────────────────────────────────────
@@ -2275,6 +2349,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             // it being reachable right now - see CanInviteDeviceToPairedServer,
             // which resolves the server through this same service.
             OnPropertyChanged(nameof(CanInviteDeviceToPairedServer));
+            CheckServerUpdateIfStale();
             _deviceSidebar.SyncPairedServerRow();
             // After the row's glyph, which IsSelectedServerReachable reads.
             NotifyPairButtonPropertiesChanged();

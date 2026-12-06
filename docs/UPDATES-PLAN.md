@@ -63,6 +63,11 @@ change to anyone's compose file.
 - `InAppUpdates: false` turns all of it off, installed build included.
 - The runtime is the image's: a build needing a newer .NET is refused with
   "pull a newer image".
+- **An administrator's app says so** outside the settings page: a banner on the
+  desktop, a card atop a phone's Home (`ServerUpdateViewModel.ShowsNotice`,
+  `MainViewModel.WatchServerUpdates`). It asks hourly, and when the paired
+  server comes back or reports another version on `/info`. Listeners are never
+  told: the routes are an administrator's.
 
 Tried for real in the aspnet image: restart, install, container restart with the
 update kept, a broken build rolled back, and a good one after it.
@@ -72,5 +77,4 @@ update kept, a broken build rolled back, and a good one after it.
 - The Mac swap on an app that came through Gatekeeper into `/Applications`:
   macOS may ask to let Flower manage apps, since it is not signed with an
   identity. Only tried on test bundles.
-- Tell administrators about a server update outside its settings page.
 - The first dev publish, on GitHub's runners.

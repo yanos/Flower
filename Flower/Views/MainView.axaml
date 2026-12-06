@@ -539,6 +539,52 @@
       </Border>
     </Panel>
 
+    <!-- An update for the server this device administers
+         (ServerUpdateViewModel.ShowsNotice), offered the same way: installing
+         restarts the server, so it asks. Server Settings offers it too. -->
+    <Panel IsVisible="{Binding PairedServerUpdate, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
+      <Border x:Name="ServerUpdateBanner"
+              DataContext="{Binding PairedServerUpdate}"
+              x:DataType="vm:ServerUpdateViewModel"
+              IsVisible="{Binding ShowsNotice}"
+              Padding="12,8,8,8"
+              BorderThickness="0,0,0,1"
+              BorderBrush="{DynamicResource AppDividerBrush}"
+              Background="{DynamicResource AppPlaceholderBrush}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <materialIcons:MaterialIcon Grid.Column="0"
+                                      Kind="ServerNetwork"
+                                      Width="16" Height="16"
+                                      Margin="0,0,8,0"
+                                      VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1"
+                     Text="{Binding NoticeText}"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center"/>
+          <Button Grid.Column="2"
+                  Classes="standard primary small"
+                  Content="Install and Restart"
+                  Command="{Binding InstallCommand}"
+                  IsEnabled="{Binding CanInstall}"
+                  IsVisible="{Binding ShowsInstall}"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Center"/>
+          <Button Grid.Column="3"
+                  Command="{Binding DismissNoticeCommand}"
+                  IsEnabled="{Binding !IsBusy}"
+                  ToolTip.Tip="Dismiss"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  Padding="4"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Center">
+            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
+          </Button>
+        </Grid>
+      </Border>
+    </Panel>
+
     <!-- The last run's crash (CrashReportOfferViewModel): a link to a GitHub
          issue with the details already written, which the person reads
          before sending anything. Either the link or the close button answers

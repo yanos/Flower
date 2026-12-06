@@ -164,6 +164,8 @@ Use a fresh backup destination each time. Backups contain private keys and diagn
 
 The simplest way is from an administrator's app: **Server updates**, in **Server Settings → General** or the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart server** is beside it and needs no update. Both interrupt whoever is listening.
 
+An administrator's app also says when the server has an update, in a banner on the desktop and atop Home on a phone, with **Install and Restart**. It asks the server about once an hour, and again when the server comes back. Closing the banner hides it until a newer version is offered.
+
 The server keeps the update in its data folder and goes on running it after a container restart. If the new version can't start, the server goes back to the previous one. Servers running from source are updated with Git instead, but can be restarted from the app.
 
 To update the Docker image itself, back up first, then run:
