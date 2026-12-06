@@ -22,6 +22,13 @@ public sealed record ReplacementChoice(ReplacementFile? File, bool Removes = fal
     public override string ToString() => File?.Name ?? (Removes ? "Remove from library" : "Keep the current file");
 }
 
+// A file from the picker: where it came from, which says whether it was
+// chosen already, and how to reach it here (a phone copies it first).
+public sealed record PickedFile(string Source, string Name, Func<Task<string?>> LocalPathAsync)
+{
+    public static PickedFile At(string path, string name) => new(path, name, () => Task.FromResult<string?>(path));
+}
+
 // Whether a file's title is the song's, seen among the rest of the album.
 internal enum TitleMatch { Same, Alike, Different }
 
@@ -247,6 +254,8 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
     private readonly SongReplacementService _service;
     private readonly ILogger _logger;
     private readonly List<ReplacementFile> _files = [];
+    private readonly Dictionary<string, ReplacementFile> _bySource = [];
+    private ReplacementFile? _lastPicked;
     private readonly ObservableCollection<ReplacementChoice> _choices = [new ReplacementChoice((ReplacementFile?)null)];
     private readonly bool _isOneAlbum;
     private readonly CancellationTokenSource _closing = new();
@@ -352,6 +361,49 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
 
     public bool IsIdle => !IsBusy;
 
+    // Reading what was just chosen, which covers the whole view.
+    private bool _isReading;
+    public bool IsReading
+    {
+        get => _isReading;
+        private set => SetProperty(ref _isReading, value);
+    }
+
+    // How many changes failed and how many chosen files are warned about, so
+    // a long album's marked rows are not missed.
+    public string? ErrorSummary
+    {
+        get
+        {
+            var failed = Rows.Count(r => r.HasError) + Extras.Count(e => e.HasError);
+            return failed switch
+            {
+                0 => null,
+                1 => "1 change could not be made.",
+                _ => $"{failed} changes could not be made.",
+            };
+        }
+    }
+
+    public bool HasErrorSummary => ErrorSummary != null;
+
+    public string? WarningSummary
+    {
+        get
+        {
+            var warned = Rows.Count(r => r.IsReplacing && !r.IsDone && r.HasWarning)
+                + Extras.Count(e => !e.IsDone && e.HasWarning);
+            return warned switch
+            {
+                0 => null,
+                1 => IsSingle ? "The file has a warning." : "1 file has a warning.",
+                _ => $"{warned} files have a warning.",
+            };
+        }
+    }
+
+    public bool HasWarningSummary => WarningSummary != null;
+
     private string? _status;
     public string? Status
     {
@@ -392,28 +444,39 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
     private string? _temporary;
     public string TemporaryFolder => _temporary ??= Directory.CreateTempSubdirectory("flower-replace").FullName;
 
-    // The files picked, each with the name it has where it came from.
-    public async Task AddFilesAsync(IReadOnlyList<(string Path, string Name)> picked)
+    // The files picked; one picked before is not read or listed again.
+    public async Task AddFilesAsync(IReadOnlyList<PickedFile> picked)
     {
         if (IsBusy || picked.Count == 0)
             return;
 
         IsBusy = true;
+        IsReading = true;
         var unreadable = 0;
+        var again = 0;
         try
         {
             for (var i = 0; i < picked.Count; i++)
             {
                 if (_closing.IsCancellationRequested)
                     return;
+                if (_bySource.TryGetValue(picked[i].Source, out var known))
+                {
+                    again++;
+                    _lastPicked = known;
+                    continue;
+                }
+
                 Status = picked.Count == 1 ? "Reading the file…" : $"Reading file {i + 1} of {picked.Count}…";
-                if (await _service.ReadAsync(picked[i].Path, picked[i].Name) is not { } file)
+                if (await ReadAsync(picked[i]) is not { } file)
                 {
                     unreadable++;
                     continue;
                 }
 
                 _files.Add(file);
+                _bySource[picked[i].Source] = file;
+                _lastPicked = file;
                 _choices.Add(new ReplacementChoice(file));
             }
 
@@ -421,6 +484,9 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
             var notes = new List<string>();
             if (unreadable > 0)
                 notes.Add(unreadable == 1 ? "1 file isn't a song Flower can read." : $"{unreadable} files aren't songs Flower can read.");
+            // A single song simply takes the file again.
+            if (again > 0 && !IsSingle)
+                notes.Add(again == 1 ? "1 file was already chosen." : $"{again} files were already chosen.");
             Status = notes.Count == 0 ? null : string.Join(" ", notes);
         }
         catch (Exception ex)
@@ -430,8 +496,22 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
         }
         finally
         {
+            IsReading = false;
             IsBusy = false;
             RaiseReplaceChanged();
+        }
+    }
+
+    private async Task<ReplacementFile?> ReadAsync(PickedFile picked)
+    {
+        try
+        {
+            return await picked.LocalPathAsync() is { } path ? await _service.ReadAsync(path, picked.Name) : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not read the chosen file {Name}", picked.Name);
+            return null;
         }
     }
 
@@ -444,8 +524,8 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
         {
             if (IsSingle)
             {
-                if (_files.Count > 0)
-                    Rows[0].Choice = _choices[^1];
+                if (_lastPicked is { } file)
+                    Rows[0].Choice = _choices.First(c => ReferenceEquals(c.File, file));
             }
             else
             {
@@ -551,6 +631,10 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanReplace));
         OnPropertyChanged(nameof(ReplaceLabel));
         OnPropertyChanged(nameof(KeepTagsHint));
+        OnPropertyChanged(nameof(ErrorSummary));
+        OnPropertyChanged(nameof(HasErrorSummary));
+        OnPropertyChanged(nameof(WarningSummary));
+        OnPropertyChanged(nameof(HasWarningSummary));
         ReplaceCommand.NotifyCanExecuteChanged();
     }
 
@@ -594,9 +678,9 @@ public sealed class ReplaceFilesViewModel : ViewModelBase
                 row.IsDone = row.Error == null;
             }
 
-            var failed = replacing.Concat(removing).Count(r => r.HasError) + adding.Count(e => e.HasError);
-            Status = failed == 0 ? null : failed == 1 ? "1 change could not be made." : $"{failed} changes could not be made.";
-            if (failed == 0)
+            // ErrorSummary says what failed.
+            Status = null;
+            if (!replacing.Concat(removing).Any(r => r.HasError) && !adding.Any(e => e.HasError))
                 Finished?.Invoke(this, EventArgs.Empty);
         }
         catch (OperationCanceledException)

@@ -77,7 +77,7 @@ public class ReplaceFilesViewModelTests
     private static List<Track> Album => [Song("One", 1, 100), Song("Two", 2, 200), Song("Three", 3, 300)];
 
     private static Task PickAsync(ReplaceFilesViewModel viewModel, params string[] names) =>
-        viewModel.AddFilesAsync(names.Select(n => ("/picked/" + n, n)).ToList());
+        viewModel.AddFilesAsync(names.Select(n => PickedFile.At("/picked/" + n, n)).ToList());
 
     private static ReplaceFilesViewModel For(Service service, List<Track> tracks) => new(service, tracks, NullLogger.Instance);
 
@@ -180,6 +180,93 @@ public class ReplaceFilesViewModelTests
         await viewModel.ReplaceCommand.ExecuteAsync(null);
         Assert.Equal(["Two", "One"], service.Replaced.Select(r => r.Title));
         Assert.True(finished);
+    }
+
+    [Fact]
+    public async Task A_file_chosen_again_is_not_listed_twice()
+    {
+        var service = new Service();
+        service.Add("1.mp3", "One", 1, 100);
+        service.Add("x.mp3", "Other", 9, 50);
+        var viewModel = For(service, Album);
+        await PickAsync(viewModel, "1.mp3", "x.mp3");
+
+        await PickAsync(viewModel, "1.mp3", "x.mp3");
+
+        Assert.Equal(4, viewModel.Rows[0].Choices.Count);
+        Assert.Equal("x.mp3", Assert.Single(viewModel.Extras).File.Name);
+        Assert.Contains("2 files were already chosen", viewModel.Status);
+    }
+
+    [Fact]
+    public async Task A_single_song_chosen_a_file_again_takes_it_again()
+    {
+        var service = new Service();
+        service.Add("a.mp3", "One", 1, 100);
+        service.Add("b.mp3", "One", 1, 100);
+        var viewModel = For(service, [Song("One", 1, 100)]);
+        await PickAsync(viewModel, "a.mp3");
+        await PickAsync(viewModel, "b.mp3");
+
+        await PickAsync(viewModel, "a.mp3");
+
+        Assert.Equal("a.mp3", viewModel.Rows[0].File!.Name);
+        Assert.Equal(3, viewModel.Rows[0].Choices.Count);
+    }
+
+    [Fact]
+    public async Task The_files_warned_about_are_counted_until_another_is_chosen()
+    {
+        var service = new Service();
+        service.Add("1.mp3", "One", 1, 100, bitrate: 96);
+        service.Add("2.mp3", "Two", 2, 200, bitrate: 96);
+        service.Add("3.mp3", "Three", 3, 300);
+        var viewModel = For(service, Album);
+
+        await PickAsync(viewModel, "1.mp3", "2.mp3", "3.mp3");
+        Assert.Equal("2 files have a warning.", viewModel.WarningSummary);
+
+        viewModel.Rows[0].Choice = viewModel.Rows[0].Choices[0];
+        Assert.Equal("1 file has a warning.", viewModel.WarningSummary);
+    }
+
+    [Fact]
+    public async Task The_changes_that_failed_are_counted()
+    {
+        var service = new Service();
+        service.Add("1.mp3", "One", 1, 100);
+        service.Add("2.mp3", "Two", 2, 200);
+        service.Fails.Add("One");
+        var viewModel = For(service, Album);
+        await PickAsync(viewModel, "1.mp3", "2.mp3");
+        Assert.Null(viewModel.ErrorSummary);
+
+        await viewModel.ReplaceCommand.ExecuteAsync(null);
+
+        Assert.Equal("1 change could not be made.", viewModel.ErrorSummary);
+    }
+
+    [Fact]
+    public async Task The_files_are_read_with_the_view_covered_and_a_copy_that_fails_is_not_a_song()
+    {
+        var service = new Service();
+        service.Add("1.mp3", "One", 1, 100);
+        var viewModel = For(service, Album);
+        var copying = new TaskCompletionSource<string?>();
+        var picked = new[]
+        {
+            PickedFile.At("/picked/1.mp3", "1.mp3"),
+            new PickedFile("content://2", "2.mp3", () => copying.Task),
+        };
+
+        var reading = viewModel.AddFilesAsync(picked);
+        Assert.True(viewModel.IsReading);
+        copying.SetException(new IOException("gone"));
+        await reading;
+
+        Assert.False(viewModel.IsReading);
+        Assert.Contains("1 file isn't a song", viewModel.Status);
+        Assert.True(viewModel.Rows[0].IsReplacing);
     }
 
     [Fact]

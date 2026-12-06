@@ -1,15 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-
-using CommunityToolkit.Mvvm.DependencyInjection;
-
-using Microsoft.Extensions.Logging;
 
 using Flower.Services;
 using Flower.ViewModels;
@@ -50,28 +45,18 @@ public partial class ReplaceFilesView : UserControl
             ],
         });
 
-        var picked = new List<(string Path, string Name)>();
-        foreach (var file in files)
+        // A phone copies each file as it is read, under the reading overlay;
+        // the picker's files stay open until then.
+        try
         {
-            try
-            {
-                if (await LocalPathOfAsync(file, viewModel) is { } path)
-                    picked.Add((path, file.Name));
-            }
-            catch (Exception ex)
-            {
-                Ioc.Default.GetService<ILogger<ReplaceFilesView>>()?
-                    .LogWarning(ex, "Could not read the chosen file {Name}", file.Name);
-                // Still counted, as a file that could not be read.
-                picked.Add((file.Name, file.Name));
-            }
-            finally
-            {
-                file.Dispose();
-            }
+            await viewModel.AddFilesAsync(
+                [.. files.Select(file => new PickedFile(file.Path.ToString(), file.Name, () => LocalPathOfAsync(file, viewModel)))]);
         }
-
-        await viewModel.AddFilesAsync(picked);
+        finally
+        {
+            foreach (var file in files)
+                file.Dispose();
+        }
     }
 
     // A phone's picker lends the file through a stream, for as long as it is
