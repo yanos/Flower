@@ -172,6 +172,52 @@ public class SignatureVerifierTests
     }
 
     [Fact]
+    public void Invalid_signatures_do_not_fill_the_replay_guard_or_burn_a_legitimate_nonce()
+    {
+        using var signer = TestSigningKey.Create();
+        using var impostor = TestSigningKey.Create();
+        var guard = new NonceReplayGuard();
+        var now = DateTimeOffset.UtcNow;
+        var (signature, timestamp, nonce) = signer.Sign("GET", "/info", [], []);
+
+        for (var i = 0; i < 200; i++)
+        {
+            var (forged, at, forgedNonce) = impostor.Sign("GET", "/info", [], []);
+            Assert.False(SignatureVerifier.Verify("GET", "/info", [], [], at, forgedNonce, forged,
+                signer.PublicKeyBase64, now, guard, signer.Fingerprint));
+        }
+
+        Assert.False(SignatureVerifier.Verify("GET", "/other-path", [], [], timestamp, nonce, signature,
+            signer.PublicKeyBase64, now, guard, signer.Fingerprint));
+        Assert.Equal(0, guard.Count);
+        Assert.True(SignatureVerifier.Verify("GET", "/info", [], [], timestamp, nonce, signature,
+            signer.PublicKeyBase64, now, guard, signer.Fingerprint));
+        Assert.False(SignatureVerifier.Verify("GET", "/info", [], [], timestamp, nonce, signature,
+            signer.PublicKeyBase64, now, guard, signer.Fingerprint));
+    }
+
+    [Fact]
+    public void Concurrent_copies_of_one_valid_request_are_admitted_once()
+    {
+        using var signer = TestSigningKey.Create();
+        var (signature, timestamp, nonce) = signer.Sign("GET", "/info", [], []);
+        var publicKey = signer.PublicKeyBase64;
+        var fingerprint = signer.Fingerprint;
+        var guard = new NonceReplayGuard();
+        var now = DateTimeOffset.UtcNow;
+        var admitted = 0;
+
+        System.Threading.Tasks.Parallel.For(0, 20, _ =>
+        {
+            if (SignatureVerifier.Verify("GET", "/info", [], [], timestamp, nonce, signature,
+                    publicKey, now, guard, fingerprint))
+                System.Threading.Interlocked.Increment(ref admitted);
+        });
+
+        Assert.Equal(1, admitted);
+    }
+
+    [Fact]
     public void Verify_allows_the_same_nonce_string_from_a_different_fingerprint()
     {
         var (signer, publicKeyBase64) = MakeSigner();

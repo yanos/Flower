@@ -45,13 +45,6 @@ public static class SignatureVerifier
             nonce.Length > NonceReplayGuard.MaxNonceLength)
             return SignatureCheck.Invalid;
 
-        // Recorded before the signature itself is checked - a wrong/forged
-        // signature still burns the nonce, which is fine: a legitimate
-        // caller always generates a fresh nonce per attempt (see
-        // DeviceSigningKey.Sign), so this never blocks a genuine retry.
-        if (!replayGuard.TryRecord(fingerprint, nonce, now))
-            return SignatureCheck.Replayed;
-
         if (!TryParsePublicKey(publicKeyBase64, out var point))
             return SignatureCheck.Invalid;
 
@@ -67,9 +60,16 @@ public static class SignatureVerifier
 
         using var ecdsa = ECDsa.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = point });
         var toVerify = SignedRequestCanonicalizer.Build(method, absolutePath, query, body, timestamp, nonce);
-        return ecdsa.VerifyData(toVerify, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)
+        if (!ecdsa.VerifyData(toVerify, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            return SignatureCheck.Invalid;
+
+        // /info must authenticate before choosing a budget, so strangers can
+        // reach this check even after spending their anonymous allowance.
+        // Only a valid signature may add state to the replay guard. The atomic
+        // insertion still lets exactly one concurrent copy of a request pass.
+        return replayGuard.TryRecord(fingerprint, nonce, now)
             ? SignatureCheck.Valid
-            : SignatureCheck.Invalid;
+            : SignatureCheck.Replayed;
     }
 
     // Also used by the pair-redeem route to check

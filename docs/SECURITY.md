@@ -157,8 +157,12 @@ artwork, media, administration, uploads, discovery and Vibe requests. One
 listener's artwork requests can't consume another listener's playback budget.
 
 Anonymous requests are limited by source address. Failed signatures are
-limited by address and fingerprint, so failures from another address can't
-use up the real device's budget there. IPv6 addresses are grouped by `/64`
+limited by address and fingerprint on gated routes, so failures from another
+address can't use up the real device's budget there. Discovery verifies first:
+all unverified `/info` requests share the same anonymous allowance regardless
+of their claimed fingerprint. Verified devices use their own allowance and
+remain reachable when that address's anonymous allowance is exhausted.
+IPv6 addresses are grouped by `/64`
 for address limits, except link-local addresses.
 
 Limits also apply to request bodies and stored data:
@@ -226,8 +230,6 @@ The build runs from the data directory, which the server can write to. Set
 - A guest re-paired as an administrator switches to the owner's playlist set;
   its old guest playlists aren't automatically transferred.
 - Guest browser history isn't persisted as a separate per-listener history.
-- Authentication failure budgets can reveal coarse differences between a known
-  and unknown fingerprint to a caller willing to exhaust both limits.
 - Flower uses its own signing protocol. It doesn't implement RFC 9421 or
   third-party Subsonic authentication.
 

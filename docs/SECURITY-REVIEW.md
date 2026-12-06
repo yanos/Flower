@@ -292,10 +292,12 @@ run boots. Where it differs from the above:
   than an attacker, and a dropped connection reads to it as "server down".
   `LanGuard` still drops everyone outside the allowed networks.
 - **`/info` is budgeted in two halves**, because it answers strangers rather
-  than refusing them. An unsigned call, from a stranger or a client with no
-  key yet, is charged to the address (120 a minute). A signed one goes through
-  the failure budget and is then charged to the device. That device budget is
-  240 a minute, not 60. A client polls once per address it knows the server by,
+  than refusing them. Since December 2026, it verifies first: every
+  unverified call uses the address's anonymous allowance (120 a minute), and
+  a verified paired caller uses only its own device allowance. A forged claim
+  cannot reveal whether a fingerprint is paired through a different limit,
+  and cannot spend the real device's allowance at the same address. The device
+  budget is 240 a minute, not 60. A client polls once per address it knows the server by,
   every five seconds, and again on every network change. It reads a refusal as
   "unreachable", which is worse than the traffic.
 - **`/stream-tickets` stays outside the sync group** but goes through the same
@@ -514,12 +516,10 @@ learn or write, and September's backlog had two more. All were closed on
   fingerprint is the hash of (`PeerSignatureAuth.VerifySelfSigned`, as
   pairing does). A revoked device still holds that key, so it still hears it
   was revoked. Everyone else gets `null`. `DiscoveryEndpointTests` holds both
-  halves. What is left is coarser: a bare claim of a paired fingerprint is
-  charged to the failed-signature budget and a claim of an unknown one to the
-  anonymous one, so a caller willing to run into both limits can tell them
-  apart. Closing that would mean charging a paired device's polls to its
-  address's anonymous budget, which a stranger on the same address could then
-  spend for it.
+  halves. **The rate-limit distinction was closed in December 2026:**
+  verification now precedes budget selection. All unverified `/info` calls
+  share the anonymous allowance, while verified peers retain their own
+  allowance even when anonymous calls from that address are being refused.
 - **The web UI refuses to be framed.** Every page and file `MapWebUi` serves
   carries `Content-Security-Policy: frame-ancestors 'none'`,
   `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`
@@ -530,15 +530,12 @@ learn or write, and September's backlog had two more. All were closed on
   no control characters, so it cannot start a forged log line; no
   bidirectional overrides; at most 64 characters, cut at a whole character.
   Applied at pairing and on every rename.
-- **The replay guard bounds what a caller who cannot sign may write into it.**
-  Nonces are recorded before the signature is checked, so `NonceReplayGuard`
-  is written to by strangers under keys they choose. A fingerprint or nonce
-  over 64 characters is now refused as malformed before it becomes a key, and
-  the expiry sweep runs every 15 seconds instead of walking the whole
-  dictionary on every insert (`NonceReplayGuardTests`). There is deliberately
-  no ceiling past which new nonces are refused: a full guard would lock out
-  every honest device too, and the request budgets already bound how fast it
-  can fill.
+- **The replay guard accepts only verified signatures** (December 2026).
+  A forged signature no longer adds a nonce or burns a nonce from a genuine
+  request. Concurrent copies of one valid request still admit exactly one.
+  Fingerprints and nonces over 64 characters are refused before storage, and
+  expiry sweeps run every 15 seconds (`NonceReplayGuardTests`,
+  `SignatureVerifierTests`).
 - **Stream tickets are redacted from Flower's logs** (December 2026).
   Tickets remain bearer tokens in media URLs, but the file and console
   formatters and the live-log sink replace their values with `<redacted>`,

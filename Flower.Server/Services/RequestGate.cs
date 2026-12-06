@@ -171,16 +171,10 @@ public sealed class RequestGate(TrustedPeerStore trustedPeers, NonceReplayGuard 
     public bool ChargeDevice(Plane plane, string fingerprint, DateTimeOffset now) =>
         _devices[plane].TryAcquire(fingerprint, now);
 
-    // /info's halves, which it asks separately because it answers a stranger
-    // rather than refusing one.
+    // /info calls this only after authentication failed, regardless of which
+    // fingerprint was claimed. Verified callers use their own Info budget.
     public bool AdmitAnonymousInfo(HttpContext http, DateTimeOffset now) =>
         _anonymousInfo.TryAcquire(RateLimiter.KeyFor(http.Connection.RemoteIpAddress), now);
-
-    public bool FailuresAllow(HttpContext http, string fingerprint, DateTimeOffset now) =>
-        _failures.WouldAllow($"{RateLimiter.KeyFor(http.Connection.RemoteIpAddress)}|{fingerprint}", now);
-
-    public void NoteFailure(HttpContext http, string fingerprint, DateTimeOffset now) =>
-        _failures.TryAcquire($"{RateLimiter.KeyFor(http.Connection.RemoteIpAddress)}|{fingerprint}", now);
 
     // A body is coming and nobody said how long - chunked on HTTP/1.1, or an
     // HTTP/2 stream left open. Asked of the body-detection feature rather than

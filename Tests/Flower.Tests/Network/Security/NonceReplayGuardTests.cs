@@ -5,8 +5,8 @@ using Flower.Tests.TestSupport;
 
 namespace Flower.Tests.Network.Security;
 
-// The replay guard is written to before a signature is checked, so a caller
-// who cannot sign chooses its keys - docs/CODE-REVIEW-2026-09.md B2 and C4.
+// Only verified signatures reach the guard. It also bounds key lengths and
+// sweeps expired entries - docs/CODE-REVIEW-2026-09.md B2 and C4.
 public class NonceReplayGuardTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 18, 12, 0, 0, TimeSpan.Zero);

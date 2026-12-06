@@ -78,32 +78,21 @@ public static class DiscoveryEndpoints
             // Read once per request rather than per use, so the two fields
             // below cannot come from different edits of the same file.
             var options = optionsMonitor.CurrentValue;
-            // Budgeted like everything else since docs/SECURITY.md
-            // step 2, which found this route answering without limit. It
-            // answers strangers rather than refusing them, so the halves are
-            // asked separately (see RequestGate): a caller that did not try to
-            // sign - a stranger, or a client before it has a key - is one
-            // address's anonymous budget, and a signed one is checked like any
-            // other and then charged to its own device.
+            // Verify before choosing a budget. A claimed fingerprint and a
+            // junk signature must not reveal whether a key is on file by
+            // getting a different allowance. Every unverified request uses
+            // the same anonymous budget; a verified peer bypasses it, even
+            // when a stranger at the same address has spent it all.
             var now = DateTimeOffset.UtcNow;
-            var claimed = DeviceSignatureAuth.GetIdentityValue(context.Request, SignedIdentity.FingerprintHeader);
-            var signed = !string.IsNullOrEmpty(claimed)
-                && trustedPeers.GetPublicKey(claimed) != null
-                && !string.IsNullOrEmpty(DeviceSignatureAuth.GetIdentityValue(context.Request, SignedIdentity.SignatureHeader));
-
-            if (!signed && !gate.AdmitAnonymousInfo(context, now))
-                return RateLimitResponse.TooManyRequests(context);
-            if (signed && !gate.FailuresAllow(context, claimed!, now))
-                return RateLimitResponse.TooManyRequests(context);
-
             // GET, so the signed body is always empty.
             var caller = DeviceSignatureAuth.AuthenticateTrustedPeer(
                 context.Request, [], trustedPeers, replayGuard);
             var callerIsTrusted = caller.Failure == PeerAuthFailure.None;
 
-            if (signed && caller.Failure == PeerAuthFailure.BadSignature)
-                gate.NoteFailure(context, claimed!, now);
-            if (callerIsTrusted && !gate.ChargeDevice(RequestGate.Plane.Info, caller.Fingerprint!, now))
+            var admitted = callerIsTrusted
+                ? gate.ChargeDevice(RequestGate.Plane.Info, caller.Fingerprint!, now)
+                : gate.AdmitAnonymousInfo(context, now);
+            if (!admitted)
                 return RateLimitResponse.TooManyRequests(context);
             // Whether the caller said anything about itself at all, kept apart
             // from whether it proved it: AuthenticateTrustedPeer answers both

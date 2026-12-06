@@ -72,11 +72,11 @@ signed route. The signature covers the body only when its length is stated.
 | Media | device | `/stream`, `/download`, `/stream-tickets` | 240 / 60s |
 | Admin | device | `/api/admin/*` not listed below | 120 / 60s |
 | Mirror | device | `/api/admin/library/uploads*`, `/move`, `/tags`, `/artwork` | 3000 / 60s |
-| Info | device | `/info`, signed | 240 / 60s |
+| Info | device | `/info`, verified paired signature | 240 / 60s |
 | Vibe | device | `/vibe/preview`, `/vibe/endless`, `/vibe-playlists/{id}/extend` | 60 / 60s |
 | Strangers | address | Any gated route, no fingerprint or none on file | 30 / 60s |
-| Failures | address + device | Any route, a signature that failed | 10 / 60s |
-| Anonymous info | address | `/info`, unsigned | 120 / 60s |
+| Failures | address + device | Gated routes, a signature that failed (excludes `/info`) | 10 / 60s |
+| Anonymous info | address | `/info`, no verified paired signature, including missing, invalid, stale or replayed signatures | 120 / 60s |
 | Pairing | address | `pair-redeem` | 5 / 60s |
 | Wrong pairing codes | the whole server | `pair-redeem`, a code that is not good | 20 / 10 min, then every outstanding code is cancelled |
 
@@ -88,6 +88,11 @@ Unknown devices are rejected before body buffering. Failed signatures are
 counted by address and fingerprint, so failures from another address don't
 spend the real device's budget. Each budget is separate: artwork requests,
 for example, don't consume the playback allowance.
+
+`/info` verifies before selecting a budget. Every unverified request shares
+the address's anonymous allowance, whether the claimed fingerprint is known
+or unknown. Verified paired devices bypass that allowance, even if a stranger
+at the same address has exhausted it; their own Info allowance still applies.
 
 ## Authentication: a signed request
 
@@ -152,12 +157,13 @@ against another id.
 ### What is checked
 
 1. The timestamp is within **60 seconds** of the server's clock, either way.
-2. The `(fingerprint, nonce)` pair has not been seen (remembered for 120s).
-   The nonce is recorded *before* the signature is checked, so a failed attempt
-   burns it too — sign afresh for every attempt, including each of a probe, a
-   body GET and a reopen of the same stream.
-3. The signature verifies against the key **on file** for that fingerprint —
-   never one offered on the request. `pair-redeem` is the single exception.
+2. Authentication verifies against the key **on file** for that fingerprint.
+   `pair-redeem` and `/info`'s proof that an untrusted caller owns its claimed
+   key use the offered key instead; that proof grants no paired-device access.
+3. The `(fingerprint, nonce)` pair has not been seen (remembered for 120s).
+   Only a verified signature records a nonce. Recording is atomic, so
+   concurrent copies of one valid request admit exactly one. Sign afresh for
+   every attempt, including each probe, body GET and reopen of the same stream.
 
 ### What the server signs back
 
@@ -249,7 +255,7 @@ to identify and authenticate the discovered server.
 ### `GET /api/localsend/v2/info`
 
 Authentication is optional; the network allow-list and rate limits still apply.
-Unsigned requests return public identity fields. Verified requests return
+Unverified requests return public identity fields. Verified requests return
 paired-only fields and consume the device's budget. Responses to requests
 with a nonce are signed.
 

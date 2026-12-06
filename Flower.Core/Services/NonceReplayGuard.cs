@@ -12,18 +12,13 @@ namespace Flower.Services;
 // purely to bound memory - a pruned nonce isn't "safe to reuse again," its
 // timestamp will already be rejected as stale by then regardless.
 //
-// The nonce is recorded before the signature is checked (see
-// SignatureVerifier.Check), so this is a dictionary a caller who cannot sign
-// writes to, under keys it chooses - the hazard RateLimiter next door is
-// written around, and this is written around it the same way. Each key is
-// bounded (MaxFingerprintLength, MaxNonceLength, checked by the verifier
-// before anything is recorded), and the expiry sweep runs at most once per
-// PruneEvery rather than on every insert, which used to make each insert cost
-// a walk of everything already held. How many entries there can be is then the
-// request budgets' business (RequestGate): at most what they let through in one
-// retention window, plus one sweep interval. There is no ceiling
-// past which new nonces are refused, deliberately - a full guard would refuse
-// every honest device along with whoever filled it.
+// SignatureVerifier records a nonce only after its signature verifies, so a
+// caller who cannot sign cannot grow this dictionary or burn another device's
+// nonce. Each key is bounded (MaxFingerprintLength, MaxNonceLength, checked by
+// the verifier before anything is recorded), and the expiry sweep runs at most
+// once per PruneEvery rather than walking all entries on every insert. There
+// is no ceiling past which new nonces are refused, deliberately - a full guard
+// would refuse every honest device along with whoever filled it.
 public sealed class NonceReplayGuard
 {
     private static readonly TimeSpan RetainFor = TimeSpan.FromSeconds(120);
