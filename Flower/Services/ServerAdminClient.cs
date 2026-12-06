@@ -238,7 +238,7 @@ public sealed class ServerAdminClient(
             bytes, mimeType, ct, HttpCompletionOption.ResponseHeadersRead);
 
         var mediaType = response.Content.Headers.ContentType?.MediaType;
-        if (!string.Equals(mediaType, "application/x-ndjson", StringComparison.OrdinalIgnoreCase))
+        if (mediaType is null || !string.Equals(mediaType, "application/x-ndjson", StringComparison.OrdinalIgnoreCase))
             throw new ServerAdminException(response.StatusCode, NotTheApi(method.Method, path, response.StatusCode, mediaType ?? "no content type"));
 
         using var reader = new System.IO.StreamReader(await response.Content.ReadAsStreamAsync(ct));
