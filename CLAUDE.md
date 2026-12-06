@@ -57,7 +57,7 @@ is left. Read the relevant one before touching that area.
 - `REMOTE-TRANSPORT-PLAN.md` — Tailscale vs Cloudflare Tunnel vs `tsnet`.
 - `CITED-DECISIONS.md` — resolves source comments citing a retired review's tier or finding number, including every finding of the September and October 2026 code reviews (all closed).
 - `USER-FLOW-REVIEW.md` — open findings of the `user-flow-review` skill: data loss, wrong actions, dead ends. An open P0 blocks `/release`. Exists only while a finding is open.
-- `SYNC-PLAN.md` — device↔server sync, ingest (admin devices mirroring files, edits, moves and removals to the server), Music.app history, Flower's own folder.
+- `SYNC-PLAN.md` — device↔server sync, ingest (admin devices mirroring files, edits, moves and removals to the server), Music.app history, Flower's own folder, where added songs go (the server's song path format).
 - `UPDATES-PLAN.md` — update channels (Stable, Beta, Dev), Install on the desktops, updating and restarting the server from an administrator's app.
 - `PLAYLIST-SYNC-PLAN.md` — lasting playlist entries, server revisions and three-way merge; fixes UF-18 to UF-24. All three phases are built.
 - `AUDIO-QUALITY-PLAN.md` — render-path defects and PCM-level tests, the float pipeline and output stage, and the audiophile features (EQ, gapless, hi-res, DSD, low latency); what is left is at the top.
@@ -69,8 +69,8 @@ is left. Read the relevant one before touching that area.
 - `LOCALIZATION-PLAN.md` — translating the app, not started: resx with ICU patterns in the client only, English identifiers to remove first, how translations are made and kept current.
 - `AIRPLAY-BLUETOOTH-PLAN.md`, `MEDIA-KEYS-PLAN.md`, `STORE-DEPLOYMENT-PLAN.md`, `PERFORMANCE-TRACKING-PLAN.md`, `STREAMING-SERVICES-PLAN.md`.
 
-Issues: GitHub Issues on `yanos/Flower` via `gh`. Domain docs: `CONTEXT.md` and
-`docs/adr/` don't exist yet, which is fine.
+Issues: GitHub Issues on `yanos/Flower` via `gh`. Domain terms: `GLOSSARY.md`.
+`docs/adr/` doesn't exist yet, which is fine.
 
 ## Build & Run
 

@@ -85,6 +85,10 @@ public static class SyncProtocol
 // (MusicLibrarySettings.EndlessPlayEnabled), which a device's own switch
 // needs. Verified callers only.
 //
+// SongPathFormat is where this server files a song added to its library, for
+// a paired device to file its own drops the same way (MusicLibrarySettings.
+// ImportFolderFormat). Verified callers only.
+//
 // ListeningToken is the server's Library.ListeningToken, which moves on plays
 // where LibraryToken does not, for an owner's device to follow through GET
 // /listening. Administrators only, like the route: see ListeningChangesDto.
@@ -96,4 +100,9 @@ public sealed record SyncInfoResponseDto(
     string? IconEmoji = null, string? IconToken = null,
     string? VibePlaylists = null, int? VibePercent = null, bool? EndlessPlay = null,
     string? ListeningToken = null,
-    int? ProtocolMajor = null, string? ServerVersion = null, List<string>? Capabilities = null);
+    int? ProtocolMajor = null, string? ServerVersion = null, List<string>? Capabilities = null,
+    SongPathFormatDto? SongPathFormat = null);
+
+// A song path format on the wire (SongPathFormat): FileNameFormat is null when
+// a song keeps its own file name.
+public sealed record SongPathFormatDto(string FolderFormat, string? FileNameFormat);

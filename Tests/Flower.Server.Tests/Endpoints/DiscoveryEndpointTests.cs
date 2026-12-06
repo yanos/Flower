@@ -183,6 +183,31 @@ public class DiscoveryEndpointTests(FlowerServerFixture server) : IClassFixture<
         }
     }
 
+    // Where added songs are filed, which a paired device files its own drops
+    // by: the library's business, so a device the server trusts hears it.
+    [Fact]
+    public async Task Tells_only_a_device_it_trusts_where_it_files_added_songs()
+    {
+        var trustedPeers = server.Services.GetRequiredService<TrustedPeerStore>();
+        var device = NewDevice();
+        await trustedPeers.ApproveAsync(device.Fingerprint, "Test peer", device.PublicKeyBase64);
+        try
+        {
+            var (_, anonymous) = await GetInfoAsync();
+            var (_, trusted) = await GetInfoAsync(signer: device);
+
+            Assert.True(!anonymous.TryGetProperty("songPathFormat", out var hidden)
+                        || hidden.ValueKind == JsonValueKind.Null);
+            var format = trusted.GetProperty("songPathFormat");
+            Assert.Equal(SongPathFormat.DefaultFolderFormat, format.GetProperty("folderFormat").GetString());
+            Assert.Equal(JsonValueKind.Null, format.GetProperty("fileNameFormat").ValueKind);
+        }
+        finally
+        {
+            await trustedPeers.RevokeAsync(device.Fingerprint);
+        }
+    }
+
     // A revoked device still holds the key it paired with, and signs with it;
     // that is what earns it a "no" rather than the null a bare claim gets.
     [Fact]

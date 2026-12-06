@@ -327,7 +327,7 @@ public sealed class FlowerFolder(AppSettings settings, Func<Task> saveSettings, 
     // there: another server's, or anything else.
     private static string FreeServerName(string servers, string? alias)
     {
-        var name = LibraryDrop.Segment(alias, "Server");
+        var name = SongPathFormat.Segment(alias, "Server");
         var candidate = Path.Combine(servers, name);
         for (var n = 2; StateOf(candidate) != FolderState.Free; n++)
             candidate = Path.Combine(servers, $"{name} {n}");

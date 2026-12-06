@@ -68,6 +68,11 @@ public sealed class LocalSettingsBackend(MainViewModel viewModel, Flower.Control
         PairedServerImportsMusicAppPlays = ViewModel.PairedServerImportsMusicAppPlays,
         PairedServerName = ViewModel.PairedServerAlias,
         PairedServerEndlessPlay = ViewModel.EndlessPlayOffered(),
+        // The format songs added here are filed by: the server's on a paired
+        // device, shown and never saved over this device's own.
+        ImportFolderFormat = ViewModel.ShownSongPathFormat.FolderFormat,
+        RenameImportsFromTags = ViewModel.ShownSongPathFormat.Rename,
+        ImportFileNameFormat = ViewModel.ShownSongPathFormat.FileNameFormat,
     });
 
     // The Library tab's *content* only stops making sense once this device is
@@ -101,6 +106,11 @@ public sealed class LocalSettingsBackend(MainViewModel viewModel, Flower.Control
 
         ViewModel.SyncPlayCountFromITunes = draft.SyncPlayCountFromITunes;
         ViewModel.SyncDateAddedFromITunes = draft.SyncDateAddedFromITunes;
+
+        // Paired, the page showed the server's format, which is not this
+        // device's to change.
+        if (CanManageLocalLibrary)
+            ViewModel.SetOwnSongPathFormat(draft.ImportFolderFormat, draft.RenameImportsFromTags, draft.ImportFileNameFormat);
 
         if (draft.LibraryPathsChanged)
             await ViewModel.SaveLibraryPathsAsync(draft.LibraryPaths.ToList());

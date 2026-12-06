@@ -149,46 +149,38 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         }
     }
 
-    // Where a song copied into the library is filed (SongPathFormat), set in
-    // the desktop's Settings > Library and saved as it is typed.
-    public string ImportFolderFormat
+    // Where a song copied into the library is filed (SongPathFormat). Unpaired,
+    // this device's own; paired, its server's as last heard, even while the
+    // server is out of reach, and the default until it has said. The own one
+    // is kept meanwhile for when this device is unpaired. See docs/SYNC-PLAN.md,
+    // "Where added songs go".
+    public SongPathFormat ImportPathFormat => IsPairedToServer
+        ? _appSettings.PairedServerSongPathFormat is { } server ? SongPathFormat.From(server) : SongPathFormat.Default
+        : SongPathFormat.From(_appSettings);
+
+    private bool IsPairedToServer => !string.IsNullOrEmpty(_appSettings.PairedServerFingerprint);
+
+    // This device's own format's three settings, as Settings > Library edits
+    // them (LocalSettingsBackend). Never the server's.
+    public (string FolderFormat, bool Rename, string FileNameFormat) OwnSongPathFormat =>
+        (_appSettings.ImportFolderFormat ?? "", _appSettings.RenameImportsFromTags, _appSettings.ImportFileNameFormat ?? "");
+
+    // What Settings shows: the server's on a paired device, else this one's.
+    public (string FolderFormat, bool Rename, string FileNameFormat) ShownSongPathFormat =>
+        IsPairedToServer && ImportPathFormat is var server
+            ? (server.FolderFormat ?? "", server.FileNameFormat != null, server.FileNameFormat ?? SongPathFormat.DefaultFileNameFormat)
+            : OwnSongPathFormat;
+
+    public void SetOwnSongPathFormat(string folderFormat, bool rename, string fileNameFormat)
     {
-        get => _appSettings.ImportFolderFormat ?? "";
-        set => SetImportFormat(() => _appSettings.ImportFolderFormat != value, () => _appSettings.ImportFolderFormat = value);
-    }
-
-    public bool RenamesImportsFromTags
-    {
-        get => _appSettings.RenameImportsFromTags;
-        set => SetImportFormat(() => _appSettings.RenameImportsFromTags != value, () => _appSettings.RenameImportsFromTags = value);
-    }
-
-    public string ImportFileNameFormat
-    {
-        get => _appSettings.ImportFileNameFormat ?? "";
-        set => SetImportFormat(() => _appSettings.ImportFileNameFormat != value, () => _appSettings.ImportFileNameFormat = value);
-    }
-
-    public SongPathFormat ImportPathFormat => new(
-        _appSettings.ImportFolderFormat,
-        _appSettings.RenameImportsFromTags ? _appSettings.ImportFileNameFormat ?? "" : null);
-
-    // What the formats make of a made-up song, shown under them.
-    public string ImportPathExample => ImportPathFormat.Example();
-
-    public static string ImportFormatTags { get; } =
-        "Tags: " + string.Join(", ", SongPathFormat.TagNames.Select(t => "{" + t + "}"))
-        + ". \"/\" starts a folder; text in [ ] is left out when a tag in it is empty.";
-
-    private void SetImportFormat(Func<bool> changes, Action store,
-        [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
-    {
-        if (!changes())
+        if (OwnSongPathFormat == (folderFormat, rename, fileNameFormat))
             return;
-        store();
+        var before = SongPathFormat.From(_appSettings);
+        _appSettings.ImportFolderFormat = folderFormat;
+        _appSettings.RenameImportsFromTags = rename;
+        _appSettings.ImportFileNameFormat = fileNameFormat;
         SaveSettings();
-        OnPropertyChanged(property);
-        OnPropertyChanged(nameof(ImportPathExample));
+        _logger.LogInformation("Added songs are filed by {Format}, until now {Previous}", SongPathFormat.From(_appSettings), before);
     }
 
     // What Track Info shows and edits, on either head - see TrackInfoViewModel.
@@ -3216,7 +3208,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         string? outcome;
         using (var busy = _busy.BeginScope("Adding songs…"))
         {
-            var result = await new LibraryDrop(roots, _logger, path => _libraryMirror?.NoteWhole(path), format: ImportPathFormat).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
+            var format = ImportPathFormat;
+            if (IsPairedToServer)
+            {
+                _logger.LogInformation(
+                    "Filing dropped songs by {Server}'s format {Format}, heard {Since}; last synced {LastSynced}",
+                    _appSettings.PairedServerAlias, format,
+                    _appSettings.PairedServerSongPathFormatSince?.ToString("u") ?? "never, so the default",
+                    _appSettings.PairedServerLastSyncedAt?.ToString("u") ?? "never");
+            }
+            var result = await new LibraryDrop(roots, _logger, path => _libraryMirror?.NoteWhole(path), format: format).PrepareAsync(paths, busy.CountingSongs("Copying into the library"));
             _logger.LogInformation("Dropped songs: {Count} to add, {Copied} copied into {Root}, {Failed} could not be copied",
                 result.Files.Count, result.Copied, roots[0], result.Failed);
 

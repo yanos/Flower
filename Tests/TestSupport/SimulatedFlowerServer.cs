@@ -118,6 +118,9 @@ public sealed class SimulatedFlowerServer : IDisposable
 
     private readonly LibraryIngest? _ingest;
 
+    // Where an upload asking to be filed by format goes (LibraryIngest).
+    public SongPathFormat SongPathFormat { get; set; } = SongPathFormat.Default;
+
     // What POST /library/removed/restore does for a replaced file.
     public Task<ReplacementResult> RestoreReplacedAsync(string path) => _ingest!.RestoreReplacedAsync(path);
 
@@ -135,7 +138,8 @@ public sealed class SimulatedFlowerServer : IDisposable
             _ingest = new LibraryIngest(
                 Library, () => [musicFolder], musicFolder + "-staging",
                 new Flower.Importer.Importer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Flower.Importer.Importer>.Instance),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, new FakeAudioProbe());
+                Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, new FakeAudioProbe(),
+                songPathFormat: () => SongPathFormat);
         }
 
         _http = new FakePeerHttpServer(HandleAsync);

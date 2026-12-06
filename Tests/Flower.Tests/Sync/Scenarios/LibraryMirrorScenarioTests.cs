@@ -1982,6 +1982,71 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Empty(server.Library.RemovedTracks);
     }
 
+    // The server files a song added in its folder by its own format; a
+    // device that predicted another place (here the default, before it heard
+    // the server's) moves its copy to match.
+    [Fact]
+    public async Task A_dropped_song_the_server_files_elsewhere_is_moved_here_to_match()
+    {
+        var server = NewServer();
+        server.SongPathFormat = new SongPathFormat("{Album}", "{Title}");
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        var outside = TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New", artist: "Grouper", album: "Shade");
+
+        await mac.DropAsync(outside);
+        await mac.SyncAsync(server);
+
+        Assert.True(File.Exists(ServerPath(server, "Shade/New.wav")));
+        Assert.Equal(mac.FlowerPathOf("Shade/New.wav"), mac.Single("New").Path);
+        Assert.True(File.Exists(mac.FlowerPathOf("Shade/New.wav")));
+        Assert.False(Directory.Exists(mac.FlowerPathOf("Grouper")));
+        Assert.True(File.Exists(outside));
+        Assert.Empty(mac.Settings.SongsAwaitingServerPath);
+    }
+
+    [Fact]
+    public async Task A_copy_that_cannot_move_yet_is_moved_by_a_later_round()
+    {
+        var server = NewServer();
+        server.SongPathFormat = new SongPathFormat("{Album}", null);
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New", artist: "Grouper", album: "Shade"));
+        // A file where the folder has to go.
+        File.WriteAllText(mac.FlowerPathOf("Shade"), "in the way");
+
+        await mac.SyncAsync(server);
+
+        Assert.Equal(mac.FlowerPathOf("Grouper/Shade/new.wav"), mac.Single("New").Path);
+        Assert.Single(mac.Settings.SongsAwaitingServerPath);
+
+        File.Delete(mac.FlowerPathOf("Shade"));
+        await mac.SyncAsync(server);
+
+        Assert.Equal(mac.FlowerPathOf("Shade/new.wav"), mac.Single("New").Path);
+        Assert.Empty(mac.Settings.SongsAwaitingServerPath);
+    }
+
+    // The device's copy then sits at another name than the server's, which
+    // is not a move to tell the server about.
+    [Fact]
+    public async Task A_name_taken_here_by_another_file_is_numbered_and_the_server_keeps_its_place()
+    {
+        var server = NewServer();
+        server.SongPathFormat = new SongPathFormat("{Album}", null);
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        await mac.DropAsync(TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New", artist: "Grouper", album: "Shade"));
+        TaggedAudioFile.Create(mac.ServerFolderPath, "Shade/new.wav", "Somebody else's", seed: 7);
+
+        await mac.SyncAsync(server);
+        await mac.SyncAsync(server);
+
+        Assert.Equal(mac.FlowerPathOf("Shade/new 2.wav"), mac.Single("New").Path);
+        Assert.Equal(ServerPath(server, "Shade/new.wav"), server.Library.Tracks.Single(t => t.Title == "New").Path);
+    }
+
     // Unpairing keeps the server's folder: the songs downloaded from it stay
     // in the library as this device's own files, and pairing with the same
     // server again lends them back without a download.
@@ -2213,6 +2278,30 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         var mine = mac.Single("New");
         Assert.NotNull(mine.Path);
         Assert.True(mine.IsLocallyDownloaded);
+    }
+
+    // Filed its own way on the server: the copy follows it there, as it would
+    // an upload the server filed elsewhere.
+    [Fact]
+    public async Task A_dropped_song_the_server_already_has_elsewhere_is_moved_to_where_the_server_keeps_it()
+    {
+        var server = NewServer();
+        ServerFile(server, "Old Layout/new.wav", "New");
+        var mac = NewDevice(pairedSources: true);
+        mac.PairWith(server);
+        var outside = TaggedAudioFile.Create(DataDirectory, "Desktop/new.wav", "New");
+
+        await mac.DropAsync(outside);
+        await mac.SyncAsync(server);
+        mac.Scan();
+        await mac.SyncAsync(server);
+
+        var mine = mac.Single("New");
+        Assert.True(mine.IsLocallyDownloaded);
+        Assert.Equal(mac.FlowerPathOf("Old Layout/new.wav"), mine.Path);
+        Assert.Equal(ServerPath(server, "Old Layout/new.wav"), Assert.Single(server.Library.Tracks).Path);
+        Assert.False(Directory.Exists(mac.FlowerPathOf("Artist")));
+        Assert.True(File.Exists(outside));
     }
 
     private static async Task BringInAsync(Device mac, bool dropped, string file)
@@ -3258,7 +3347,9 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         await mac.SyncAndWaitAsync(server);
         Assert.Single(server.Library.Tracks);
 
-        File.WriteAllBytes(arriving, whole);
+        // Filed by the server meanwhile, and followed here: the copy goes on
+        // into the same file where it now is, as an open file does.
+        File.WriteAllBytes(mac.Library.Tracks.Single().Path!, whole);
         mac.Scan();
         await mac.SyncAndWaitAsync(server);
 

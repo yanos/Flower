@@ -291,6 +291,9 @@ public static class AdminEndpoints
                 VibeClipsPerSong = before.VibeClipsPerSong,
                 EndlessPlayEnabled = before.EndlessPlayEnabled,
                 SemanticAudioPaused = before.SemanticAudioPaused,
+                ImportFolderFormat = before.ImportFolderFormat,
+                RenameImportsFromTags = before.RenameImportsFromTags,
+                ImportFileNameFormat = before.ImportFileNameFormat,
             };
 
             // Compared against the *resolved* name, not the configured one: an
@@ -387,6 +390,21 @@ public static class AdminEndpoints
                 after.VibeClipsPerSong = vibeClips;
                 values[nameof(FlowerServerOptions.VibeClipsPerSong)] = JsonValue.Create(vibeClips);
             }
+            if (update.ImportFolderFormat is { } folderFormat && folderFormat != before.ImportFolderFormat && Editable(nameof(FlowerServerOptions.ImportFolderFormat)))
+            {
+                after.ImportFolderFormat = folderFormat;
+                values[nameof(FlowerServerOptions.ImportFolderFormat)] = JsonValue.Create(folderFormat);
+            }
+            if (update.RenameImportsFromTags is { } rename && rename != before.RenameImportsFromTags && Editable(nameof(FlowerServerOptions.RenameImportsFromTags)))
+            {
+                after.RenameImportsFromTags = rename;
+                values[nameof(FlowerServerOptions.RenameImportsFromTags)] = JsonValue.Create(rename);
+            }
+            if (update.ImportFileNameFormat is { } fileNameFormat && fileNameFormat != before.ImportFileNameFormat && Editable(nameof(FlowerServerOptions.ImportFileNameFormat)))
+            {
+                after.ImportFileNameFormat = fileNameFormat;
+                values[nameof(FlowerServerOptions.ImportFileNameFormat)] = JsonValue.Create(fileNameFormat);
+            }
 
             if (values.Count > 0)
             {
@@ -406,6 +424,12 @@ public static class AdminEndpoints
                 logger.LogInformation(
                     "{Fingerprint} updated server settings: {Keys}",
                     context.Items[AdminFingerprintKey], string.Join(", ", values.Keys));
+                if (SongPathFormat.From(after) is var format && format != SongPathFormat.From(before))
+                {
+                    logger.LogInformation(
+                        "{Fingerprint} changed where added songs are filed from {Before} to {After}",
+                        context.Items[AdminFingerprintKey], SongPathFormat.From(before), format);
+                }
             }
 
             // Turning an iTunes switch on has no visible effect until something
@@ -1238,7 +1262,10 @@ public static class AdminEndpoints
             AiFeaturesEnabled: options.AiFeaturesEnabled,
             VibeEnabled: options.VibeEnabled,
             VibeClipsPerSong: options.VibeClipsPerSong,
-            EndlessPlayEnabled: options.EndlessPlayEnabled);
+            EndlessPlayEnabled: options.EndlessPlayEnabled,
+            ImportFolderFormat: options.ImportFolderFormat,
+            RenameImportsFromTags: options.RenameImportsFromTags,
+            ImportFileNameFormat: options.ImportFileNameFormat);
     }
 
     // Every address this server is known by, the one the admin's own browser

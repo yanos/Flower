@@ -133,13 +133,6 @@ namespace Flower.Persistence
         [JsonConverter(typeof(JsonStringEnumConverter<ArtworkPlacement>))]
         public ArtworkPlacement ArtworkPlacement { get; set; } = ArtworkPlacement.Files;
 
-        // Where a song copied into the library is filed (SongPathFormat): its
-        // folders, and its file name from its tags when RenameImportsFromTags.
-        // Set in Settings > Library on the desktop (MainViewModel.ImportFolderFormat).
-        public string ImportFolderFormat { get; set; } = SongPathFormat.DefaultFolderFormat;
-        public bool RenameImportsFromTags { get; set; }
-        public string ImportFileNameFormat { get; set; } = SongPathFormat.DefaultFileNameFormat;
-
         // Songs taken off Recently Played from their menu, each with the last
         // time it had started when it was - see
         // HomeViewModel.HideFromRecentlyPlayed. Keyed by song id.
@@ -235,6 +228,19 @@ namespace Flower.Persistence
         // (DiscoveredDevice.ServerEndlessPlay), which this device's own
         // switch needs. Null until it has said.
         public bool? PairedServerEndlessPlay { get; set; }
+
+        // The paired server's song path format (DiscoveredDevice.ServerSongPathFormat),
+        // which files every song added here while paired - see
+        // MainViewModel.ImportPathFormat. Remembered, with when it was first
+        // heard, for a drop made while the server is out of reach. Null until
+        // it has said, which files by SongPathFormat.Default.
+        public SongPathFormatDto? PairedServerSongPathFormat { get; set; }
+        public DateTimeOffset? PairedServerSongPathFormatSince { get; set; }
+
+        // Songs uploaded from the server's folder that the server filed
+        // somewhere else, and that are still to be moved there here: their
+        // paths on this device. See LibraryMirrorService.PutWhereServerFiled.
+        public List<string> SongsAwaitingServerPath { get; set; } = [];
 
         // This device's master switch over its AI features (Settings > AI
         // Features): off, it uses neither Vibe Playlists nor Endless Play,

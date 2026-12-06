@@ -1276,7 +1276,7 @@ A file of a song that was only streamed becomes that song's file, whether the wa
 
 A file's path is where it was put; its tags are what it is. Flower does not rename a file when Track Info edits its artist or album — not on the server, not on a device. The server's layout is the owner's (on a NAS other tools may read), a rename on the server becomes a move on every device holding a copy, and renaming on edit turns every typo fix into a cascade of moves. The catalog shows tags, so a song whose folder name is out of date looks right everywhere it is played.
 
-**TODO, later: an opt-in naming scheme.** A server setting, off by default, that names every file from its tags by a pattern (something like `{album artist}/{album}/{disc}-{track} {title}`), so that folders and filenames are uniform across the whole library. With it on, the rule above inverts: a tag edit renames the file on the server, devices follow through the existing sideways move (`ApplyMoves`), and an upload lands at the name the pattern gives rather than the path it had on the device. It belongs to the server, because the layout is the server's and two devices with different patterns would fight over it. Switching it on is a one-time rename of the whole library, which wants a preview of what moves first. Off, nothing changes from what this section says.
+**Half built: the server's song path format.** A song added in the server's folder now lands where the server's format puts it ("Where added songs go" below). The rest is issue #3: refiling the songs already there, and whether a tag edit renames its file. Until then the rule above stands for every song already in the library.
 
 Music.app does rename, though: with "Keep Music Media folder organised" on, editing an album in Music.app moves its files. Two things follow:
 
@@ -1336,7 +1336,7 @@ Under this design a paired device has no library folders, and one that pairs wit
 
 - A file vanishing from the Music.app source drops it from this device's library and leaves the server's song and every other device's copy alone.
 - A file in `Automatically Add to Music.localized`, a Podcasts file and an `.m4p` are never scanned or offered.
-- An import on a paired device lands in Flower's folder under `<album artist>/<album>/`, uploads, then reads as a download; deleting it afterwards sends no removal.
+- An import on a paired device lands in Flower's folder where the server's song path format puts it, uploads, then reads as a download; deleting it afterwards sends no removal.
 - A guest's import stays local and is never offered.
 - A download whose destination is occupied by an unknown file takes the id-named fallback; an existing unmarked `~/Music/Flower` with content is not written to before the question is answered.
 - Music.app renaming a file and changing its album in one go is recognised as a move plus a tag edit, not a new song; the server's copy moves only when its relative path was the Mac's old one.
@@ -1359,7 +1359,7 @@ Under this design a paired device has no library folders, and one that pairs wit
 
 - **`Local` is an ordinary library folder.** It is seeded on the first run instead of `~/Music`, and Settings lists it like any other: it can be removed, and other folders can be added beside it. Seeding `~/Music` as well would nest `Local` inside another root, which gives one file two relative paths. Someone whose music is already in `~/Music` adds it once.
 - **Unpaired imports and drops go into `Local`** while it is on the list, even when other folders are there too: Flower copies only into a folder it owns, the way Music.app copies into its own media folder. Without `Local`, the first library folder, as today.
-- **A server's folder is named after the server when this device first pairs with it**, through `LibraryDrop.Segment`, and is never renamed: a renamed server keeps its folder. Two servers with the same name get `Lambda 2`. What identifies the folder is the server's fingerprint, written into the folder's own `.flower` marker, and the path, remembered in settings; never the name.
+- **A server's folder is named after the server when this device first pairs with it**, through `SongPathFormat.Segment`, and is never renamed: a renamed server keeps its folder. Two servers with the same name get `Lambda 2`. What identifies the folder is the server's fingerprint, written into the folder's own `.flower` marker, and the path, remembered in settings; never the name.
 - **While paired, downloads and imports go into that server's folder.** The rules for Flower's folder carry over unchanged: add-only (`DeviceLibraryFolders.AddOnlyRoots`), and an import becomes a lent download once the server has it.
 
 **Flower never moves a song between these folders.** Pairing and unpairing change how a folder's songs are treated, never where their files are. Moving would mean name collisions, a move cut short by a crash or a quit (songs left in a folder that has stopped being scanned drop out of the library), and gigabytes of renames, for nothing a change of treatment does not already give.
@@ -1410,6 +1410,28 @@ Other folders a device had before pairing are "Folders a device had before pairi
 - Pairing again with the same server lends the folder's songs without a download; pairing with another server asks before offering the old folder's songs, and a no uploads none of them.
 - On an administrator's device, a song in `Local` uploads and is then lent in place; deleting it sends no removal. On a guest's, it stays the device's own.
 - The one-time move takes every known top-level file into the server's folder at the same relative path, leaves an unknown file alone, numbers a different file in the way, and finishes after being cut short.
+
+## Where added songs go: the server's song path format — done
+
+A song Flower copies in (a drop, File > Import) is filed below its library folder by a song path format (`SongPathFormat`, `GLOSSARY.md`): folders, and optionally a file name, built from its tags. Unpaired, a device files by its own, set in Settings > Library > Added songs. Paired, the server's format is the one that counts, for administrators and listeners alike, so `Servers/<name>` keeps one layout whoever put files there.
+
+- **The setting is the server's.** `ImportFolderFormat`, `RenameImportsFromTags` and `ImportFileNameFormat` live in `MusicLibrarySettings`, so the app and the server share the field, like `AiFeaturesEnabled`. They are edited in the server's settings page (and an administrator's app, through `RemoteServerSettingsBackend`), and `/info` gives the effective format to every verified caller (`songPathFormat`).
+- **A paired device shows it read-only.** Settings > Library shows the server's format and example, says which server sets it, and tells an administrator where to change it. The device's own format stays saved and comes back when it is unpaired.
+- **The last format heard is used.** `AppSettings.PairedServerSongPathFormat`, updated by `PeerSyncCoordinator.HandlePeerTrustChanged`, files a drop made while the server is out of reach. Before the server has said, the default. Never the device's own.
+- **The server decides where a new song goes.** A drop is copied at once to where the remembered format predicts, so it plays and works offline; the original is never touched. When an administrator's device uploads a new song from the server's folder it sets `FileByFormat`, and `LibraryIngest` files it by the server's format from the tags in the staged file. A name already taken by another file is numbered (`Title 2`); identical bytes are the song the server already has. The answer's `RelativePath` says where it went.
+- **The device's copy follows.** If the server filed the song elsewhere than predicted, which happens only when the format changed since the device heard it, `LibraryMirrorService.PutWhereServerFiled` moves this device's copy to the same relative path in the server's folder. It is not a move anyone made, so the server is not told of one. A name taken here is numbered past; a copy that cannot move yet (a playing file on Windows) is kept in `AppSettings.SongsAwaitingServerPath` and tried every round. The same goes for a song a pull matched with one the server already had at another path (`LibraryMirrorService.LendImports`): it is the server's song, so its copy goes where the server keeps it. A copy of another kind (a FLAC matched with the server's MP3) keeps its own name.
+- **Every new song in the server's folder is filed this way,** a file put there with Finder included, since that folder holds the server's layout. Songs from `Local`, Music.app and other library folders keep their own paths, and so do downloads and files copied onto the server's disk.
+- **Nothing is refiled.** Changing a format, or a tag edit that would put a song in another folder, leaves every file where it is, on the server and on every device. Refiling is issue #3.
+- **The name segments are portable.** `SongPathFormat.Segment` replaces what any of Windows, macOS or Linux forbids in a name, whatever the server runs on, so a server-filed path is one every device can hold.
+
+**Logged** at Information: a device's dropped song, its destination and the format used, with when the server's format was heard and the last sync; the request to file; the server's choice, with the tags it used and whether it numbered or found identical bytes; whether the prediction matched, and the move or the failure that follows; a song the server already had elsewhere, and its copy following; a format change on the server, with the administrator's fingerprint; and a device hearing a new format.
+
+### Tests
+
+- `LibraryIngestFilingTests`: a song lands where the format files it and the answer says where; another file at that name is numbered past; identical bytes are taken as that song; a name no disk would take is made portable.
+- `LibraryMirrorScenarioTests`: a dropped song the server files elsewhere is moved here to match; one the server already had elsewhere is moved to where the server keeps it; a copy that cannot move yet is moved by a later round; a name taken here is numbered and the server keeps its place.
+- `SongPathFormatSettingsTests`: unpaired, a device edits and files by its own format; paired, it shows the server's read-only and keeps its own; before the server has said, the default.
+- Server: `/info` gives the format only to a trusted device; the settings route saves and describes it.
 
 ## Status summary
 

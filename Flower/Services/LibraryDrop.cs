@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Flower.Importer;
+using Flower.Logging;
 using Flower.Models;
 
 namespace Flower.Services;
@@ -86,6 +87,8 @@ public sealed class LibraryDrop(
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 TagFileSave.CopyWhole(source, destination, copyFile);
                 copied?.Invoke(destination);
+                logger.LogInformation("Copied dropped song {Source} to {Destination} by {Format}",
+                    LogPath.Short(source), LogPath.Short(destination), format ?? SongPathFormat.Default);
             }
             files.Add(destination);
             return !alreadyThere;
@@ -209,20 +212,5 @@ public sealed class LibraryDrop(
             logger.LogDebug(ex, "Could not read the tags of dropped song {Source}", source);
             return null;
         }
-    }
-
-    // A tag made into one folder name: anything the platform forbids in a
-    // name taken out, and no leading or trailing dots or spaces - a leading
-    // dot would hide the folder from every scan (Importer.IsUnderHiddenFolder).
-    internal static string Segment(string? value, string fallback)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return fallback;
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string(value.Select(c => invalid.Contains(c) || c == ':' ? '_' : c).ToArray())
-            .Trim().Trim('.', ' ');
-        if (cleaned.Length > 120)
-            cleaned = cleaned[..120].TrimEnd('.', ' ');
-        return cleaned.Length == 0 ? fallback : cleaned;
     }
 }

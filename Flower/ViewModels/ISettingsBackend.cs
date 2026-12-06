@@ -196,6 +196,13 @@ public sealed record SettingsSnapshot
     public bool EndlessPlayEnabled { get; init; }
     public int VibeClipsPerSong { get; init; } = ClipGrid.DefaultClipsPerSong;
 
+    // Where a song added to the library is filed (SongPathFormat). On a
+    // paired device, its server's as last heard, shown read-only
+    // (SettingsViewModel.CanEditSongPathFormat).
+    public string ImportFolderFormat { get; init; } = SongPathFormat.DefaultFolderFormat;
+    public bool RenameImportsFromTags { get; init; }
+    public string ImportFileNameFormat { get; init; } = SongPathFormat.DefaultFileNameFormat;
+
     // On a paired device: whether its server carries a queue on once it runs
     // out, which this device's own Endless Play switch needs
     // (SettingsViewModel.EndlessPlayNote). Null before it has said.
@@ -224,6 +231,9 @@ public sealed record SettingsDraft
     public required bool VibeEnabled { get; init; }
     public required bool EndlessPlayEnabled { get; init; }
     public required int VibeClipsPerSong { get; init; }
+    public required string ImportFolderFormat { get; init; }
+    public required bool RenameImportsFromTags { get; init; }
+    public required string ImportFileNameFormat { get; init; }
 }
 
 // What a settings screen can do, independent of whether "settings" means this

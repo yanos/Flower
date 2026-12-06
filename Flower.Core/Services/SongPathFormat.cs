@@ -5,13 +5,17 @@ using System.Linq;
 using System.Text;
 
 using Flower.Models;
+using Flower.Persistence;
 
 namespace Flower.Services;
 
 // Where a song copied into the library goes below its library folder: folders
 // built from its tags and, when FileNameFormat is set, a file name too. Null
 // keeps the file's own name. Set in Settings > Library
-// (AppSettings.ImportFolderFormat and friends) and used by LibraryDrop.
+// (MusicLibrarySettings.ImportFolderFormat and friends). An unpaired device
+// files its drops by its own; a paired one by its server's, which also files
+// what an owner's device uploads from the server's folder (LibraryIngest).
+// See docs/SYNC-PLAN.md, "Where added songs go".
 //
 // A format names tags in braces, {Album Artist} or {albumartist} alike, and "/"
 // starts a folder. Text in square brackets is left out when a tag inside it is
@@ -35,14 +39,52 @@ public sealed record SongPathFormat(string? FolderFormat, string? FileNameFormat
     {
         var folders = Expand(FolderFormat ?? "", tags, originalName)
             .Split(['/', '\\'])
-            .Select(f => LibraryDrop.Segment(f, ""))
+            .Select(f => Segment(f, ""))
             .Where(f => f.Length > 0)
             .ToList();
         var name = FileNameFormat is { } format
-            ? LibraryDrop.Segment(Expand(format, tags, originalName), originalName)
+            ? Segment(Expand(format, tags, originalName), originalName)
             : originalName;
         return (folders, name);
     }
+
+    // The same as one relative path with "/" between folders, as the server
+    // and the wire spell it.
+    public string RelativePathFor(Track? tags, string originalName, string extension)
+    {
+        var (folders, name) = For(tags, originalName);
+        return string.Join('/', [.. folders, name + extension]);
+    }
+
+    public static SongPathFormat From(MusicLibrarySettings settings) => new(
+        settings.ImportFolderFormat ?? "",
+        settings.RenameImportsFromTags ? settings.ImportFileNameFormat ?? "" : null);
+
+    public static SongPathFormat From(SongPathFormatDto dto) => new(dto.FolderFormat, dto.FileNameFormat);
+
+    public SongPathFormatDto ToDto() => new(FolderFormat ?? "", FileNameFormat);
+
+    // For the logs: both halves, quoted, so an empty folder format shows.
+    public override string ToString() =>
+        $"\"{FolderFormat}\"" + (FileNameFormat is { } name ? $" named \"{name}\"" : " keeping file names");
+
+    // A tag made into one folder or file name: anything Windows, macOS or
+    // Linux forbids in a name taken out, whichever this runs on - a server
+    // files songs for devices of every kind - and no leading or trailing dots
+    // or spaces: a leading dot would hide the folder from every scan
+    // (Importer.IsUnderHiddenFolder).
+    public static string Segment(string? value, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return fallback;
+        var cleaned = new string(value.Select(c => ForbiddenInNames.Contains(c) || char.IsControl(c) ? '_' : c).ToArray())
+            .Trim().Trim('.', ' ');
+        if (cleaned.Length > 120)
+            cleaned = cleaned[..120].TrimEnd('.', ' ');
+        return cleaned.Length == 0 ? fallback : cleaned;
+    }
+
+    private const string ForbiddenInNames = "<>:\"/\\|?*";
 
     // The path a made-up song would get, for Settings to show under the fields.
     public string Example()

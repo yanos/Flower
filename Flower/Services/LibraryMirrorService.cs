@@ -51,7 +51,9 @@ public sealed record UnwrittenChanges(string ServerFingerprint, string ServerAli
 //
 //   - A file of this device's own that the server does not have is uploaded,
 //     to the same place below the server's music folder that it has below this
-//     device's. See LibraryIngest for the receiving end.
+//     device's. See LibraryIngest for the receiving end. One new in the
+//     server's folder is filed by the server's song path format instead, and
+//     this device's copy follows it there (PutWhereServerFiled).
 //   - A file that has changed here since the server got it - its tags edited,
 //     its artwork replaced - is sent again and replaces the server's copy.
 //     Tags live in the file, so this is how an edit travels.
@@ -135,16 +137,20 @@ public class LibraryMirrorService
     // Test seam: how long to wait when the server says 429.
     internal Func<TimeSpan, CancellationToken, Task> Wait { get; set; } = Task.Delay;
 
+    // settingsStore saves SongsAwaitingServerPath; unsaved without one.
     public LibraryMirrorService(
         Library library, AppSettings appSettings, LibrarySyncService librarySync, IPeerCredentials credentials,
-        ILogger<LibraryMirrorService> logger)
+        ILogger<LibraryMirrorService> logger, AppSettingsStore? settingsStore = null)
     {
         _library = library;
         _appSettings = appSettings;
         _librarySync = librarySync;
         _credentials = credentials;
         _logger = logger;
+        _saveSettings = settingsStore is null ? () => Task.CompletedTask : () => settingsStore.SaveAsync(appSettings);
     }
+
+    private readonly Func<Task> _saveSettings;
 
     // Raised as a round of uploads moves on: how many have gone, of how many.
     // (0, 0) when the round is over.
@@ -675,6 +681,9 @@ public class LibraryMirrorService
         string? stopped = null;
         try
         {
+            // Local work, owed from an earlier round: needs no server.
+            PutWhereServerFiled();
+
             if (!_librarySync.HasCurrentCatalogFrom(device.Fingerprint))
                 return LibraryUploadSummary.Nothing;
 
@@ -862,6 +871,41 @@ public class LibraryMirrorService
             .ToList();
         if (_library.LendFiles(imports) is var lent and > 0)
             _logger.LogInformation("{Count} song(s) added on this device are {Server}'s now, kept here as downloads", lent, device.Alias);
+
+        FollowWhereServerKeeps(imports, device);
+    }
+
+    // A song in the server's folder that a pull matched with one the server
+    // already had, filed elsewhere there: this copy moves to the server's
+    // place, as one it filed elsewhere on upload does. Local keeps its paths,
+    // and another kind of file is not renamed to the server's.
+    private void FollowWhereServerKeeps(IReadOnlyList<Track> imports, DiscoveredDevice device)
+    {
+        if (FlowerFolder.UsableServerFolder(_appSettings) is not { } serverFolder)
+            return;
+
+        var rules = PathRules.For([serverFolder]);
+        var following = 0;
+        foreach (var track in imports)
+        {
+            if (track is not { Path: { } path, OriginRelativePath: { } filed }
+                || !LibraryFolderWatcher.IsUnder(serverFolder, path)
+                || !string.Equals(Path.GetExtension(path), Path.GetExtension(filed), StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (rules.Equals(path, Path.Combine([serverFolder, .. filed.Split('/')])))
+                continue;
+
+            _logger.LogInformation("{Server} already had {Path} at {Filed}; this device's copy follows",
+                device.Alias, LogPath.Short(path), filed);
+            AwaitServerPath(path);
+            following++;
+        }
+
+        if (following > 0)
+            PutWhereServerFiled();
     }
 
     // Which of this device's files have been written to since the server
@@ -890,6 +934,82 @@ public class LibraryMirrorService
 
         _library.RecordOriginBookkeeping(firstSeen);
         return changed;
+    }
+
+    // ── This device's copy following where the server filed a song ────────
+
+    private void AwaitServerPath(string path)
+    {
+        lock (_appSettings.SongsAwaitingServerPath)
+        {
+            if (!_appSettings.SongsAwaitingServerPath.Contains(path))
+                _appSettings.SongsAwaitingServerPath.Add(path);
+        }
+        _ = _saveSettings();
+    }
+
+    // Each song the server filed elsewhere than this device had put it, moved
+    // here to the same place below the server's folder - so the two copies
+    // stay at one relative path, which moves and downloads go by. Not a move
+    // anyone made, so the server is not told of one. A name taken here by
+    // another file is numbered past; a file that cannot move yet (a playing
+    // song, on Windows) stays listed and is tried again next round.
+    internal void PutWhereServerFiled()
+    {
+        List<string> awaiting;
+        lock (_appSettings.SongsAwaitingServerPath)
+            awaiting = [.. _appSettings.SongsAwaitingServerPath];
+        if (awaiting.Count == 0)
+            return;
+
+        var roots = PathRules.For(Importer.Importer.ScanRoots(DeviceLibraryFolders.ScanPaths(_appSettings)));
+        var done = new List<string>();
+        foreach (var path in awaiting)
+        {
+            var track = _library.Tracks.FirstOrDefault(t => t.Path is { } p && roots.Equals(p, path));
+            if (track?.OriginRelativePath is not { } filed || roots.RootOf(path) is not { } root || !File.Exists(path))
+            {
+                done.Add(path);
+                continue;
+            }
+
+            var segments = filed.Split('/');
+            var target = Path.Combine([root, .. segments]);
+            var directory = Path.GetDirectoryName(target)!;
+            var name = Path.GetFileNameWithoutExtension(target);
+            var extension = Path.GetExtension(target);
+            for (var n = 2; File.Exists(target) && !roots.Equals(target, path); n++)
+                target = Path.Combine(directory, $"{name} {n}{extension}");
+
+            if (roots.Equals(target, path))
+            {
+                done.Add(path);
+                continue;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(directory);
+                File.Move(path, target);
+                _library.MoveTrack(track, target);
+                LibraryFolders.RemoveEmptyFolders(Path.GetDirectoryName(path), root);
+                done.Add(path);
+                _logger.LogInformation("Moved {Path} to {Target}, where the server filed it{Numbered}",
+                    LogPath.Short(path), LogPath.Short(target),
+                    Path.GetFileNameWithoutExtension(target) == name ? "" : $", numbered because {name}{extension} is another file here");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not move {Path} to {Target}, where the server filed it; trying again next round",
+                    LogPath.Short(path), LogPath.Short(target));
+            }
+        }
+
+        if (done.Count == 0)
+            return;
+        lock (_appSettings.SongsAwaitingServerPath)
+            _appSettings.SongsAwaitingServerPath.RemoveAll(p => done.Contains(p));
+        _ = _saveSettings();
     }
 
     // Songs whose file a scan found somewhere new (Track.MovedFromPath): the
@@ -1001,6 +1121,13 @@ public class LibraryMirrorService
         if (relativePath == null)
             return UploadResult.Skipped;
 
+        // A new song in the server's folder is the server's to file, by its
+        // own format: this device's path was only a prediction of where.
+        var fileByFormat = !replaces && FlowerFolder.UsableServerFolder(_appSettings) is { } serverFolder
+                           && LibraryFolderWatcher.IsUnder(serverFolder, path);
+        if (fileByFormat)
+            _logger.LogInformation("Asking {Server} to file {RelativePath} by its format", device.Alias, relativePath);
+
         // Twice at most. The second go is for the two refusals that are about
         // the attempt rather than the file: a server that restarted and forgot
         // the upload (404), and bytes that did not arrive intact (422).
@@ -1022,17 +1149,36 @@ public class LibraryMirrorService
                 var status = await Throttled(() => client.BeginUploadAsync(
                     new LibraryUploadRequestDto(relativePath, length, sha256, track.DateAdded,
                         replaces ? track.OriginTrackId : null,
-                        replaces ? AudioQuality.Of(track) : null), ct), ct);
+                        replaces ? AudioQuality.Of(track) : null,
+                        FileByFormat: fileByFormat), ct), ct);
 
                 status = await SendPiecesAsync(client, path, length, status, null, ct);
                 if (status?.TrackId is not { Length: > 0 } trackId)
                     return UploadResult.Skipped;
 
-                // A replacement leaves the song where the server keeps it; only
-                // a new song is known to be at this device's own path.
+                // A replacement leaves the song where the server keeps it, and
+                // the server files a song asked to be filed; only any other new
+                // song is known to be at this device's own path.
+                var serverPath = replaces ? status.RelativePath ?? track.OriginRelativePath
+                    : fileByFormat ? status.RelativePath ?? relativePath
+                    : relativePath;
                 _library.RecordOrigin(
-                    track, device.Fingerprint, trackId, replaces ? status.RelativePath ?? track.OriginRelativePath : relativePath,
+                    track, device.Fingerprint, trackId, serverPath,
                     status.DateAdded, stamp, status.TagEdits, status.ArtEditedAt, status.FileReplacedAt);
+                if (fileByFormat)
+                {
+                    if (string.Equals(serverPath, relativePath, roots.ComparisonFor(path)))
+                    {
+                        _logger.LogInformation("{Server} filed {RelativePath} where this device had put it", device.Alias, relativePath);
+                    }
+                    else
+                    {
+                        _logger.LogInformation("{Server} filed {RelativePath} at {ServerPath}; this device's copy follows",
+                            device.Alias, relativePath, serverPath);
+                        AwaitServerPath(path);
+                        PutWhereServerFiled();
+                    }
+                }
                 if (status.ArtEditedAt is { } repaintedAt)
                     _librarySync.NoteServerArtEditedAt(device.Fingerprint, trackId, repaintedAt);
                 SettleCutShort(track, false);

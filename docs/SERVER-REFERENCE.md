@@ -67,6 +67,9 @@ Names below belong inside the `Flower` object.
 | `IntegrateWithITunes` | `true` | Import a local Music.app library when found |
 | `SyncPlayCountFromITunes` | `true` | Import Music.app play counts and last-played dates |
 | `SyncDateAddedFromITunes` | `true` | Import Music.app Date Added values |
+| `ImportFolderFormat` | `{Album Artist}/{Album}` | Where a song added from a paired device is filed, built from its tags. Paired devices file their own copies the same way |
+| `RenameImportsFromTags` | `false` | Also name an added song's file from its tags |
+| `ImportFileNameFormat` | `[{Disc}-][{Track} ]{Title}` | The file name used by `RenameImportsFromTags` |
 | `WebUiPath` | Empty | Override the browser UI bundle location |
 
 Restart after changing `TrustedProxies`, ports, certificates or

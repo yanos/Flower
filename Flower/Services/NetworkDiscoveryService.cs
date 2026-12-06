@@ -128,6 +128,11 @@ public class DiscoveredDevice
     // server says.
     public bool? ServerEndlessPlay { get; set; }
 
+    // Where this server files a song added to its library (songPathFormat,
+    // told to paired devices only) - see AppSettings.PairedServerSongPathFormat.
+    // Null until the server says.
+    public SongPathFormatDto? ServerSongPathFormat { get; set; }
+
     // This peer's Library.ChangeToken as of its last /info answer - the same
     // opaque token GET /api/flower/v1/library serves as its ETag. Empty until
     // resolved. Changing means the peer's catalog changed, which is how a
@@ -805,6 +810,11 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
                     changed = true;
                 }
             }
+            if (info.SongPathFormat is { } songPathFormat && songPathFormat != device.ServerSongPathFormat)
+            {
+                device.ServerSongPathFormat = songPathFormat;
+                changed = true;
+            }
             if (info.LibraryToken is { } libraryToken && libraryToken != device.LibraryToken)
             {
                 device.LibraryToken = libraryToken;
@@ -1347,6 +1357,7 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
                     ServerVibePlaylists = existing.ServerVibePlaylists,
                     ServerVibePercent = existing.ServerVibePercent,
                     ServerEndlessPlay = existing.ServerEndlessPlay,
+                    ServerSongPathFormat = existing.ServerSongPathFormat,
                     LibraryToken = existing.LibraryToken,
                     PlaylistsToken = existing.PlaylistsToken,
                     ListeningToken = existing.ListeningToken,

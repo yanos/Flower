@@ -34,6 +34,9 @@ public static class SettingsOverrides
         nameof(FlowerServerOptions.VibeEnabled),
         nameof(FlowerServerOptions.EndlessPlayEnabled),
         nameof(FlowerServerOptions.VibeClipsPerSong),
+        nameof(FlowerServerOptions.ImportFolderFormat),
+        nameof(FlowerServerOptions.RenameImportsFromTags),
+        nameof(FlowerServerOptions.ImportFileNameFormat),
         nameof(FlowerServerOptions.SemanticAudioPaused),
         nameof(FlowerServerOptions.UpdateChannel),
     ];

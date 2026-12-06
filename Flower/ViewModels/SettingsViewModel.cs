@@ -367,6 +367,69 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private string ServerName => string.IsNullOrEmpty(_snapshot.PairedServerName) ? "the server" : _snapshot.PairedServerName;
 
+    // ── Where added songs go (SongPathFormat) ──────────────────────────────
+
+    // A server's always; this device's only where songs can be added to it.
+    public bool ShowsSongPathFormat => Device == null || Device.AcceptsDroppedSongs;
+
+    // Not on a paired device, which files by its server's format; nor where
+    // the server's configuration sets it (LockFor).
+    public bool CanEditSongPathFormat =>
+        !(Device != null && _snapshot.IsPairedToServer)
+        && LockFor("ImportFolderFormat").IsEditable
+        && LockFor("RenameImportsFromTags").IsEditable
+        && LockFor("ImportFileNameFormat").IsEditable;
+
+    public bool CanEditSongFileNameFormat => CanEditSongPathFormat && RenamesSongsFromTags;
+
+    public string? SongPathFormatNote => Device != null && _snapshot.IsPairedToServer
+        ? $"Set by {ServerName}. Songs added here go where {ServerName} files them."
+          + (Device.AdministersPairedServer ? $" Change it in {ServerName}'s settings: select {ServerName} in the sidebar." : "")
+        : null;
+
+    private string _songFolderFormat = "";
+    public string SongFolderFormat
+    {
+        get => _songFolderFormat;
+        set
+        {
+            if (SetProperty(ref _songFolderFormat, value ?? ""))
+                OnPropertyChanged(nameof(SongPathExample));
+        }
+    }
+
+    private bool _renamesSongsFromTags;
+    public bool RenamesSongsFromTags
+    {
+        get => _renamesSongsFromTags;
+        set
+        {
+            if (!SetProperty(ref _renamesSongsFromTags, value))
+                return;
+            OnPropertyChanged(nameof(SongPathExample));
+            OnPropertyChanged(nameof(CanEditSongFileNameFormat));
+        }
+    }
+
+    private string _songFileNameFormat = "";
+    public string SongFileNameFormat
+    {
+        get => _songFileNameFormat;
+        set
+        {
+            if (SetProperty(ref _songFileNameFormat, value ?? ""))
+                OnPropertyChanged(nameof(SongPathExample));
+        }
+    }
+
+    // What the formats make of a made-up song, shown under them.
+    public string SongPathExample =>
+        new SongPathFormat(SongFolderFormat, RenamesSongsFromTags ? SongFileNameFormat : null).Example();
+
+    public static string SongFormatTags { get; } =
+        "Tags: " + string.Join(", ", SongPathFormat.TagNames.Select(t => "{" + t + "}"))
+        + ". \"/\" starts a folder; text in [ ] is left out when a tag in it is empty.";
+
     private string _advertisedHost = "";
     public string AdvertisedHost
     {
@@ -563,6 +626,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
             AllowPublicAccess = _snapshot.AllowPublicAccess;
             AiFeatures.Load(_snapshot);
             AllowedCidrsText = string.Join(Environment.NewLine, _snapshot.AllowedCidrs);
+            SongFolderFormat = _snapshot.ImportFolderFormat;
+            RenamesSongsFromTags = _snapshot.RenameImportsFromTags;
+            SongFileNameFormat = _snapshot.ImportFileNameFormat;
 
             _paths.Clear();
             _paths.AddRange(_snapshot.LibraryPaths);
@@ -608,6 +674,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(ITunesImportNote));
             OnPropertyChanged(nameof(ShowsITunesUnavailable));
             OnPropertyChanged(nameof(ITunesUnavailableMessage));
+            OnPropertyChanged(nameof(ShowsSongPathFormat));
+            OnPropertyChanged(nameof(CanEditSongPathFormat));
+            OnPropertyChanged(nameof(CanEditSongFileNameFormat));
+            OnPropertyChanged(nameof(SongPathFormatNote));
 
             // Only ask a backend that actually has a roster. LocalSettingsBackend
             // throws NotSupportedException from LoadDevicesAsync (a client
@@ -664,6 +734,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 VibeEnabled = AiFeatures.VibeEnabled,
                 EndlessPlayEnabled = AiFeatures.EndlessPlayEnabled,
                 VibeClipsPerSong = AiFeatures.ClipsPerSong,
+                ImportFolderFormat = SongFolderFormat,
+                RenameImportsFromTags = RenamesSongsFromTags,
+                ImportFileNameFormat = SongFileNameFormat,
                 AllowedCidrs = ParseCidrs(),
             }, ct);
 

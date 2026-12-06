@@ -90,7 +90,12 @@ public sealed record ServerSettingsDto(
     bool AiFeaturesEnabled = false,
     bool VibeEnabled = true,
     int VibeClipsPerSong = ClipGrid.DefaultClipsPerSong,
-    bool EndlessPlayEnabled = false);
+    bool EndlessPlayEnabled = false,
+    // Where a song added to this library is filed, by this server and by
+    // every device paired to it - see MusicLibrarySettings.ImportFolderFormat.
+    string ImportFolderFormat = SongPathFormat.DefaultFolderFormat,
+    bool RenameImportsFromTags = false,
+    string ImportFileNameFormat = SongPathFormat.DefaultFileNameFormat);
 
 public sealed record ServerSettingsUpdateDto(
     string? Alias,
@@ -108,7 +113,10 @@ public sealed record ServerSettingsUpdateDto(
     bool? AiFeaturesEnabled = null,
     bool? VibeEnabled = null,
     int? VibeClipsPerSong = null,
-    bool? EndlessPlayEnabled = null);
+    bool? EndlessPlayEnabled = null,
+    string? ImportFolderFormat = null,
+    bool? RenameImportsFromTags = null,
+    string? ImportFileNameFormat = null);
 
 // GET /api/admin/update - the server's own version, what its update channel
 // (UpdateChannel's name) offers, and where installing it has got to. What the
@@ -221,6 +229,11 @@ public sealed record RestoreRemovedFilesResponseDto(int Restored, string? Error 
 // place. DateAdded is when the device first had the song, so a library that
 // has been on a desktop for years does not arrive on the server dated today.
 //
+// FileByFormat asks the server to file a new song by its own song path format
+// (SongPathFormat) instead of at RelativePath, which then only gives the file
+// its extension and a name for its fallback - set for a song added to the
+// server's folder on the device. The answer's RelativePath says where it went.
+//
 // ReplacesTrackId is set when the file is a new version of a song the server
 // already has - the device's copy has changed since the server got it, most
 // often because its tags were edited, and tags live in the file. The server
@@ -234,7 +247,7 @@ public sealed record RestoreRemovedFilesResponseDto(int Restored, string? Error 
 // carries the song's tags and cover over into it.
 public sealed record LibraryUploadRequestDto(
     string RelativePath, long Length, string Sha256, System.DateTimeOffset DateAdded, string? ReplacesTrackId = null,
-    AudioQuality? Quality = null, bool Confirmed = false, bool KeepTags = false);
+    AudioQuality? Quality = null, bool Confirmed = false, bool KeepTags = false, bool FileByFormat = false);
 
 // The answer to that, and to each PUT /api/admin/library/uploads/{id}?offset=
 // that follows with the next piece.
@@ -266,8 +279,9 @@ public sealed record LibraryUploadStatusDto(
     // And for the file itself, always set for a new version: the date every
     // other device will find newer than its copy, and the sender must not.
     System.DateTimeOffset? FileReplacedAt = null,
-    // Where the new version is, relative to the server's library folder: the
-    // song's old path, with another extension if the format changed.
+    // Where the file is, relative to the server's library folder: for a new
+    // version the song's old path, with another extension if the format
+    // changed; for a new song filed by format wherever the format put it.
     string? RelativePath = null);
 
 // POST /api/admin/library/move - an owner's device has moved or renamed one of

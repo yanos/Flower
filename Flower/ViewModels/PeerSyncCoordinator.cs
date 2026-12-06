@@ -1005,6 +1005,9 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         _appSettings.PairedServerVibePlaylists = null;
         _appSettings.PairedServerVibePercent = null;
         _appSettings.PairedServerEndlessPlay = null;
+        _appSettings.PairedServerSongPathFormat = null;
+        _appSettings.PairedServerSongPathFormatSince = null;
+        _appSettings.SongsAwaitingServerPath = [];
         _appSettings.PairedServerLastSyncedAt = null;
         _ = (_appSettingsStore?.SaveAsync(_appSettings) ?? Task.CompletedTask);
         NotifyPairingChanged();
@@ -1044,7 +1047,8 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             || (device.ServerVibePlaylists != null
                 && (_appSettings.PairedServerVibePlaylists != device.ServerVibePlaylists
                     || _appSettings.PairedServerVibePercent != device.ServerVibePercent))
-            || (device.ServerEndlessPlay != null && _appSettings.PairedServerEndlessPlay != device.ServerEndlessPlay))
+            || (device.ServerEndlessPlay != null && _appSettings.PairedServerEndlessPlay != device.ServerEndlessPlay)
+            || (device.ServerSongPathFormat != null && _appSettings.PairedServerSongPathFormat != device.ServerSongPathFormat))
         {
             var adminChanged = _appSettings.PairedServerGrantsAdmin != device.WeAreAdmin;
             var vibesChanged = device.ServerVibePlaylists != null && _appSettings.PairedServerVibePlaylists != device.ServerVibePlaylists;
@@ -1059,6 +1063,16 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             }
             if (device.ServerEndlessPlay != null)
                 _appSettings.PairedServerEndlessPlay = device.ServerEndlessPlay;
+            // And where it files added songs, which files this device's drops
+            // too (MainViewModel.ImportPathFormat).
+            if (device.ServerSongPathFormat is { } format && _appSettings.PairedServerSongPathFormat != format)
+            {
+                _logger.LogInformation("{Server} files added songs by {Format}, until now {Previous}",
+                    device.Alias, SongPathFormat.From(format),
+                    _appSettings.PairedServerSongPathFormat is { } previous ? SongPathFormat.From(previous).ToString() : "never said");
+                _appSettings.PairedServerSongPathFormat = format;
+                _appSettings.PairedServerSongPathFormatSince = DateTimeOffset.UtcNow;
+            }
             _ = (_appSettingsStore?.SaveAsync(_appSettings) ?? Task.CompletedTask);
 
             // Being made an administrator, or no longer being one, changes

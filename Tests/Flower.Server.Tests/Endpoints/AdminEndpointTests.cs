@@ -483,6 +483,26 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
         Assert.False(vibe.RunsVibePlaylists);
     }
 
+    // Where added songs are filed is the server's to set for every device
+    // paired to it.
+    [Fact]
+    public async Task Where_added_songs_are_filed_is_saved_and_described()
+    {
+        await using var isolated = new FlowerServerFixture();
+        await isolated.InitializeAsync();
+        using var admin = await NewAdminOnAsync(isolated);
+
+        var context = await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings",
+            body: """{"importFolderFormat":"{Album}","renameImportsFromTags":true,"importFileNameFormat":"{Track} {Title}"}""");
+
+        var settings = await ReadAsync<ServerSettingsDto>(context);
+        Assert.Equal("{Album}", settings.ImportFolderFormat);
+        Assert.True(settings.RenameImportsFromTags);
+        Assert.Equal("{Track} {Title}", settings.ImportFileNameFormat);
+        var reread = await ReadAsync<ServerSettingsDto>(await SignedOnAsync(isolated, admin, "GET", "/api/admin/settings"));
+        Assert.Equal("{Album}", reread.ImportFolderFormat);
+    }
+
     // The owner's pause applies at once, outside Save, and is written to
     // flower-server.json so a restart keeps it.
     [Fact]

@@ -33,6 +33,14 @@ public class MusicLibrarySettings
 {
     public List<string> LibraryPaths { get; set; } = [];
 
+    // Where a song copied into the library is filed (SongPathFormat): its
+    // folders, and its file name from its tags when RenameImportsFromTags. On
+    // a server it covers every device paired to it, and a paired device's own
+    // value is kept for when it is unpaired but never used meanwhile.
+    public string ImportFolderFormat { get; set; } = Flower.Services.SongPathFormat.DefaultFolderFormat;
+    public bool RenameImportsFromTags { get; set; }
+    public string ImportFileNameFormat { get; set; } = Flower.Services.SongPathFormat.DefaultFileNameFormat;
+
     // Whether to import per-track play counts from iTunes/Music.app's library
     // export on every scan - see ITunesPlayCountImporter and
     // Track.ImportedPlayCount. On by default; a harmless no-op when no such

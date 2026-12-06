@@ -240,7 +240,11 @@ public static class DiscoveryEndpoints
                     : null,
                 ProtocolMajor: SyncProtocol.MajorVersion,
                 ServerVersion: AppVersion.Display,
-                Capabilities: [.. SyncProtocol.Capabilities]);
+                Capabilities: [.. SyncProtocol.Capabilities],
+                // Where a song added to this library is filed, for a paired
+                // device to file its own drops the same way. Verified callers
+                // only, like the rest of the library's business.
+                SongPathFormat: callerIsTrusted ? SongPathFormat.From(options).ToDto() : null);
 
             // Signed, over the bytes sent, whenever the caller signed its
             // request: trustsCaller: false is how a revoked device finds out,

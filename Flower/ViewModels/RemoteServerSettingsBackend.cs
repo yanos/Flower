@@ -83,6 +83,9 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
             VibeEnabled = settings.VibeEnabled,
             EndlessPlayEnabled = settings.EndlessPlayEnabled,
             VibeClipsPerSong = settings.VibeClipsPerSong,
+            ImportFolderFormat = settings.ImportFolderFormat,
+            RenameImportsFromTags = settings.RenameImportsFromTags,
+            ImportFileNameFormat = settings.ImportFileNameFormat,
         };
     }
 
@@ -108,7 +111,10 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
                 draft.AiFeaturesEnabled,
                 draft.VibeEnabled,
                 draft.VibeClipsPerSong,
-                draft.EndlessPlayEnabled),
+                draft.EndlessPlayEnabled,
+                draft.ImportFolderFormat,
+                draft.RenameImportsFromTags,
+                draft.ImportFileNameFormat),
             ct);
         _lastLoaded = result;
 

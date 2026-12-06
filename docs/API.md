@@ -290,6 +290,7 @@ with a nonce are signed.
 | `iconToken` | Names the server's icon picture, `null` for none. **Verified callers only**, `null` otherwise — only they can fetch it, from `GET /server-icon`. A server has an emoji or a picture, never both |
 | `vibePlaylists`, `vibePercent` | **Verified callers only**, `null` otherwise. Whether this server makes Vibe Playlists: `off`, `analysing` with `vibePercent` of the library heard so far, or `ready`. A paired device offers New Vibe Playlist… only when it is not `off` |
 | `endlessPlay` | **Verified callers only**, `null` otherwise. Whether this server offers Endless Play; a device's own switch is greyed while it is `false` |
+| `songPathFormat` | **Verified callers only**, `null` otherwise. `{folderFormat, fileNameFormat}`: where this server files a song added to its library, built from its tags. `fileNameFormat` is `null` when a song keeps its own file name. A paired device files its own drops by it |
 
 A verified call also carries the device's current `X-Flower-Alias`, and this is
 where a rename lands in the server's device list. A signed call's answer is
@@ -773,7 +774,8 @@ All answer with `ServerUpdateDto` (`ServerAdminContracts.cs`): `version`, `chann
 Editable: `alias`, `iconEmoji`, `advertisedHost`, `advertiseOnLan`,
 `trustTailscaleRange`, `allowedCidrs`, `libraryPaths`, `integrateWithITunes`,
 `syncPlayCountFromITunes`, `syncDateAddedFromITunes`, `allowPublicAccess`,
-`aiFeaturesEnabled`, `vibeEnabled`, `endlessPlayEnabled`, `vibeClipsPerSong`. Every field is optional and an absent one is left alone. Read-only alongside
+`aiFeaturesEnabled`, `vibeEnabled`, `endlessPlayEnabled`, `vibeClipsPerSong`,
+`importFolderFormat`, `renameImportsFromTags`, `importFileNameFormat`. Every field is optional and an absent one is left alone. Read-only alongside
 them: `dataDirectory`, `version`, `addresses`, `publicAddress`, `publicOrigin`,
 `publicReachability`, `fingerprint`, `advertisedAs`, `appleMusicFolder`,
 `iTunesLibraryDescription`, `iconToken`, `pathPolicy`, and `overridden` — settings pinned by
@@ -906,7 +908,7 @@ for the library token to move before resuming.
 verified before writing.
 
 1. `POST /library/uploads` with
-   `{relativePath, length, sha256, dateAdded, replacesTrackId?, quality?, confirmed?, keepTags?}`
+   `{relativePath, length, sha256, dateAdded, replacesTrackId?, quality?, confirmed?, keepTags?, fileByFormat?}`
    — the path below the device's library folder, `/`-separated, and the hash and
    length of the whole file. Answers `{uploadId, offset}`.
 2. `PUT /library/uploads/{uploadId}?offset=<n>` with the next piece as the raw
@@ -914,7 +916,7 @@ verified before writing.
    Answers `{uploadId, offset}` while more is wanted.
 3. The piece that completes the file answers with `uploadId` absent and
    `{trackId, dateAdded, libraryToken, tagEdits?, artEditedAt?, fileReplacedAt?,
-   relativePath?}`, the last being where a new version now is.
+   relativePath}`, the last being where the file now is.
 
 Use the server's returned `offset` for the next chunk. Sending another offset
 returns the expected offset without writing, allowing interrupted uploads to resume. Pieces are
@@ -922,7 +924,11 @@ staged on disk under the file's hash for seven days, so a restarted server
 picks an upload back up after a fresh step 1.
 
 The file lands at the same relative path under the server's first library
-folder. With `replacesTrackId` it replaces that song's file wherever it is, and
+folder. With `fileByFormat` the server files a new song by its own format
+instead (`importFolderFormat` and the rest, from the tags in the file), and
+`relativePath` only gives the file its extension and a fallback name. A
+different file already at the filed name is not a conflict: the server numbers
+the name (`Title 2.flac`). Identical bytes there are taken as that song. With `replacesTrackId` it replaces that song's file wherever it is, and
 the song keeps its id. The file takes the song's old name with `relativePath`'s
 extension, so a FLAC can replace an MP3; a different file already under that
 name is `409` `conflict`.

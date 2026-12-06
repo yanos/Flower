@@ -82,7 +82,12 @@ public sealed record IngestResult(
 // A server can only serve music it has, and until this the only way music got
 // there was somebody copying it onto the server's disk by hand.
 //
-// It lands where it was. The device says what the file is called below its own
+// It lands where it was, unless the device asks the server to file it
+// (LibraryUploadRequestDto.FileByFormat): then its tags and this server's song
+// path format say where, and a name already taken by another file is numbered
+// rather than refused. The device names a path either way.
+//
+// The device says what the file is called below its own
 // library folder ("Angine de Poitrine/Vol.II/01 Fabienk.mp3"), and that is
 // where it goes below this server's - the tree is the library's own
 // organisation, not layout, and a library that arrives as a flat folder of ids
@@ -130,6 +135,7 @@ public sealed class LibraryIngest
     private readonly Importer.Importer _importer;
     private readonly ILogger _logger;
     private readonly SongFileReplacer _replacer;
+    private readonly Func<SongPathFormat> _songPathFormat;
 
     // One upload at a time. An owner's device sends them one after another
     // anyway, and serialising here is what lets "is this name taken" and
@@ -139,17 +145,20 @@ public sealed class LibraryIngest
 
     private sealed record Session(
         string Target, string RelativePath, long Length, string Sha256, DateTimeOffset DateAdded,
-        string? ReplacesTrackId, bool Confirmed, bool KeepTags)
+        string? ReplacesTrackId, bool Confirmed, bool KeepTags, bool FileByFormat)
     {
         public bool Replaces => ReplacesTrackId is { Length: > 0 };
     }
 
     // moveAcrossVolumes is File.Move; a test passes one that runs out of space
     // partway, which no real temp folder can be made to do on every platform.
+    // songPathFormat is re-read per upload: the settings page edits it.
     public LibraryIngest(
         Library library, Func<IReadOnlyList<string>> libraryRoots, string stagingDirectory,
-        Importer.Importer importer, ILogger logger, IAudioProbe probe, Action<string, string>? moveAcrossVolumes = null)
+        Importer.Importer importer, ILogger logger, IAudioProbe probe, Action<string, string>? moveAcrossVolumes = null,
+        Func<SongPathFormat>? songPathFormat = null)
     {
+        _songPathFormat = songPathFormat ?? (() => SongPathFormat.Default);
         _library = library;
         _libraryRoots = libraryRoots;
         _stagingDirectory = stagingDirectory;
@@ -206,8 +215,9 @@ public sealed class LibraryIngest
                 // A different file is in the way, and it stays - unless it is
                 // one that was removed from the library and set aside, which
                 // is a file waiting to be cleaned up, not one anybody is
-                // keeping. That gives way (see CompleteAsync).
-                if (!replaces && !_library.IsExcludedPath(target))
+                // keeping. That gives way (see CompleteAsync). A song filed by
+                // format is numbered past it instead, once its tags are known.
+                if (!replaces && !request.FileByFormat && !_library.IsExcludedPath(target))
                 {
                     return Refuse(IngestOutcome.Conflict,
                         $"This server already has a different file at {request.RelativePath}.");
@@ -241,7 +251,7 @@ public sealed class LibraryIngest
 
             var session = new Session(
                 target, request.RelativePath, request.Length, sha256, request.DateAdded,
-                request.ReplacesTrackId, request.Confirmed, request.KeepTags);
+                request.ReplacesTrackId, request.Confirmed, request.KeepTags, request.FileByFormat && !replaces);
             _sessions[uploadId] = session;
 
             // Every byte is already staged: an earlier attempt got them all
@@ -310,6 +320,26 @@ public sealed class LibraryIngest
         if (session.Replaces)
             return Replace(uploadId, session, part);
 
+        if (session.FileByFormat)
+        {
+            switch (await FileByFormatAsync(part, session, ct))
+            {
+                case (_, _, { } refusal):
+                    _sessions.Remove(uploadId);
+                    TryDelete(part);
+                    return refusal;
+                case ({ } same, { } sameRelative, null) when File.Exists(same) && !_library.IsExcludedPath(same):
+                    // Identical bytes already there: the song the server has.
+                    _sessions.Remove(uploadId);
+                    TryDelete(part);
+                    return Adopt(same, sameRelative, session.Length, session.DateAdded);
+                case ({ } filed, { } filedRelative, null):
+                    session = session with { Target = filed, RelativePath = filedRelative };
+                    _sessions[uploadId] = session;
+                    break;
+            }
+        }
+
         try
         {
             if (File.Exists(session.Target) && !_library.IsExcludedPath(session.Target))
@@ -349,6 +379,46 @@ public sealed class LibraryIngest
 
         _sessions.Remove(uploadId);
         return Adopt(session.Target, session.RelativePath, session.Length, session.DateAdded, uploaded: true);
+    }
+
+    // Where this server's song path format files the staged file, by the tags
+    // in it: a free name there, numbered past any other file in the way, or
+    // the file already there when it holds these same bytes. Callers hold _gate.
+    private async Task<(string? Target, string? RelativePath, IngestResult? Refusal)> FileByFormatAsync(
+        string part, Session session, CancellationToken ct)
+    {
+        Track? tags = null;
+        try
+        {
+            tags = _importer.ReadAs(part, session.RelativePath);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not read the tags of the upload of {RelativePath}", session.RelativePath);
+        }
+
+        var format = _songPathFormat();
+        var extension = Path.GetExtension(session.RelativePath);
+        var originalName = Path.GetFileNameWithoutExtension(session.RelativePath.Split('/')[^1]);
+        var filed = format.RelativePathFor(tags, originalName, extension);
+        var stem = filed[..^extension.Length];
+        for (var n = 1; ; n++)
+        {
+            var candidate = n == 1 ? filed : $"{stem} {n}{extension}";
+            if (ResolveTarget(candidate, _libraryRoots(), out var target) is { } refusal)
+                return (null, null, refusal);
+
+            var taken = File.Exists(target) && !_library.IsExcludedPath(target);
+            if (taken && !await HasContentAsync(target, session.Length, session.Sha256, ct))
+                continue;
+
+            _logger.LogInformation(
+                "Filed the upload of {Sent} by {Format} from its tags (album artist \"{AlbumArtist}\", album \"{Album}\", title \"{Title}\") at {RelativePath}{Why}",
+                session.RelativePath, format, tags?.EffectiveAlbumArtist, tags?.Album, tags?.Title, candidate,
+                taken ? ", which already holds these same bytes"
+                    : n > 1 ? $", numbered because {filed} holds another file" : "");
+            return (target, candidate, null);
+        }
     }
 
     // A new version of a file the library already has, swapped in under it -
@@ -513,7 +583,8 @@ public sealed class LibraryIngest
         _logger.LogInformation("Took {RelativePath} into the library as {TrackId}", relativePath, added.Id.ToKey());
 
         return new IngestResult(IngestOutcome.Completed,
-            new LibraryUploadStatusDto(null, length, added.Id.ToKey(), added.DateAdded, _library.ChangeToken));
+            new LibraryUploadStatusDto(null, length, added.Id.ToKey(), added.DateAdded, _library.ChangeToken,
+                RelativePath: relativePath));
     }
 
     // Null when the path is one to accept, with where it resolves to.

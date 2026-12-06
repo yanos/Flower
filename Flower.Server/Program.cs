@@ -287,7 +287,8 @@ builder.Services.AddSingleton(services =>
         Path.Combine(options.CurrentValue.DataDirectory, "uploads"),
         new Flower.Importer.Importer(services.GetRequiredService<ILogger<Flower.Importer.Importer>>()),
         services.GetRequiredService<ILogger<LibraryIngest>>(),
-        services.GetRequiredService<IAudioProbe>());
+        services.GetRequiredService<IAudioProbe>(),
+        songPathFormat: () => SongPathFormat.From(options.CurrentValue));
 });
 
 builder.Services.AddScoped<LibraryImportService>();
