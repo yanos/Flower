@@ -31,13 +31,17 @@ namespace Flower.Tests.Persistence;
 public class AppSettingsStoreTests : IsolatedHome
 {
     // A first run starts from Local, the folder Flower copies songs into -
-    // not ~/Music, which would nest it inside another library folder.
+    // not ~/Music, which would nest it inside another library folder. A
+    // phone seeds none: it scans its own storage without a listed folder.
     [Fact]
     public void A_first_run_starts_with_Local_as_its_library_folder()
     {
         var settings = new AppSettingsStore().Load();
 
-        Assert.Equal([FlowerFolder.LocalPathFor(settings)], settings.LibraryPaths);
+        string[] expected = OperatingSystem.IsIOS() || OperatingSystem.IsAndroid()
+            ? []
+            : [FlowerFolder.LocalPathFor(settings)];
+        Assert.Equal(expected, settings.LibraryPaths);
     }
 
     // Which folder each server's songs are in survives a relaunch, and so
