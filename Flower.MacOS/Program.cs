@@ -89,6 +89,7 @@ class Program
                 PlatformAppUpdater.QuitForUpdate);
         }
 
+        ActiveDisplay.WaitForOne();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -104,5 +105,9 @@ class Program
             .LogToTrace()
             // Runs once native platform setup (incl. NSApplication) exists -
             // see MacDockIcon for why this can't just be Window.Icon.
-            .AfterSetup(_ => MacDockIcon.Apply());
+            .AfterSetup(_ =>
+            {
+                MacDockIcon.Apply();
+                ActiveDisplay.LogWait();
+            });
 }
