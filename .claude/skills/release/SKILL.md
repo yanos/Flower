@@ -18,14 +18,15 @@ approval: show the diff, wait for a go-ahead. Fixes made to get CI **green**
 without asking, in the usual commit-message style, and list them in the final
 report. Invoking the skill also authorizes the tag pushes and moves below.
 
-**Which releases are audited.** The full audit (steps 2 and 3) runs once per
-version: on its first beta (`vX.Y.Z-beta.1`), or on the stable `vX.Y.Z` when
-no beta of it was tagged. Every other release (a later beta, or a stable
-release after its betas) skips it, so a build reaches devices quickly: steps 2
-and 3 shrink to one check, no P0 open in `docs/USER-FLOW-REVIEW.md`.
-Everything that proves the build itself still runs: CI green on master and on
-the tag (4, 6), the notes and the yes before tagging (5), the published files
-and the Mac install (7), the lambda deploy (8) and the close-out (9).
+**What each release audits.** Every release audits its own commits,
+`$PREV..HEAD`, so each commit is audited once, before the first tag that
+carries it ships; a later beta is quick because its range is small, not
+because it skips the audit. The first release of a version (`vX.Y.Z-beta.1`,
+or a stable `vX.Y.Z` with no beta) is the **full** audit: the docs brief reads
+every document against `HEAD`. Any other release is a **delta** audit: the
+docs brief reads only the documents its range could make stale. When the range
+holds nothing but CI fixes and test changes, steps 2 and 3 shrink to one
+check: no P0 open in `docs/USER-FLOW-REVIEW.md`.
 
 ## 1. Baseline
 

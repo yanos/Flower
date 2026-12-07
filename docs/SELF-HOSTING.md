@@ -171,9 +171,12 @@ The server keeps the update in its data folder and goes on running it after a co
 To update the Docker image itself, back up first, then run:
 
 ```bash
+git pull
 docker compose pull
 docker compose up -d
 ```
+
+`git pull` brings the Compose files up to date, since a release can change them. If you keep your own copy of `docker-compose.yml`, compare it with the repository's after each release. It needs `init: true` under the `flower` service. Without it, a crash can leave the server hung instead of restarting, and then a version installed from the app that can't start is never replaced by the previous one.
 
 Keep the same Compose overrides used during installation. The `latest` image follows stable releases and changes when pulled. The newer of the image and an update installed from the app is the one that runs. For betas or pinned versions, see [Image versions](SERVER-REFERENCE.md#image-versions).
 

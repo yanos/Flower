@@ -16,6 +16,8 @@ installs can no longer update (so the fix could never ship).
 Every user-facing and agent-facing document matches the code at `HEAD`.
 Read each one in full against the code it describes; `git diff $PREV..HEAD`
 says where drift is likeliest, but stale text from before `PREV` counts too.
+On a **delta** audit (SKILL.md, "What each release audits") read, still in
+full, only the files below that the range could make stale.
 
 - `README.md`: install steps, server commands, the docs table, every link.
 - `LICENSE`, `NOTICE`, `licenses/`: every third-party component a build ships
@@ -24,7 +26,11 @@ says where drift is likeliest, but stale text from before `PREV` counts too.
   listed is gone.
 - `docs/GETTING-STARTED.md`: every UI label quoted matches a view's text.
 - `docs/SELF-HOSTING.md`: config keys and defaults against the server's
-  options classes, compose snippets against `docker/`.
+  options classes, compose snippets against `docker/`. Its Updating steps
+  bring an install made by its own steps level with `HEAD`: every change
+  under `docker/` since `PREV` reaches an owner who follows them, and one an
+  owner must make by hand (in a Compose file they copied) is in the doc and
+  in the release notes.
 - `docs/API.md`: every route in `Flower.Server/Endpoints/` is documented,
   and nothing documented is gone.
 - `docs/PRIVACY.md`: against `CrashReporting`, `CrashScrubber` and every
