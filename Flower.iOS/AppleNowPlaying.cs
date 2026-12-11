@@ -33,10 +33,10 @@ public sealed class AppleNowPlaying : IPlatformNowPlaying
         var commandCenter = MPRemoteCommandCenter.Shared;
 
         commandCenter.PlayCommand.Enabled = true;
-        commandCenter.PlayCommand.AddTarget(HandlePlayPause);
+        commandCenter.PlayCommand.AddTarget(HandlePlay);
 
         commandCenter.PauseCommand.Enabled = true;
-        commandCenter.PauseCommand.AddTarget(HandlePlayPause);
+        commandCenter.PauseCommand.AddTarget(HandlePause);
 
         commandCenter.TogglePlayPauseCommand.Enabled = true;
         commandCenter.TogglePlayPauseCommand.AddTarget(HandlePlayPause);
@@ -46,6 +46,18 @@ public sealed class AppleNowPlaying : IPlatformNowPlaying
 
         commandCenter.PreviousTrackCommand.Enabled = true;
         commandCenter.PreviousTrackCommand.AddTarget(HandlePrevious);
+    }
+
+    private MPRemoteCommandHandlerStatus HandlePlay(MPRemoteCommandEvent e)
+    {
+        CommandReceived?.Invoke(this, NowPlayingCommand.Play);
+        return MPRemoteCommandHandlerStatus.Success;
+    }
+
+    private MPRemoteCommandHandlerStatus HandlePause(MPRemoteCommandEvent e)
+    {
+        CommandReceived?.Invoke(this, NowPlayingCommand.Pause);
+        return MPRemoteCommandHandlerStatus.Success;
     }
 
     private MPRemoteCommandHandlerStatus HandlePlayPause(MPRemoteCommandEvent e)

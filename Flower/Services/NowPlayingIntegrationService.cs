@@ -77,8 +77,20 @@ namespace Flower.Services
             _logger.LogDebug("Now Playing command received: {Command}", command);
             Dispatcher.UIThread.Post(() =>
             {
+                // Play and Pause only ever move playback the way they say,
+                // judged here on the UI thread against what is playing now,
+                // not what the platform last heard: a burst of them arrives
+                // when headphones change hands.
                 switch (command)
                 {
+                    case NowPlayingCommand.Play:
+                        if (!_playlistControl.IsPlaying)
+                            _playlistControl.PlayOrPause();
+                        break;
+                    case NowPlayingCommand.Pause:
+                        if (_playlistControl.IsPlaying)
+                            _playlistControl.PlayOrPause();
+                        break;
                     case NowPlayingCommand.PlayPause:
                         _playlistControl.PlayOrPause();
                         break;

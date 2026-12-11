@@ -29,7 +29,8 @@ public class NowPlayingIntegrationServiceTests : PinnedDataDirectory
 {
     private sealed class FakeCard : IPlatformNowPlaying
     {
-        public event EventHandler<NowPlayingCommand>? CommandReceived { add { } remove { } }
+        public event EventHandler<NowPlayingCommand>? CommandReceived;
+        public void Send(NowPlayingCommand command) => CommandReceived?.Invoke(this, command);
         public List<NowPlayingMetadata> Published { get; } = new();
         public void UpdateMetadata(NowPlayingMetadata metadata) => Published.Add(metadata);
         public void UpdatePlaybackState(bool isPlaying, TimeSpan elapsed) { }
@@ -75,16 +76,19 @@ public class NowPlayingIntegrationServiceTests : PinnedDataDirectory
     }
 
     private static (PlaylistControlViewModel Playback, FakeCard Card, NowPlayingIntegrationService Service) Build(
-        AlbumArtLoader art, params Track[] tracks)
+        AlbumArtLoader art, params Track[] tracks) => Build(art, new FakeAudioManager(), tracks);
+
+    private static (PlaylistControlViewModel Playback, FakeCard Card, NowPlayingIntegrationService Service) Build(
+        AlbumArtLoader art, FakeAudioManager audio, params Track[] tracks)
     {
         var card = new FakeCard();
         PlatformNowPlaying.Current = card;
         var playback = new PlaylistControlViewModel(
-            new FakeAudioManager(), new MainPlaylist(new List<Track>(tracks)), new Library(new List<Track>(tracks)),
+            audio, new MainPlaylist(new List<Track>(tracks)), new Library(new List<Track>(tracks)),
             new AppSettings(), new AppSettingsStore(NullLogger<AppSettingsStore>.Instance),
             NullLogger<PlaylistControlViewModel>.Instance);
         playback.OffPlaybackThread = work => work();
-        var service = new NowPlayingIntegrationService(playback, new FakeAudioManager(), art,
+        var service = new NowPlayingIntegrationService(playback, audio, art,
             NullLogger<NowPlayingIntegrationService>.Instance);
         return (playback, card, service);
     }
@@ -150,5 +154,60 @@ public class NowPlayingIntegrationServiceTests : PinnedDataDirectory
         WaitFor(() => art.Fetches == 2 && card.Published.Count >= 3);
 
         Assert.All(card.Published, m => Assert.True(m.ArtworkData == null || m.Title == "Game of Pricks"));
+    }
+
+    // A paused song, as the card's commands find it.
+    private static (FakeAudioManager Audio, FakeCard Card, NowPlayingIntegrationService Service) Paused()
+    {
+        var audio = new FakeAudioManager();
+        var song = Streamed("Maps", "album-1");
+        var (playback, card, service) = Build(new FetchingArtLoader(Art), audio, song);
+        playback.Play(song);
+        WaitFor(() => playback.CurrentlyPlayingTrack != null);
+        return (audio, card, service);
+    }
+
+    // macOS sends Pause when another device takes the AirPods. Taken as a
+    // toggle, it started an already-paused Mac, which took the AirPods
+    // straight back from the phone.
+    [AvaloniaFact]
+    public void A_pause_sent_while_paused_leaves_it_paused()
+    {
+        var (audio, card, service) = Paused();
+        using var _ = service;
+
+        card.Send(NowPlayingCommand.Pause);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, audio.ResumeCount);
+    }
+
+    [AvaloniaFact]
+    public void A_play_sent_while_playing_leaves_it_playing()
+    {
+        var (audio, card, service) = Paused();
+        using var _ = service;
+        audio.IsPlaying = true;
+
+        card.Send(NowPlayingCommand.Play);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, audio.PauseCount);
+    }
+
+    [AvaloniaFact]
+    public void Play_resumes_and_pause_pauses()
+    {
+        var (audio, card, service) = Paused();
+        using var _ = service;
+
+        card.Send(NowPlayingCommand.Play);
+        Dispatcher.UIThread.RunJobs();
+        audio.IsPlaying = true;
+        card.Send(NowPlayingCommand.Pause);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(1, audio.ResumeCount);
+        Assert.Equal(1, audio.PauseCount);
     }
 }

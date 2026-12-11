@@ -112,14 +112,15 @@ public sealed class WindowsNowPlaying : IPlatformNowPlaying
     }
 
     // Windows has Play and Pause as separate buttons (a keyboard's one
-    // play/pause key arrives as whichever the state calls for), Flower one
-    // toggle. Each only moves playback the way it says.
+    // play/pause key arrives as whichever the state calls for).
+    // NowPlayingIntegrationService makes each move playback only the way it
+    // says.
     private void OnButtonPressed(MediaTransportButton button)
     {
         NowPlayingCommand? command = button switch
         {
-            MediaTransportButton.Play => _isPlaying ? null : NowPlayingCommand.PlayPause,
-            MediaTransportButton.Pause or MediaTransportButton.Stop => _isPlaying ? NowPlayingCommand.PlayPause : null,
+            MediaTransportButton.Play => NowPlayingCommand.Play,
+            MediaTransportButton.Pause or MediaTransportButton.Stop => NowPlayingCommand.Pause,
             MediaTransportButton.Next => NowPlayingCommand.Next,
             MediaTransportButton.Previous => NowPlayingCommand.Previous,
             _ => null

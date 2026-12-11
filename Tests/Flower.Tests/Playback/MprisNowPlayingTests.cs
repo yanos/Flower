@@ -92,26 +92,21 @@ public sealed class MprisNowPlayingTests : IAsyncLifetime
         Assert.Equal([NowPlayingCommand.PlayPause, NowPlayingCommand.Next, NowPlayingCommand.Previous], _commands);
     }
 
-    // Flower has one toggle; MPRIS has Play, Pause and Stop as well. Each must
-    // only ever move playback the way it says, or a Pause pressed while
-    // already paused would start the music.
+    // MPRIS has Play, Pause and Stop as well as the toggle. They reach Flower
+    // as asked, not as a toggle, or a Pause pressed while already paused would
+    // start the music (NowPlayingIntegrationServiceTests).
     [Fact]
-    public async Task Play_only_resumes_and_pause_and_stop_only_pause()
+    public async Task Play_pause_and_stop_reach_Flower_as_asked()
     {
         var desktop = Desktop();
         _player!.UpdateMetadata(Song());
-
-        _player.UpdatePlaybackState(isPlaying: true, TimeSpan.Zero);
-        await CallAsync(desktop, "Play");
-        await CallAsync(desktop, "Pause");
-        Assert.Equal([NowPlayingCommand.PlayPause], _commands);
-
-        _commands.Clear();
         _player.UpdatePlaybackState(isPlaying: false, TimeSpan.Zero);
+
+        await CallAsync(desktop, "Play");
         await CallAsync(desktop, "Pause");
         await CallAsync(desktop, "Stop");
-        await CallAsync(desktop, "Play");
-        Assert.Equal([NowPlayingCommand.PlayPause], _commands);
+
+        Assert.Equal([NowPlayingCommand.Play, NowPlayingCommand.Pause, NowPlayingCommand.Pause], _commands);
     }
 
     [Fact]

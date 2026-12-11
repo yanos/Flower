@@ -217,23 +217,17 @@ public sealed class MprisNowPlaying : IPlatformNowPlaying, IPathMethodHandler, I
 
     private void HandlePlayer(MethodContext context, string? member)
     {
-        bool isPlaying;
-        lock (_gate)
-            isPlaying = _isPlaying;
-
         switch (member)
         {
             case "PlayPause":
                 Raise(NowPlayingCommand.PlayPause);
                 break;
             case "Play":
-                if (!isPlaying)
-                    Raise(NowPlayingCommand.PlayPause);
+                Raise(NowPlayingCommand.Play);
                 break;
             case "Pause":
             case "Stop":
-                if (isPlaying)
-                    Raise(NowPlayingCommand.PlayPause);
+                Raise(NowPlayingCommand.Pause);
                 break;
             case "Next":
                 Raise(NowPlayingCommand.Next);

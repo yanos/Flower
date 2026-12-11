@@ -3,11 +3,14 @@ using System;
 namespace Flower.Services
 {
     // Transport commands the OS's lock-screen/Control Center now-playing card
-    // can send back to the app. Play/Pause/TogglePlayPause all collapse into
-    // one PlayPause case since PlaylistControlViewModel only exposes a single
-    // toggling PlayOrPause() - there is no separate no-arg Play()/Pause().
+    // can send back to the app, as the OS sent them. Play and Pause are kept
+    // apart from the toggle: an OS sends Pause when another device takes the
+    // headphones, and as a toggle it started an already-paused Mac, which then
+    // took the AirPods back from the phone.
     public enum NowPlayingCommand
     {
+        Play,
+        Pause,
         PlayPause,
         Next,
         Previous
