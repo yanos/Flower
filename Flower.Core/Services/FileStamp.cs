@@ -21,4 +21,10 @@ public static class FileStamp
     }
 
     public static bool SameLength(string a, string b) => a.Split(':')[0] == b.Split(':')[0];
+
+    // The file's length when the stamp was taken; null without a stamp.
+    public static long? LengthOf(string? stamp) =>
+        stamp != null && long.TryParse(stamp.AsSpan(0, Math.Max(0, stamp.IndexOf(':'))), out var length)
+            ? length
+            : null;
 }

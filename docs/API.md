@@ -401,8 +401,10 @@ anyone else's listening. See `SECURITY.md`.
 
 The response's `ETag` is the library change token — the same value `/info`
 reports as `libraryToken`. Send it back as `If-None-Match` for a `304` with no
-body. Large catalogs can be several megabytes. Responses are cached per catalog /
-listening token pair and audience (owner or individual guest).
+body. Large catalogs can be tens of megabytes: send `Accept-Encoding: gzip` to
+get the body gzipped (`Content-Encoding: gzip`), about a twelfth of the size.
+Responses are cached per catalog / listening token pair and audience (owner or
+individual guest), gzipped copy included.
 
 The `ETag` names the catalog, not the listening in it: a play does not move
 it, so a `304` can stand in front of play counts that have moved since. An

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -52,7 +54,7 @@ public class RemoteLibraryImporterTests
             OriginFingerprint, ownFingerprint, NullLogger<RemoteLibraryImporter>.Instance);
 
     private static FakePeerHttpServer ServingManifest(
-        List<TrackDto> songs, string? etag = null, Action<HttpListenerContext>? inspect = null) =>
+        List<TrackDto> songs, string? etag = null, Action<HttpListenerContext>? inspect = null, bool gzipWhenAsked = false) =>
         new(async context =>
         {
             inspect?.Invoke(context);
@@ -70,6 +72,14 @@ public class RemoteLibraryImporterTests
 
             var bytes = Encoding.UTF8.GetBytes(
                 JsonSerializer.Serialize(new LibrarySyncManifestDto(OriginFingerprint, songs), JsonOptions));
+            if (gzipWhenAsked && context.Request.Headers["Accept-Encoding"]?.Contains("gzip") == true)
+            {
+                using var compressed = new MemoryStream();
+                using (var gzip = new GZipStream(compressed, CompressionLevel.Optimal))
+                    gzip.Write(bytes);
+                bytes = compressed.ToArray();
+                context.Response.Headers["Content-Encoding"] = "gzip";
+            }
             context.Response.ContentType = "application/json";
             context.Response.ContentLength64 = bytes.Length;
             await context.Response.OutputStream.WriteAsync(bytes);
@@ -91,6 +101,21 @@ public class RemoteLibraryImporterTests
         Assert.Null(track.Path);
         Assert.Equal(OriginFingerprint, track.OriginDeviceFingerprint);
         Assert.Equal("sync:Remote One", track.OriginTrackId);
+    }
+
+    [Fact]
+    public async Task A_catalog_the_origin_sends_gzipped_arrives_whole()
+    {
+        string? acceptEncoding = null;
+        using var peer = ServingManifest(
+            [RemoteSong("Remote One"), RemoteSong("Remote Two")],
+            inspect: context => acceptEncoding = context.Request.Headers["Accept-Encoding"],
+            gzipWhenAsked: true);
+
+        var tracks = await Importer(peer).ImportAsync();
+
+        Assert.Contains("gzip", acceptEncoding);
+        Assert.Equal(["Remote One", "Remote Two"], tracks.Select(t => t.Title));
     }
 
     [Fact]

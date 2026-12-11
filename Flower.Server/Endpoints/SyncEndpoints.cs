@@ -1,7 +1,9 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 using Flower.Models;
 using Flower.Persistence;
@@ -396,6 +398,7 @@ public static class SyncEndpoints
     {
         var token = library.ChangeToken;
         context.Response.Headers.ETag = token;
+        context.Response.Headers.Vary = HeaderNames.AcceptEncoding;
 
         if (context.Request.Headers.IfNoneMatch.ToString() == token)
             return Results.StatusCode(StatusCodes.Status304NotModified);
@@ -409,7 +412,14 @@ public static class SyncEndpoints
         // merges as a no-op, rather than missing from both.
         var listening = library.ListeningToken;
 
-        var json = cache.Get($"{token}/{listening}", isOwner ? LibraryManifestCache.OwnerAudience : caller, () =>
+        // The owner's catalog outlives a play: it carries the listening token it
+        // was built at, and the device asks GET /listening for what moved since.
+        // A guest has no such route, so a play still rebuilds a guest's.
+        var manifest = isOwner
+            ? cache.Get(token, LibraryManifestCache.OwnerAudience, listeningAt: "", Build)
+            : cache.Get(token, caller, listeningAt: listening, Build);
+
+        LibraryManifest Build()
         {
             // Only tracks this server actually has a file for: a placeholder
             // learned from somewhere else is not this device's to advertise.
@@ -429,13 +439,27 @@ public static class SyncEndpoints
                 .Where(r => r.Deliberate)
                 .Select(r => r.Track.Id.ToKey())
                 .ToList();
-            return JsonSerializer.Serialize(
+            return new LibraryManifest(JsonSerializer.SerializeToUtf8Bytes(
                 new LibrarySyncManifestDto(signingKey.Fingerprint, songs, removed, isOwner ? listening : null),
-                JsonOptions);
-        });
+                JsonOptions));
+        }
 
-        return Results.Text(json, "application/json");
+        // Bytes, never Results.Text: Kestrel times the flush of a string written
+        // that way as if it held no bytes, so a client taking more than its
+        // 5-second grace period to read a 19 MB catalog was reset mid-body.
+        if (AcceptsGzip(context.Request))
+        {
+            context.Response.Headers.ContentEncoding = "gzip";
+            return Results.Bytes(manifest.Gzip, "application/json");
+        }
+
+        return Results.Bytes(manifest.Json, "application/json");
     }
+
+    private static bool AcceptsGzip(HttpRequest request) =>
+        request.GetTypedHeaders().AcceptEncoding.Any(encoding =>
+            string.Equals(encoding.Value.Value, "gzip", StringComparison.OrdinalIgnoreCase)
+            && encoding.Quality is not 0);
 
     // The listening that moved since `since`, a token an earlier answer gave
     // (a catalog's ListeningToken, or this route's own Token). A few songs
@@ -708,22 +732,53 @@ public sealed class LibraryManifestCache
     public const string OwnerAudience = "owner";
 
     private readonly object _lock = new();
-    private string? _token;
-    private readonly Dictionary<string, string> _jsonByAudience = new();
+    private string? _changeToken;
+    private readonly Dictionary<string, (string ListeningAt, LibraryManifest Manifest)> _byAudience = new();
 
-    public string Get(string token, string audience, Func<string> build)
+    // Every audience's catalog goes when the songs change (changeToken); one
+    // audience's alone when its listeningAt does.
+    public LibraryManifest Get(string changeToken, string audience, string listeningAt, Func<LibraryManifest> build)
     {
         lock (_lock)
         {
-            if (_token != token)
+            if (_changeToken != changeToken)
             {
-                _jsonByAudience.Clear();
-                _token = token;
+                _byAudience.Clear();
+                _changeToken = changeToken;
             }
 
-            if (!_jsonByAudience.TryGetValue(audience, out var json))
-                _jsonByAudience[audience] = json = build();
-            return json;
+            if (_byAudience.TryGetValue(audience, out var cached) && cached.ListeningAt == listeningAt)
+                return cached.Manifest;
+
+            var manifest = build();
+            _byAudience[audience] = (listeningAt, manifest);
+            return manifest;
         }
+    }
+}
+
+// One audience's GET /library body, as UTF-8 JSON and gzipped. The gzip is made
+// on the first request that accepts it and kept with the JSON: a 16k-song
+// catalog shrinks from 19 MB to 1.5 MB, which is what a phone off Wi-Fi waits on.
+public sealed class LibraryManifest
+{
+    private readonly Lazy<byte[]> _gzip;
+
+    public LibraryManifest(byte[] json)
+    {
+        Json = json;
+        _gzip = new Lazy<byte[]>(() => Compress(json));
+    }
+
+    public byte[] Json { get; }
+
+    public byte[] Gzip => _gzip.Value;
+
+    private static byte[] Compress(byte[] json)
+    {
+        using var compressed = new MemoryStream();
+        using (var gzip = new GZipStream(compressed, CompressionLevel.Optimal))
+            gzip.Write(json);
+        return compressed.ToArray();
     }
 }

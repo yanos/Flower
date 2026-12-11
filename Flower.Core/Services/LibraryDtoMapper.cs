@@ -110,14 +110,8 @@ public static class LibraryDtoMapper
             Track: track.TrackNumber > 0 ? (int)track.TrackNumber : null,
             Year: ParseYear(track.Year),
             Genre: track.Genre,
-            // Size, Suffix and ContentType are derived from the file and its
-            // path here rather than stored as columns. They used to be three
-            // TrackEntity fields stamped at import time, which meant they
-            // described the file as it was when last scanned; a stat at map
-            // time describes it as it is now, and keeps three columns the
-            // client would never fill out of the shared schema. Bounded work:
-            // the endpoints that map a TrackDto return one album, one playlist or
-            // one page of search hits, never the whole library.
+            // Size from the track's FileStamp (see SizeOf); Suffix and
+            // ContentType from its path.
             Size: SizeOf(track),
             ContentType: ContentTypeOf(track),
             Suffix: suffix.Length == 0 ? null : suffix,
@@ -205,10 +199,16 @@ public static class LibraryDtoMapper
         return relative.Replace('\\', '/');
     }
 
+    // The length the file had when its tags were last read or written by
+    // Flower, which every scan, watcher event and write of Flower's own
+    // refreshes. Not a stat per song: GET /library maps every song, and on a
+    // music folder mounted over NFS that took 4.5 s of a 16k-song catalog.
     private static long SizeOf(Track track)
     {
         if (track.Path is null)
             return 0;
+        if (FileStamp.LengthOf(track.FileStamp) is { } length)
+            return length;
 
         try
         {

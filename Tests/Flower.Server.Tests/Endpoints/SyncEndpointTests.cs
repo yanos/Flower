@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -84,8 +85,9 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
     // batch answers with a binary frame, and decoding that through a
     // StreamReader turns every byte the encoder does not like into U+FFFD -
     // which is a test that passes on a response nothing could have read.
-    private async Task<(HttpStatusCode Status, byte[] Body)> SendForBytesAsync(
-        DeviceSigningKey device, string method, string path, string remoteIp, string? body = null)
+    private async Task<(HttpStatusCode Status, byte[] Body, IHeaderDictionary Headers)> SendForBytesAsync(
+        DeviceSigningKey device, string method, string path, string remoteIp, string? body = null,
+        string? acceptEncoding = null)
     {
         var bodyBytes = body == null ? [] : Encoding.UTF8.GetBytes(body);
         var (signature, timestamp, nonce) = device.Sign(method, path, [], bodyBytes);
@@ -101,6 +103,8 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             c.Request.Headers["X-Flower-Signature"] = signature;
             c.Request.Headers["X-Flower-Timestamp"] = timestamp;
             c.Request.Headers["X-Flower-Nonce"] = nonce;
+            if (acceptEncoding != null)
+                c.Request.Headers.AcceptEncoding = acceptEncoding;
             if (body != null)
             {
                 c.Request.ContentType = "application/json";
@@ -111,7 +115,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
         using var buffer = new MemoryStream();
         await context.Response.Body.CopyToAsync(buffer);
-        return ((HttpStatusCode)context.Response.StatusCode, buffer.ToArray());
+        return ((HttpStatusCode)context.Response.StatusCode, buffer.ToArray(), context.Response.Headers);
     }
 
     private static async Task<DeviceSigningKey> TrustedDeviceAsync(TrustedPeerStore trustedPeers)
@@ -152,6 +156,32 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             // a manifest that round-trips structurally but arrives with empty
             // titles would merge in a library of blank rows.
             Assert.All(manifest.Songs, song => Assert.False(string.IsNullOrEmpty(song.Title)));
+        }
+        finally
+        {
+            await trustedPeers.RevokeAsync(device.Fingerprint);
+        }
+    }
+
+    [Fact]
+    public async Task GET_library_is_gzipped_for_a_caller_that_accepts_it_and_plain_otherwise()
+    {
+        var trustedPeers = server.Services.GetRequiredService<TrustedPeerStore>();
+        using var device = await TrustedDeviceAsync(trustedPeers);
+
+        try
+        {
+            var (_, plain, plainHeaders) = await SendForBytesAsync(device, "GET", "/api/flower/v1/library", "10.0.2.4");
+            var (status, gzipped, gzippedHeaders) = await SendForBytesAsync(
+                device, "GET", "/api/flower/v1/library", "10.0.2.4", acceptEncoding: "gzip, deflate");
+
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Empty(plainHeaders.ContentEncoding.ToString());
+            Assert.Equal("gzip", gzippedHeaders.ContentEncoding.ToString());
+            using var decompressed = new MemoryStream();
+            await using (var gzip = new GZipStream(new MemoryStream(gzipped), CompressionMode.Decompress))
+                await gzip.CopyToAsync(decompressed);
+            Assert.Equal(plain, decompressed.ToArray());
         }
         finally
         {
@@ -664,11 +694,12 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             track.ImportedPlayCount = 8;
             track.ImportedSkipCount = 2;
             track.RemoteSkipCounts["someone-elses-phone"] = 1;
-            // Through the library, so the listening token moves and neither
-            // fetch is served a body cached before these plays.
             library.RecordPlayFor(track.Id.ToKey(), guest.Fingerprint);
             library.RecordPlayFor(track.Id.ToKey(), "someone-elses-phone");
             library.RecordPlayFor(track.Id.ToKey(), "someone-elses-phone");
+            // As Music.app's import announces its counts: the catalog moves, so
+            // neither fetch is served a body cached before them.
+            library.NotifyLibraryChanged();
 
             var (_, guestBody, _) = await SendAsync(guest, "GET", "/api/flower/v1/library", "10.0.2.40");
             var guestCatalog = JsonSerializer.Deserialize<LibrarySyncManifestDto>(guestBody)!;
@@ -705,6 +736,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             track.ImportedSkipCount = importedSkips;
             track.LastPlayedAt = null;
             track.ResumePosition = null;
+            library.NotifyLibraryChanged();
             await trustedPeers.RevokeAsync(guest.Fingerprint);
             await trustedPeers.RevokeAsync(owner.Fingerprint);
         }
@@ -1002,6 +1034,70 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             track.RemotePlayCounts.Remove(phone.Fingerprint);
             await trustedPeers.RevokeAsync(owner.Fingerprint);
             await trustedPeers.RevokeAsync(phone.Fingerprint);
+        }
+    }
+
+    // Building the catalog takes seconds on a NAS, so a play keeps the owner's:
+    // it is served as built, with the listening token it was built at, and
+    // the play reaches the device through GET /listening from that token.
+    [Fact]
+    public async Task A_play_keeps_the_owners_catalog_and_its_token_still_catches_up()
+    {
+        var trustedPeers = server.Services.GetRequiredService<TrustedPeerStore>();
+        var library = server.Services.GetRequiredService<Library>();
+        using var owner = await AdminDeviceAsync(trustedPeers);
+        using var phone = await TrustedDeviceAsync(trustedPeers);
+        var track = library.Tracks.First(t => t.Title == "Second Song");
+
+        try
+        {
+            var (_, before, _) = await SendAsync(owner, "GET", "/api/flower/v1/library", "10.0.4.5");
+
+            await SendAsync(phone, "POST", "/api/flower/v1/track-state", "10.0.4.6",
+                body: JsonSerializer.Serialize(new TrackStateReportDto([new TrackStateDto(track.Id.ToKey(), 3)])));
+
+            var (status, after, _) = await SendAsync(owner, "GET", "/api/flower/v1/library", "10.0.4.5");
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Equal(before, after);
+
+            var since = JsonSerializer.Deserialize<LibrarySyncManifestDto>(after)!.ListeningToken!;
+            var (_, body, _) = await SendAsync(owner, "GET", "/api/flower/v1/listening", "10.0.4.5", query: Since(since));
+            var song = Assert.Single(JsonSerializer.Deserialize<ListeningChangesDto>(body)!.Songs);
+            Assert.Equal(3, song.PlayCounts![phone.Fingerprint]);
+        }
+        finally
+        {
+            track.RemotePlayCounts.Remove(phone.Fingerprint);
+            await trustedPeers.RevokeAsync(owner.Fingerprint);
+            await trustedPeers.RevokeAsync(phone.Fingerprint);
+        }
+    }
+
+    // A guest cannot follow the listening, so its own play still reaches it
+    // in the catalog.
+    [Fact]
+    public async Task A_guests_own_play_is_in_the_next_catalog_it_reads()
+    {
+        var trustedPeers = server.Services.GetRequiredService<TrustedPeerStore>();
+        var library = server.Services.GetRequiredService<Library>();
+        using var guest = await TrustedDeviceAsync(trustedPeers);
+        var track = library.Tracks.First(t => t.Title == "Second Song");
+
+        try
+        {
+            await SendAsync(guest, "GET", "/api/flower/v1/library", "10.0.4.7");
+
+            await SendAsync(guest, "POST", "/api/flower/v1/track-state", "10.0.4.7",
+                body: JsonSerializer.Serialize(new TrackStateReportDto([new TrackStateDto(track.Id.ToKey(), 5)])));
+
+            var (_, body, _) = await SendAsync(guest, "GET", "/api/flower/v1/library", "10.0.4.7");
+            var song = JsonSerializer.Deserialize<LibrarySyncManifestDto>(body)!.Songs.Single(s => s.Id == track.Id.ToKey());
+            Assert.Equal(5, song.PlayCounts![guest.Fingerprint]);
+        }
+        finally
+        {
+            track.RemotePlayCounts.Remove(guest.Fingerprint);
+            await trustedPeers.RevokeAsync(guest.Fingerprint);
         }
     }
 
@@ -1649,7 +1745,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
         try
         {
-            var (status, body) = await SendForBytesAsync(
+            var (status, body, _) = await SendForBytesAsync(
                 device, "POST", "/api/flower/v1/cover-art/batch", "10.0.2.12",
                 body: """{"Ids":["al-one","al-two","al-three"]}""");
 
@@ -1687,7 +1783,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
         try
         {
             var ids = string.Join(",", Enumerable.Range(0, CoverArtBatch.MaxIds + 1).Select(i => $"\"al-{i}\""));
-            var (status, _) = await SendForBytesAsync(
+            var (status, _, _) = await SendForBytesAsync(
                 device, "POST", "/api/flower/v1/cover-art/batch", "10.0.2.13",
                 body: $$"""{"Ids":[{{ids}}]}""");
 
@@ -1709,7 +1805,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
         {
             foreach (var body in new[] { "{}", """{"Ids":[]}""", "not json at all" })
             {
-                var (status, _) = await SendForBytesAsync(
+                var (status, _, _) = await SendForBytesAsync(
                     device, "POST", "/api/flower/v1/cover-art/batch", "10.0.2.14", body: body);
 
                 Assert.Equal(HttpStatusCode.BadRequest, status);
@@ -1734,7 +1830,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
         {
             for (var i = 0; i < 40; i++)
             {
-                var (artStatus, _) = await SendForBytesAsync(
+                var (artStatus, _, _) = await SendForBytesAsync(
                     device, "POST", "/api/flower/v1/cover-art/batch", "10.0.2.15",
                     body: """{"Ids":["al-one"]}""");
                 Assert.NotEqual(HttpStatusCode.TooManyRequests, artStatus);

@@ -131,6 +131,58 @@ public class LibraryDtoMapperTests
         Assert.Equal("mp3", LibraryDtoMapper.ToTrackDto(track).Suffix);
     }
 
+    // The size the file had when last read, not a stat of every song: the
+    // file here is not on disk at all.
+    [Fact]
+    public void Size_is_the_length_the_file_had_when_its_tags_were_last_read()
+    {
+        var track = RealTrack("Come Together", "Beatles", "Abbey Road");
+        track.FileStamp = "4321:638000000000000000";
+
+        Assert.Equal(4321, LibraryDtoMapper.ToTrackDto(track).Size);
+    }
+
+    [Fact]
+    public void A_song_never_stamped_is_measured_on_disk()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"flower-size-{Guid.NewGuid():N}.mp3");
+        File.WriteAllBytes(path, new byte[1234]);
+        try
+        {
+            var track = RealTrack("Something", "Beatles", "Abbey Road");
+            track.Path = path;
+
+            Assert.Equal(1234, LibraryDtoMapper.ToTrackDto(track).Size);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    // A tag edit grows or shrinks the file; the size served has to follow it.
+    [Fact]
+    public void A_write_of_Flowers_own_moves_the_size_served()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"flower-size-{Guid.NewGuid():N}.mp3");
+        File.WriteAllBytes(path, new byte[1000]);
+        try
+        {
+            var track = RealTrack("Octopus's Garden", "Beatles", "Abbey Road");
+            track.Path = path;
+            track.FileStamp = FileStamp.Of(path);
+            var library = new Library([track]);
+
+            library.WritingTo(path, () => File.WriteAllBytes(path, new byte[1500]));
+
+            Assert.Equal(1500, LibraryDtoMapper.ToTrackDto(track).Size);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void The_song_id_is_the_tracks_own_stable_Id_not_its_tag_derived_SyncKey()
     {

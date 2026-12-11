@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
@@ -154,6 +157,12 @@ public sealed class RemoteLibraryImporter : IMusicImporter
         if (OperatingSystem.IsBrowser())
             request.Options.Set(new HttpRequestOptionsKey<bool>("WebAssemblyEnableStreamingResponse"), true);
 
+        // Asked for and undone here rather than by the handler, because the
+        // handler differs per head (Android's native one included). A browser's
+        // fetch does both itself and refuses the header.
+        if (!OperatingSystem.IsBrowser())
+            request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
+
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
         if (response.StatusCode == HttpStatusCode.NotModified)
         {
@@ -169,7 +178,11 @@ public sealed class RemoteLibraryImporter : IMusicImporter
         var servedToken = response.Headers.ETag?.Tag
             ?? (response.Headers.TryGetValues("ETag", out var etags) ? etags.FirstOrDefault() : null);
 
-        await using var body = await response.Content.ReadAsStreamAsync();
+        await using var received = await response.Content.ReadAsStreamAsync();
+        await using var body = !OperatingSystem.IsBrowser()
+            && response.Content.Headers.ContentEncoding.Contains("gzip", StringComparer.OrdinalIgnoreCase)
+                ? new GZipStream(received, CompressionMode.Decompress)
+                : received;
         var manifest = await JsonSerializer.DeserializeAsync(body, ManifestInChunks);
         var songs = manifest?.Songs ?? [];
 
