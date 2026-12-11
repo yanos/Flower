@@ -280,12 +280,14 @@ namespace Flower.Audio
         public void Pause()
         {
             _logger.LogInformation("Playback paused at {ElapsedMs}ms; IsPlaying={IsPlaying}", Time, IsPlaying);
+            _pausedForLostDeviceAt = 0;
             _sink.Pause();
         }
 
         public void Stop()
         {
             _logger.LogInformation("Playback stopped at {ElapsedMs}ms; IsPlaying={IsPlaying}", Time, IsPlaying);
+            _pausedForLostDeviceAt = 0;
             // Sink first: its stop fades the output down over
             // TransportFadeMs, and the coordinator's Reset() would leave it
             // nothing but silence to fade.
@@ -412,7 +414,25 @@ namespace Flower.Audio
 
             _logger.LogInformation("Output device disappeared; pausing playback");
             Pause();
+            _pausedForLostDeviceAt = Stopwatch.GetTimestamp();
         }
+
+        // When a lost device last paused playback, or 0 once anything else has
+        // paused or stopped it since. iOS reports AirPods taken by another
+        // device as a lost route and an interruption at the same moment, and
+        // the route can land first: its pause must not make the interruption
+        // think Flower was already paused, or iOS's later offer to resume is
+        // turned down.
+        private long _pausedForLostDeviceAt;
+
+        // How close the two have to be to count as one event. Not open-ended:
+        // headphones unplugged before a call must not make the call's end
+        // start the music. Settable only so a test can make "long ago" now.
+        internal TimeSpan SameMomentAsLostDevice { get; set; } = TimeSpan.FromSeconds(1);
+
+        private bool PausedForLostDeviceJustNow() =>
+            _pausedForLostDeviceAt != 0
+            && Stopwatch.GetElapsedTime(_pausedForLostDeviceAt) < SameMomentAsLostDevice;
 
         // Unlike a lost output device, an interruption is expected to end, and
         // whether Flower was playing when it began is the whole question at
@@ -422,7 +442,7 @@ namespace Flower.Audio
 
         private void OnPlaybackInterrupted(object? sender, EventArgs e)
         {
-            _wasPlayingWhenInterrupted = IsPlaying;
+            _wasPlayingWhenInterrupted = IsPlaying || PausedForLostDeviceJustNow();
             if (!IsPlaying)
                 return;
 

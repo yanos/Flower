@@ -412,6 +412,38 @@ public class GaplessAudioManagerTests
         Assert.False(manager.IsPlaying);
     }
 
+    // AirPods taken by another device reach iOS as a lost route and an
+    // interruption at once, the route first. Its pause is not the user's, so
+    // the interruption still counts Flower as playing.
+    [Fact]
+    public void Playback_resumes_after_an_interruption_that_came_with_a_lost_device()
+    {
+        var platformAudioSession = new RecordingPlatformAudioSession();
+        var (manager, _, _) = Make(platformAudioSession);
+
+        manager.Play(T("A", TimeSpan.FromSeconds(10)));
+        platformAudioSession.LoseOutputDevice();
+        platformAudioSession.Interrupt();
+        platformAudioSession.EndInterruption(shouldResume: true);
+
+        Assert.True(manager.IsPlaying);
+    }
+
+    [Fact]
+    public void A_device_lost_long_before_an_interruption_keeps_it_paused_after()
+    {
+        var platformAudioSession = new RecordingPlatformAudioSession();
+        var (manager, _, _) = Make(platformAudioSession);
+        manager.SameMomentAsLostDevice = TimeSpan.Zero;
+
+        manager.Play(T("A", TimeSpan.FromSeconds(10)));
+        platformAudioSession.LoseOutputDevice();
+        platformAudioSession.Interrupt();
+        platformAudioSession.EndInterruption(shouldResume: true);
+
+        Assert.False(manager.IsPlaying);
+    }
+
     [Fact]
     public void A_disposed_manager_stops_listening_for_interruptions()
     {
