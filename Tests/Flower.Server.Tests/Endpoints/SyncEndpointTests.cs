@@ -634,11 +634,13 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
     }
 
     // The return leg. A play reported here is stored on this server and has to
-    // come back out in the manifest, or a tab counts a play and then never sees
-    // it again - the count was kept and never served, which is how this looked
-    // in a real tab before LibraryDtoMapper.ToTrackDto filled these two fields.
+    // come back out, or a device counts a play and then never sees it again.
+    // An owner's device gets it from GET /listening at the token its catalog
+    // carries, not from the catalog: a play keeps the owner's catalog as built.
+    // The catalog is fetched first so a cached one is what this test sees,
+    // whatever ran before it.
     [Fact]
-    public async Task The_manifest_carries_this_servers_own_counts_and_last_played_back()
+    public async Task An_owners_play_comes_back_under_this_servers_own_fingerprint()
     {
         var trustedPeers = server.Services.GetRequiredService<TrustedPeerStore>();
         var library = server.Services.GetRequiredService<Library>();
@@ -648,20 +650,24 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
         try
         {
+            var (_, catalog, _) = await SendAsync(device, "GET", "/api/flower/v1/library", "10.0.2.8");
+            var since = JsonSerializer.Deserialize<LibrarySyncManifestDto>(catalog)!.ListeningToken!;
+
             var report = new PlayReportDto(
             [
                 new PlayEventDto(Guid.NewGuid().ToString("N"), track.Id.ToKey(), DateTimeOffset.UtcNow),
             ]);
-            await SendAsync(device, "POST", "/api/flower/v1/plays", "10.0.2.8",
+            var (reported, _, _) = await SendAsync(device, "POST", "/api/flower/v1/plays", "10.0.2.8",
                 body: JsonSerializer.Serialize(report));
+            Assert.Equal(HttpStatusCode.NoContent, reported);
 
-            var (_, body, _) = await SendAsync(device, "GET", "/api/flower/v1/library", "10.0.2.8");
-            var manifest = JsonSerializer.Deserialize<LibrarySyncManifestDto>(body)!;
-            var song = manifest.Songs.Single(s => s.Id == track.Id.ToKey());
+            var (_, body, _) = await SendAsync(device, "GET", "/api/flower/v1/listening", "10.0.2.8", query: Since(since));
+            var song = Assert.Single(JsonSerializer.Deserialize<ListeningChangesDto>(body)!.Songs);
 
             // Under this server's own fingerprint - a client files it as this
             // device's tally, not as its own. See Track.RemotePlayCounts.
             var fingerprint = server.Services.GetRequiredService<DeviceSigningKey>().Fingerprint;
+            Assert.Equal(track.Id.ToKey(), song.Id);
             Assert.Equal(countBefore + 1, song.PlayCounts![fingerprint]);
             Assert.NotNull(song.LastPlayed);
         }
