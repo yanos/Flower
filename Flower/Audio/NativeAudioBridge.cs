@@ -94,6 +94,9 @@ namespace Flower.Audio
         [DllImport(LibraryName, EntryPoint = "flower_audio_bridge_set_primed")]
         private static extern void NativeSetPrimed(IntPtr bridge, int primed);
 
+        [DllImport(LibraryName, EntryPoint = "flower_audio_bridge_is_primed")]
+        private static extern int NativeIsPrimed(IntPtr bridge);
+
         [DllImport(LibraryName, EntryPoint = "flower_audio_bridge_begin_fade_in")]
         private static extern void NativeBeginFadeIn(IntPtr bridge, uint fadeFrames);
 
@@ -211,6 +214,8 @@ namespace Flower.Audio
         public void FlushNow() => NativeFlushNow(_handle);
 
         public void SetPrimed(bool primed) => NativeSetPrimed(_handle, primed ? 1 : 0);
+
+        public bool IsPrimed => NativeIsPrimed(_handle) != 0;
 
         public void BeginFadeIn(int fadeFrames) => NativeBeginFadeIn(_handle, (uint)Math.Max(0, fadeFrames));
 

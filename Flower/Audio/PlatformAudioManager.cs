@@ -8,5 +8,9 @@ namespace Flower.Audio
     public static class PlatformAudioManager
     {
         public static IAudioSink? Current { get; set; }
+
+        // Set by Flower.MacOS: the AirPlay route its route button picks, which
+        // App.axaml.cs plays through a RoutedAudioSink.
+        public static IExternalAudioRoute? ExternalRoute { get; set; }
     }
 }

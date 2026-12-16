@@ -10,6 +10,7 @@ using Foundation;
 using Avalonia;
 
 using Flower.Apple;
+using Flower.Audio;
 using Flower.Logging;
 using Flower.Persistence;
 using Flower.Platform;
@@ -53,10 +54,13 @@ class Program
         ObjCRuntime.Runtime.MarshalManagedException += (_, e) => App.RecordSurvived(e.Exception, "Runtime.MarshalManagedException");
 
         // Apple's AirPlay/Bluetooth route button, hosted by
-        // Flower.UserControls.RoutePickerControl. Set before Avalonia starts,
-        // same timing/convention as Flower.iOS's AppDelegate, since
-        // RoutePickerControl reads Current once in its constructor.
-        PlatformRoutePicker.Current = new AppleRoutePicker();
+        // Flower.UserControls.RoutePickerControl, and the AirPlay route it
+        // picks, which App plays through a RoutedAudioSink. Set before
+        // Avalonia starts, same timing/convention as Flower.iOS's AppDelegate,
+        // since RoutePickerControl reads Current once in its constructor.
+        var airPlay = new AppleAirPlayRoute();
+        PlatformAudioManager.ExternalRoute = airPlay;
+        PlatformRoutePicker.Current = new AppleRoutePicker(airPlay);
 
         // Context menus as NSMenus rather than Avalonia's own - see
         // Flower.Services.PlatformContextMenu. Before Avalonia starts too: the

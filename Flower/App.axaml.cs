@@ -732,8 +732,7 @@ public partial class App : Application
         }
 
         services
-            .AddSingleton(sp => PlatformAudioManager.Current
-                                ?? new MiniaudioSink(sp.GetRequiredService<ILogger<MiniaudioSink>>()))
+            .AddSingleton(CreateAudioSink)
             .AddSingleton<IAudioManager>(sp =>
             {
                 // There is no second decoder to fall back to any more, so a
@@ -754,6 +753,24 @@ public partial class App : Application
                     sp.GetRequiredService<ILogger<GaplessCoordinator>>(),
                     sp.GetRequiredService<ILogger<FfmpegTrackDecoder>>());
             });
+    }
+
+    // MiniaudioSink, wrapped where the platform has an external route the
+    // device API cannot reach: AirPlay on macOS (RoutedAudioSink).
+    private static IAudioSink CreateAudioSink(IServiceProvider sp)
+    {
+        if (PlatformAudioManager.Current is { } platformSink)
+            return platformSink;
+
+        var local = new MiniaudioSink(sp.GetRequiredService<ILogger<MiniaudioSink>>());
+        if (PlatformAudioManager.ExternalRoute is not { } route)
+            return local;
+
+        return new RoutedAudioSink(
+            local,
+            route,
+            format => new QueuedOutputSink(route.CreateOutput(format.SampleRate), format, sp.GetRequiredService<ILogger<QueuedOutputSink>>()),
+            sp.GetRequiredService<ILogger<RoutedAudioSink>>());
     }
 
     // The composition root. Every service is registered by *type* (or by a

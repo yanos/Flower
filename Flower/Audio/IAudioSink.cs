@@ -10,10 +10,9 @@ namespace Flower.Audio
     // iOS included: AirPlay/Bluetooth routing there is a property of the
     // AVAudioSession, which every output unit in the process follows, so it
     // needs no sink of its own (see docs/AIRPLAY-BLUETOOTH-PLAN.md Phase 2).
-    // macOS is the one place an AVAudioEngine-backed sink would buy anything,
-    // and Flower.MacOS's net10.0-macos TFM now makes one possible - it is
-    // simply not needed unless the route picker there turns out not to drive
-    // the system output context (same doc).
+    // On macOS 27 the route picker moves only the app's AVFoundation output,
+    // so Flower.MacOS wraps it in a RoutedAudioSink that switches to a
+    // QueuedOutputSink while AirPlay is picked (same doc).
     public interface IAudioSink : IDisposable
     {
         bool IsPlaying { get; }

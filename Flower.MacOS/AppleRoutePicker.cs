@@ -14,19 +14,21 @@ namespace Flower.MacOS;
 // Flower.iOS; they cannot be shared, because the two SDKs bind AVKit into
 // different, mutually exclusive target frameworks.
 //
-// Unlike iOS, macOS has no AVAudioSession: with no player attached, the
-// picker drives the *system* audio output context, which is the behaviour
-// Flower wants - miniaudio renders to whatever CoreAudio's default output
-// device is, so a route the user picks here is one Flower's audio follows
-// without this class telling the audio pipeline anything. That is the claim
-// that most needs confirming by hand on a real AirPlay receiver; see the plan
-// doc.
-public sealed class AppleRoutePicker : IPlatformRoutePicker
+// With no player attached, the picker routes the app's own AVFoundation
+// output, not CoreAudio's default device, so miniaudio never follows it.
+// AppleAirPlayRoute notices the route change and RoutedAudioSink moves
+// playback to an AVSampleBufferAudioRenderer (docs/AIRPLAY-BLUETOOTH-PLAN.md).
+// The picker tells the route when it is open, so a change the user chose is
+// not taken for a receiver lost.
+public sealed class AppleRoutePicker(AppleAirPlayRoute route) : IPlatformRoutePicker
 {
-    public Control CreatePicker() => new RoutePickerHost();
+    public Control CreatePicker() => new RoutePickerHost(route);
 
-    private sealed class RoutePickerHost : NativeControlHost
+    private sealed class RoutePickerHost(AppleAirPlayRoute route) : NativeControlHost
     {
+        // The picker holds its delegate weakly.
+        private readonly PickerDelegate _delegate = new(route);
+
         // Held so the managed wrapper outlives the handle Avalonia is given -
         // the NSView itself is retained by the view hierarchy, but nothing
         // else keeps the binding object from being collected.
@@ -42,7 +44,8 @@ public sealed class AppleRoutePicker : IPlatformRoutePicker
             {
                 // Borderless, so it reads as one of the status bar's flat
                 // glyph buttons rather than a raised push button.
-                RoutePickerButtonBordered = false
+                RoutePickerButtonBordered = false,
+                Delegate = _delegate,
             };
             // The label colour, as the volume and output glyphs beside it are
             // the song title's, rather than AppKit's dimmer default. Only at
@@ -58,6 +61,13 @@ public sealed class AppleRoutePicker : IPlatformRoutePicker
             _picker?.Dispose();
             _picker = null;
         }
+    }
+
+    private sealed class PickerDelegate(AppleAirPlayRoute route) : AVRoutePickerViewDelegate
+    {
+        public override void WillBeginPresentingRoutes(AVRoutePickerView routePickerView) => route.NotePickerOpened();
+
+        public override void DidEndPresentingRoutes(AVRoutePickerView routePickerView) => route.NotePickerClosed();
     }
 
     // AVRoutePickerView draws its glyph at one size whatever its frame, a

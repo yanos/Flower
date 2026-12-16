@@ -3,7 +3,7 @@
 > Development plan and implementation history. Some sections describe earlier
 > designs. For current usage and setup, see the [user guides](README.md).
 
-Scope: **Bluetooth output** on Windows, macOS, Linux, Android (iOS gets it as a side effect of Phase 2). Phase 1's desktop picker and Phase 2's macOS route picker are **built** (iOS's was built, then removed in favour of Control Center's), and Phase 2 has been heard routing to a real AirPlay receiver from both a Mac and an iPhone (November 2026) — see below. What is left is hardware verification of Phase 1 and of losing the output device, and Phase 3's Android smoke test. **AirPlay sender** on macOS/iOS only — Windows/Linux have no viable AirPlay sender path (no first-party access; third-party reverse-engineered senders like `pyatv`/`shairplay` are stuck on legacy AirPlay 1/RAOP and don't work against AirPlay 2 receivers), dropped from scope by decision.
+Scope: **Bluetooth output** on Windows, macOS, Linux, Android (iOS gets it as a side effect of Phase 2). Phase 1's desktop picker and Phase 2's macOS route picker are **built** (iOS's was built, then removed in favour of Control Center's), and Phase 2 has been heard routing to a real AirPlay receiver from both a Mac and an iPhone (November 2026). On macOS 27 the Mac's half stopped working, and it now renders through its own AirPlay output (December 2026) — see "macOS: rendering to the picked route". What is left is hardware verification of Phase 1 and of losing the output device, and Phase 3's Android smoke test. **AirPlay sender** on macOS/iOS only — Windows/Linux have no viable AirPlay sender path (no first-party access; third-party reverse-engineered senders like `pyatv`/`shairplay` are stuck on legacy AirPlay 1/RAOP and don't work against AirPlay 2 receivers), dropped from scope by decision.
 
 ## Key findings
 
@@ -79,7 +79,47 @@ being only about one button, since it is the first place on the desktop where
 - Two files stopped belonging to one head on the way: `MacDockIcon` moved into the shared library (`Flower/Platform/`, still `objc_msgSend` — it has to compile from plain `net10.0` too), and the DOTNET_EnableCrashReport self-relaunch became `Flower.Core`'s `CrashReportRelaunch`, since both desktop heads need it.
 - **The route picker sits beside the Phase 1 device picker, not instead of it.** An earlier note here said Phase 1's control "should hide itself on macOS once Phase 2 ships"; that was wrong. They list different things — `OutputDeviceControl` lists the CoreAudio devices miniaudio can render to, `AVRoutePickerView` reaches AirPlay receivers that are not CoreAudio devices — and dropping one loses real reach.
 - **It compiled and ran first time.** No AVKit/AppKit binding fixes were needed — the `AVRoutePickerView(CGRect)` ctor, `RoutePickerButtonBordered`, and the `NativeHandle` the `PlatformHandle` is built from all bound as written. `Flower.app` launches, the crash-report self-relaunch produces its expected parent/child pair, and both controls render in the status bar: `OutputDeviceControl`'s speaker and, beside it, Apple's own AirPlay glyph drawn by a real `AVRoutePickerView` inside the `NativeControlHost`. So the hosting half of the macOS bet is settled.
-- **The load-bearing claim held (confirmed November 2026).** macOS has no `AVAudioSession`, so the iOS argument ("the session owns the route, every output unit follows") does not transfer. The macOS assumption was instead that an `AVRoutePickerView` with no `player` attached drives the *system* audio output context, which miniaudio then follows because it renders to the default output device. Picking a real AirPlay receiver from `Flower.MacOS`'s button routes playback to it, so the `AVAudioEngine`-backed `IAudioSink` that was the fallback is not needed.
+- **The load-bearing claim held (confirmed November 2026).** macOS has no `AVAudioSession`, so the iOS argument ("the session owns the route, every output unit follows") does not transfer. The macOS assumption was instead that an `AVRoutePickerView` with no `player` attached drives the *system* audio output context, which miniaudio then follows because it renders to the default output device. Picking a real AirPlay receiver from `Flower.MacOS`'s button routes playback to it, so the `AVAudioEngine`-backed `IAudioSink` that was the fallback is not needed. **No longer true on macOS 27** (December 2026): see the next section.
+
+### macOS: rendering to the picked route (December 2026)
+
+On macOS 27, picking Airportpi (Shairport Sync) or an Apple TV from the button
+did nothing audible. The picker with no player now routes only the app's own
+AVFoundation output context; it no longer changes the CoreAudio default, so
+miniaudio never follows it. A spike confirmed that an
+`AVSampleBufferAudioRenderer` with no device set does follow the pick.
+
+Design: `RoutedAudioSink` (shared) holds the local `MiniaudioSink` and, while
+the route is external, a `QueuedOutputSink`. That sink drives the same C output
+stage (EQ, volume ramp, declick, dither to S24) through `QueuedOutputPump`
+instead of a device callback, and enqueues the result into an
+`IQueuedAudioOutput` — on the Mac, `AppleQueuedAudioOutput`, a renderer plus a
+render synchronizer.
+
+- **Telling the route apart.** Nothing reports the app's route directly.
+  `AppleAirPlayRoute` keeps a second renderer paused at rate 0 and filled with
+  silence: it accepts about 1 s on the Mac's own output and 11–12 s on
+  AirPlay. More than 4 s means AirPlay. It rechecks whenever a renderer
+  reports `FlushedAutomatically` (which a route change raises) and every 10 s.
+  The paused probe does not keep the audio device running.
+- **Who moved it.** The picker's delegate marks a change made while it is
+  open, or within 15 s of closing, as the user's: playback follows. Losing
+  AirPlay otherwise (the receiver went away) raises `OutputDeviceLost`, so
+  `GaplessAudioManager` pauses as for unplugged headphones.
+- **Latency.** The pump keeps 1.5 s queued and starts the clock after 200 ms.
+  Volume and EQ go into the samples, so on AirPlay they take effect about 2 s
+  late; `renderer.Volume` never reached Shairport Sync. Pause sets the
+  synchronizer's rate to 0 and is immediate, but cut rather than faded.
+- **Known limits.** A switch drops what the old sink had buffered (up to about
+  300 ms locally, 1.5 s on AirPlay). On AirPlay the track change in the UI runs
+  up to a few seconds early. Bluetooth picked in this button has not been
+  tried and probably reads as local, which is right for it. Phase 1's device
+  list still controls only the local device.
+- **Verified on hardware** (December 2026): playing to Airportpi, pause and
+  resume there, and picking the Mac again mid-song. Tests: `QueuedOutputPumpTests`,
+  `RoutedAudioSinkTests`, and `QueuedOutputSinkTests` (the real bridge, S24
+  output matching the input). Not yet tried: an Apple TV, and a receiver
+  switched off mid-song.
 
 ### Losing the output device
 
@@ -117,9 +157,9 @@ to. The policy was already shared and already tested — `OutputDeviceLost` →
   speaker switch off. That is the same hand-verification Phase 1 still owes,
   and it now has a second thing to check while the headphones are out.
 
-Effort for macOS: was Large, came out Medium — the head itself is small, and no
-new audio path was needed. Risk: was concentrated entirely in the claim above,
-which held.
+Effort for macOS: was Large, came out Medium at first — the head itself is
+small, and no new audio path was needed until macOS 27 changed the picker's
+behaviour.
 
 ## Phase 3 — Android: verify, don't build
 
@@ -135,5 +175,5 @@ Flower builds either; it is Apple's own control, surfaced in-app.
 ## Suggested order
 
 1. ~~Phase 1~~ — done on desktop; still owes a Windows/Linux pass and a real Bluetooth endpoint, which is now also what would verify "Losing the output device".
-2. ~~Phase 2~~ — done, and heard routing to a real AirPlay receiver from both macOS and an iPhone.
+2. ~~Phase 2~~ — done, and heard routing to a real AirPlay receiver from both macOS and an iPhone. On macOS still to try: an Apple TV, and a receiver switched off mid-song.
 3. Phase 3 (trivial) — a Bluetooth smoke test on a real Android phone, which can ride on the same session as `AUDIO-QUALITY-PLAN.md`'s Android listening pass.

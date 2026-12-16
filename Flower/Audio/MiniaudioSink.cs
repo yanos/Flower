@@ -32,7 +32,7 @@ namespace Flower.Audio
     // miniaudio's ma_device model has no demuxer/decode state machine to
     // wedge in the first place - it only ever asks this callback for more
     // PCM, on its own real-time thread.
-    public sealed unsafe class MiniaudioSink : IAudioSink
+    public sealed unsafe class MiniaudioSink : ISwitchableAudioSink
     {
         private readonly ILogger<MiniaudioSink> _logger;
         private readonly object _gate = new();
@@ -1255,6 +1255,20 @@ namespace Flower.Audio
 
         private int FadeFrames(int milliseconds) =>
             (int)(milliseconds * (long)_format.SampleRate / 1000);
+
+        // Stopped means no callback and a parked feeder, which is what FlushNow
+        // asks for.
+        public void DiscardBuffered()
+        {
+            lock (_gate)
+            {
+                if (_started)
+                    return;
+
+                lock (_stageGate)
+                    _bridge?.FlushNow();
+            }
+        }
 
         // See IAudioSink.BufferedFrames - zero while no device is open.
         public long BufferedFrames => _feeder?.BufferedFrames ?? 0;
