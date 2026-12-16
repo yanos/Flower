@@ -113,17 +113,15 @@
                                           IsVisible="{Binding IsShown}"
                                           IsHitTestVisible="False" />
             </Border>
-            <Panel Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
-              <materialIcons:MaterialIcon Classes="tabIcon"
-                                          Kind="{Binding Icon}"
-                                          IsVisible="{Binding !UsesSongNote}"
-                                          Width="{Binding IconSize}" Height="{Binding IconSize}"
-                                          Margin="{Binding IconMargin}" />
+            <!-- The bar's own glyph (MobileTabs.IconGeometry), its 24-unit
+                 grid scaled to the row's 22px whole, so the icons keep the
+                 sizes they have against each other in the bar. -->
+            <Viewbox Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
               <Path Classes="tabIcon"
-                    Data="{StaticResource SongNoteGeometry}"
-                    IsVisible="{Binding UsesSongNote}"
-                    Stretch="Uniform" />
-            </Panel>
+                    Data="{Binding Icon}"
+                    Width="24" Height="24"
+                    Stretch="None" />
+            </Viewbox>
             <TextBlock Grid.Column="2"
                        Text="{Binding Label}"
                        FontSize="16"

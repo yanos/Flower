@@ -126,11 +126,31 @@ public class SidebarItem : ViewModelBase
     // "Server" over a browser tab's own settings row.
     public bool PinsToBottom => IsHeader && Name is "Servers" or "Server";
 
-    // Songs draws the long-stemmed note (App.axaml's SongNoteGeometry) in
-    // place of Icon, whose Material Music glyph has stems too short to read as
-    // anything but squat beside it.
-    public bool UsesSongNote => Kind == SidebarItemKind.Songs;
-    public bool UsesMaterialIcon => !UsesSongNote && !UsesServerEmoji && !UsesServerImage;
+    // The row's glyph from the navigation set (NavIcons, App.axaml) that the
+    // phone's tab bar draws too, so a place looks the same on both. Icon, the
+    // Material glyph, is what a row falls back to without one, and what other
+    // lists built from these rows (MoveToFolderView) still draw.
+    public string? IconKey => Kind switch
+    {
+        SidebarItemKind.Header => null,
+        SidebarItemKind.Home or SidebarItemKind.Search or SidebarItemKind.Queue or SidebarItemKind.History
+            or SidebarItemKind.Songs or SidebarItemKind.Albums or SidebarItemKind.Artists
+            or SidebarItemKind.Duplicates => NavIcons.Key(Kind.ToString()),
+        SidebarItemKind.ServerSettings => NavIcons.Key("Settings"),
+        SidebarItemKind.Device => NavIcons.Key("Server"),
+        SidebarItemKind.Playlist when Playlist is { } playlist => NavIcons.Key(
+            playlist.IsFolder ? "Folder"
+            : playlist.IsSmart ? "SmartPlaylist"
+            : playlist.IsVibe ? "VibePlaylist"
+            : "Playlist"),
+        _ => null,
+    };
+
+    private Geometry? _iconGeometry;
+    public Geometry? IconGeometry => _iconGeometry ??= IconKey is { } key ? NavIcons.Find(key) : null;
+
+    public bool UsesNavIcon => IconGeometry != null && !UsesServerEmoji && !UsesServerImage;
+    public bool UsesMaterialIcon => IconGeometry == null && !UsesServerEmoji && !UsesServerImage;
 
     // A server's own icon in place of the generic glyph (ServerIcon): its
     // emoji, or for the paired server the picture it chose. Set by
@@ -144,6 +164,7 @@ public class SidebarItem : ViewModelBase
             _iconEmoji = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(UsesServerEmoji));
+            OnPropertyChanged(nameof(UsesNavIcon));
             OnPropertyChanged(nameof(UsesMaterialIcon));
         }
     }
@@ -158,6 +179,7 @@ public class SidebarItem : ViewModelBase
             OnPropertyChanged();
             OnPropertyChanged(nameof(UsesServerImage));
             OnPropertyChanged(nameof(UsesServerEmoji));
+            OnPropertyChanged(nameof(UsesNavIcon));
             OnPropertyChanged(nameof(UsesMaterialIcon));
         }
     }

@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using Avalonia;
-
-using Material.Icons;
+using Avalonia.Media;
 
 namespace Flower.ViewModels.Mobile;
 
@@ -95,41 +93,12 @@ public static class MobileTabs
     // The label under the tab's icon, and its name in Settings.
     public static string Label(MobileTab tab) => tab.ToString();
 
-    // The glyph the bar draws for the tab. Songs has none of Material's: it is
-    // SongNoteGeometry (App.axaml), and a view drawing a tab asks
-    // UsesSongNote first.
-    public static MaterialIconKind Icon(MobileTab tab) => tab switch
-    {
-        MobileTab.Home => MaterialIconKind.HomeOutline,
-        MobileTab.Albums => MaterialIconKind.Album,
-        MobileTab.Artists => MaterialIconKind.AccountOutline,
-        MobileTab.Playlists => MaterialIconKind.PlaylistPlay,
-        MobileTab.Queue => MaterialIconKind.PlaylistMusicOutline,
-        MobileTab.Search => MaterialIconKind.Magnify,
-        // The desktop sidebar's History glyph.
-        MobileTab.History => MaterialIconKind.ClockTimeEightOutline,
-        _ => MaterialIconKind.MusicNote,
-    };
+    // The glyph the bar draws for the tab: NavIcon{name}Geometry in
+    // App.axaml, the set the desktop sidebar draws from too, so every tab
+    // comes out the same size without per-icon scaling.
+    public static string IconKey(MobileTab tab) => NavIcons.Key(tab.ToString());
 
-    public static bool UsesSongNote(MobileTab tab) => tab == MobileTab.Songs;
-
-    // How much bigger than its box each Material glyph has to be drawn to
-    // span as much of it as the Songs note does, which is stretched to fill
-    // its own - the same enlargements the bar's icons carry, worked out in
-    // MobileMainView.axaml's Button.tab comment (24 over the glyph's extent in
-    // units).
-    public static double IconScale(MobileTab tab) => tab switch
-    {
-        MobileTab.Home => 27.0 / 24,
-        MobileTab.Albums => 29.0 / 24,
-        MobileTab.Artists => 36.0 / 24,
-        MobileTab.Playlists => 30.0 / 24,
-        MobileTab.Queue => 29.0 / 24,
-        MobileTab.Search => 33.0 / 24,
-        // A circle about 20 of its 24 units across, like the Queue's glyph.
-        MobileTab.History => 29.0 / 24,
-        _ => 1,
-    };
+    public static Geometry? IconGeometry(MobileTab tab) => NavIcons.Find(IconKey(tab));
 }
 
 // One line of the Navigation Bar page: a tab, and whether it is in the bar.
@@ -139,13 +108,6 @@ public sealed record MobileTabSettingRow(
     bool IsShown,
     bool CanToggle)
 {
-    // The box each row's icon is laid out in, and how far past it the glyph
-    // is drawn to come out the same size as the rest (IconScale).
-    private const double IconBox = 22;
-
     public string Label => MobileTabs.Label(Tab);
-    public MaterialIconKind Icon => MobileTabs.Icon(Tab);
-    public bool UsesSongNote => MobileTabs.UsesSongNote(Tab);
-    public double IconSize => IconBox * MobileTabs.IconScale(Tab);
-    public Thickness IconMargin => new(-(IconSize - IconBox) / 2);
+    public Geometry? Icon => MobileTabs.IconGeometry(Tab);
 }
