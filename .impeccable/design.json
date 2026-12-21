@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T16:39:36+00:00",
+  "title": "Design System: Flower",
+  "extensions": {
+    "colorMeta": {
+      "velvet": {
+        "role": "primary",
+        "displayName": "Velvet",
+        "canonical": "oklch(47.1% 0.165 16.0)",
+        "tonalRamp": [
+          "#1e0104",
+          "#4d0314",
+          "#830628",
+          "#b02f45",
+          "#da5666",
+          "#fa868f",
+          "#fdbfc1",
+          "#fee8e9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(22.1% 0.005 39.4)",
+        "tonalRamp": [
+          "#0d0a0a",
+          "#292625",
+          "#484443",
+          "#686564",
+          "#8b8887",
+          "#afadad",
+          "#d2d0d0",
+          "#efeeee"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(98.1% 0.004 56.4)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#272626",
+          "#464544",
+          "#676665",
+          "#8b8987",
+          "#b0adac",
+          "#d3d0ce",
+          "#f1eeec"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Danger",
+        "canonical": "oklch(42.7% 0.148 17.1)",
+        "tonalRamp": [
+          "#1e0003",
+          "#4e0112",
+          "#820b26",
+          "#aa3946",
+          "#d0616a",
+          "#ef8e93",
+          "#fcbfc0",
+          "#fee9e9"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Success",
+        "canonical": "oklch(56.6% 0.119 154.1)",
+        "tonalRamp": [
+          "#001005",
+          "#032f17",
+          "#0e532e",
+          "#187945",
+          "#459e68",
+          "#6fc38c",
+          "#9de5b4",
+          "#c6ffd7"
+        ]
+      },
+      "warning-text": {
+        "role": "state",
+        "displayName": "Warning",
+        "canonical": "oklch(45.5% 0.096 66.1)",
+        "tonalRamp": [
+          "#150800",
+          "#392003",
+          "#623b09",
+          "#8b5a21",
+          "#b07d48",
+          "#d1a477",
+          "#f0c9a3",
+          "#ffebd7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "A desktop page's title; the song playing as a screen's subject."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A phone screen's title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings and an expanded album's name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Track rows, settings text, descriptions."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Dense lists."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Standard buttons and segmented items."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column headings, small buttons, tab labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Counts, sidebar metadata, the status bar."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Addresses, fingerprints, log lines."
+      }
+    },
+    "shadows": [
+      {
+        "name": "button",
+        "value": "0 1 4 0 #1A000000",
+        "purpose": "A round button, a floating oval at rest, the selected segment."
+      },
+      {
+        "name": "oval",
+        "value": "0 6 16 0 #38000000, 0 2 5 0 #26000000",
+        "purpose": "The mini player and tab bar over a list scrolling past."
+      },
+      {
+        "name": "cover",
+        "value": "0 6 20 0 #38000000",
+        "purpose": "A cover that is the page's subject."
+      },
+      {
+        "name": "dropdown",
+        "value": "0 4 16 0 #33000000",
+        "purpose": "Something dropped down over the page (recent searches)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fade",
+        "value": "120ms",
+        "purpose": "Opacity fades (album card controls)."
+      },
+      {
+        "name": "reveal",
+        "value": "180ms-220ms cubic ease-out",
+        "purpose": "Reveals and expansions (expanded album card)."
+      },
+      {
+        "name": "spin",
+        "value": "1s linear, infinite",
+        "purpose": "The busy spinner."
+      }
+    ],
+    "themeVariants": "Light values are the frontmatter's plain keys; dark values carry a -dark suffix. Both come from Flower/Theme.axaml."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled main action that is not playback (Done, Save, OK).",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary{font-family: Geist, Inter, system-ui, sans-serif;height:36px;min-width:80px;padding:0 16px;border:none;border-radius:10px;background:#1D1A19;color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer}.ds-btn-primary:hover,.ds-btn-primary:active{background:#4A4240}.ds-btn-primary:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-btn-primary:disabled{opacity:.5}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined companion to the primary action.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{font-family: Geist, Inter, system-ui, sans-serif;height:36px;min-width:80px;padding:0 16px;border:1px solid #D9CDC8;border-radius:10px;background:#FFFFFF;color:#1D1A19;font-size:13px;font-weight:500;cursor:pointer}.ds-btn-secondary:hover,.ds-btn-secondary:active{background:#EFE9E6}.ds-btn-secondary:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-btn-secondary:disabled{opacity:.5}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "An act that cannot be undone, said in Danger words on the secondary shape.",
+      "html": "<button class=\"ds-btn-danger\">Unpair</button>",
+      "css": ".ds-btn-danger{font-family: Geist, Inter, system-ui, sans-serif;height:36px;min-width:80px;padding:0 16px;border:1px solid #D9CDC8;border-radius:10px;background:#FFFFFF;color:#8E1C30;font-size:13px;font-weight:500;cursor:pointer}.ds-btn-danger:hover,.ds-btn-danger:active{background:#EFE9E6}.ds-btn-danger:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}"
+    },
+    {
+      "name": "Play Button",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "Starts listening from an album or playlist page; the only filled red control.",
+      "html": "<button class=\"ds-btn-play\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z\" fill=\"currentColor\"/></svg>Play</button>",
+      "css": ".ds-btn-play{font-family: Geist, Inter, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 22px 0 18px;border:none;border-radius:22px;background:#A3203A;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer}.ds-btn-play:hover,.ds-btn-play:active{background:#7E1529}.ds-btn-play:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}"
+    },
+    {
+      "name": "Pill Icon Button",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "An icon in a transparent circle; turns Velvet when its mode is on.",
+      "html": "<button class=\"ds-pill\" aria-label=\"Shuffle\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><button class=\"ds-pill ds-pill-selected\" aria-label=\"Search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"m20 20-3.5-3.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg></button>",
+      "css": ".ds-pill{display:inline-flex;padding:8px;border:none;border-radius:9999px;background:transparent;color:#3B3432;cursor:pointer}.ds-pill:hover{background:#EFE9E6;color:#1D1A19}.ds-pill:active{color:#1D1A19}.ds-pill:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-pill-selected{color:#A3203A}.ds-pill-selected:hover{color:#A3203A}"
+    },
+    {
+      "name": "Floating Oval",
+      "kind": "nav",
+      "refersTo": "floating-oval",
+      "description": "Frosted chrome floating over a list: the mini player, the tab bar, header buttons.",
+      "html": "<div class=\"ds-oval\"><span class=\"ds-oval-cover\"></span><span class=\"ds-oval-text\"><strong>Pink Moon</strong><span>Nick Drake</span></span><button class=\"ds-oval-btn\" aria-label=\"Pause\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 5h3v14H7zM14 5h3v14h-3z\" fill=\"currentColor\"/></svg></button></div>",
+      "css": ".ds-oval{font-family: Geist, Inter, system-ui, sans-serif;display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 4px;border:1px solid #D9CDC8;border-radius:20px;background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 6px 16px rgba(0,0,0,.22),0 2px 5px rgba(0,0,0,.15);color:#1D1A19}.ds-oval-cover{width:32px;height:32px;border-radius:50%;background:#EFE9E6;box-shadow:inset 0 0 0 1px rgba(29,26,25,.12)}.ds-oval-text{display:flex;flex-direction:column;font-size:13px;line-height:1.2}.ds-oval-text span{font-size:12px;color:#645B58}.ds-oval-btn{display:inline-flex;padding:7px;border:none;border-radius:9999px;background:transparent;color:#1D1A19;cursor:pointer}.ds-oval-btn:hover{background:#EFE9E6}.ds-oval-btn:focus-visible{outline:2px solid #1D1A19;outline-offset:1px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Surface field with a Control Border outline.",
+      "html": "<input class=\"ds-input\" placeholder=\"Pairing code or link\">",
+      "css": ".ds-input{font-family: Geist, Inter, system-ui, sans-serif;height:36px;box-sizing:border-box;padding:0 10px;border:1px solid #D9CDC8;border-radius:8px;background:#FFFFFF;color:#1D1A19;font-size:14px}.ds-input::placeholder{color:#645B58}.ds-input:hover{border-color:#645B58}.ds-input:focus-visible{outline:none;border-color:#1D1A19;box-shadow:0 0 0 1px #1D1A19}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented-item",
+      "description": "Switches between views of one page.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-item ds-seg-on\" role=\"tab\" aria-selected=\"true\">Albums</button><button class=\"ds-seg-item\" role=\"tab\">Songs</button><button class=\"ds-seg-item\" role=\"tab\">Artists</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:#EFE9E6}.ds-seg-item{font-family: Geist, Inter, system-ui, sans-serif;height:32px;padding:0 14px;border:none;border-radius:8px;background:transparent;color:#4A4240;font-size:13px;font-weight:500;cursor:pointer}.ds-seg-item:hover{color:#1D1A19}.ds-seg-item:focus-visible{outline:2px solid #1D1A19;outline-offset:1px}.ds-seg-on{background:#FFFFFF;color:#1D1A19;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.1)}"
+    },
+    {
+      "name": "Track Row",
+      "kind": "custom",
+      "refersTo": "track-row",
+      "description": "Signature 34px row: no dividers; playing is Bold on a 14% ink wash.",
+      "html": "<div class=\"ds-rows\"><div class=\"ds-row\"><span>Place to Be</span><span class=\"ds-v\">Pink Moon</span><span class=\"ds-v\">2:43</span></div><div class=\"ds-row ds-row-playing\"><span>Pink Moon</span><span class=\"ds-v\">Pink Moon</span><span class=\"ds-v\">2:04</span></div><div class=\"ds-row ds-row-selected\"><span>Road</span><span class=\"ds-v\">Pink Moon</span><span class=\"ds-v\">2:02</span></div></div>",
+      "css": ".ds-rows{font-family: Geist, Inter, system-ui, sans-serif;width:420px;background:#FBF8F6;padding:4px}.ds-row{display:grid;grid-template-columns:1fr 1fr 48px;align-items:center;height:34px;padding:0 10px;border-radius:8px;color:#1D1A19;font-size:13px}.ds-row .ds-v{color:#4A4240}.ds-row:hover{background:#EFE9E6}.ds-row-playing{font-weight:700;background:rgba(29,26,25,.14)}.ds-row-selected,.ds-row-selected:hover{background:#E6DED9}"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "",
+      "description": "Off is a filled grey track, on is ink; the knob never changes.",
+      "html": "<label class=\"ds-switch\"><input type=\"checkbox\" checked><span></span></label><label class=\"ds-switch\"><input type=\"checkbox\"><span></span></label>",
+      "css": ".ds-switch{position:relative;display:inline-block;width:40px;height:20px;margin-right:8px}.ds-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.ds-switch span{position:absolute;inset:0;border-radius:10px;background:#CFC5C0;pointer-events:none;transition:background .12s}.ds-switch span::after{content:\"\";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#FFFFFF;transition:transform .12s}.ds-switch input:checked+span{background:#1D1A19}.ds-switch input:checked+span::after{transform:translateX(20px)}.ds-switch input:hover:checked+span{background:#4A4240}.ds-switch input:focus-visible+span{outline:2px solid #1D1A19;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Listening Room",
+    "overview": "**Creative North Star: \"The Listening Room\"**\n\nFlower is a quiet, warm room built for listening. The walls are paper and linen, the type is set in ink, and nothing in the room competes with the records on the shelf. The colour comes from the album covers: a cover is the brightest thing on any screen, and on the phone's Now Playing and album pages the whole sheet takes its colour from the cover. The room has one lamp of its own, Velvet, and it is lit only for listening.\n\nThe room is the same on every platform, while the furniture follows the house it sits in. Page names are set in Newsreader, a serif with an editorial voice, and everything you read or operate is in Geist. Surfaces are separated by tone, not by lines or shadows. Only what floats over the page lifts off it: the frosted mini player and tab bar, a round button, a dropdown, and a cover when it is the subject of the page. Hover is a grey wash, selection a deeper one, and a button that is not about playback is filled with ink.\n\nRejected: glossy gradients, glass and marketing gloss everywhere, and the skinned power player with dense gadget panels, meters and chrome. Flower can be precise about sound without looking like equipment.",
+    "keyCharacteristics": [
+      "Warm neutrals in light and dark, never pure grey, never pure black.",
+      "One accent, Velvet, used sparingly; ink does the rest of the emphasis.",
+      "Covers and cover-tinted sheets are where colour comes from.",
+      "A serif for page names, a quiet sans for everything you read or operate.",
+      "Flat tonal layers; shadows only for what floats.",
+      "Rounded but not bubbly: 4px to 10px for controls, full ovals for floating chrome."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "Velvet is the only accent, and it is about listening: starting playback, a playback mode or search that is on, listening progress, and where a dragged item lands. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Covers Bring the Colour Rule",
+        "body": "No surface takes a hue of its own. Colour on a screen comes from album art, or from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Source Rule",
+        "body": "A colour value lives only in `Theme.axaml`, as a palette colour with a light and a dark value under one name. A fainter version of a colour is that colour at an opacity, never a second value. The browser's loading page (`Flower.Web/wwwroot/app.css`) is the only restatement.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Names, the Sans Works Rule",
+        "body": "Newsreader is used only for the name of a page, a section or the subject of a screen. Anything a person reads to act, or operates, is Geist.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight Marks Playing Rule",
+        "body": "The song playing is shown by weight (Bold across the whole row) plus a faint ink wash (ink at 14%). It is not shown by a glyph or a colour, so it costs no layout and reads the same in light and dark.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float Earns the Shadow Rule",
+        "body": "A panel, card or row sitting on the page gets no shadow; give it a tone instead. Only something above the page, or the cover a page is about, casts one.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from a palette colour in `Theme.axaml` through an `App*Brush`, and give any new colour a light and a dark value under one name.",
+      "**Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, an active playback mode, progress, a drop line.",
+      "**Do** fill a non-playback main action with ink (#1D1A19) and pair it with a secondary outlined in Control Border (#D9CDC8).",
+      "**Do** separate surfaces by tone (Paper #FBF8F6, Linen #F3EEEB, Surface #FFFFFF) before reaching for a border or shadow.",
+      "**Do** set page and section names in Newsreader SemiBold (56px desktop page, 38px phone screen, 24px to 28px section), and everything else in Geist.",
+      "**Do** mark the playing song by weight and a 14% ink wash, as the track rows do.",
+      "**Do** let a cover or a cover-tinted sheet carry a screen's colour, with On Art white over it.",
+      "**Do** follow each platform's conventions for menus, sheets and text input (`PlatformContextMenu`, `TextInput`) within this look."
+    ],
+    "donts": [
+      "**Don't** use glossy gradients, decorative glass, or marketing gloss. Frost belongs only to the floating ovals.",
+      "**Don't** make Flower look like a skinned power player: no dense gadget panels, LED meters or equipment chrome.",
+      "**Don't** use Velvet for links, badges, decoration, or a button that does not start or show playback.",
+      "**Don't** put a shadow under a card, panel or row that sits on the page.",
+      "**Don't** state a colour, font or shadow in a view; add or reuse a role in `Theme.axaml`.",
+      "**Don't** use Faint (#B3A9A5) for text anyone has to read.",
+      "**Don't** add a rule between track rows or a glyph column to mark the song playing.",
+      "**Don't** give a surface a hue of its own; the only hue on a screen comes from album art."
+    ]
+  }
+}
