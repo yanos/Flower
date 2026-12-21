@@ -9,11 +9,11 @@
        1. The palette (Palette*), per theme variant: the design's own named
           colours ("Never played - refonte", its Palette board), each with a
           light and a dark value under one name - warm neutrals everywhere,
-          and a red accent kept for playback alone: play and pause, the song
-          playing, the seek bar and the volume. Plus the few roles the design
-          does not name (what reads on a sheet tinted with a cover's colour,
-          the scrim behind a card). Change one here and everything drawn in
-          that role follows.
+          and a red accent for the Play button, listening progress and where
+          a dragged row lands (the transport and its sliders are the ink).
+          Plus the few roles the design does not name (what reads on a sheet
+          tinted with a cover's colour, the scrim behind a card). Change one
+          here and everything drawn in that role follows.
 
        2. FluentTheme's own colours: set from these same palette colours at
           startup, through Fluent's Palettes (AppTheme.ApplyPalette), so what
@@ -198,8 +198,11 @@
   <SolidColorBrush x:Key="AppInkHoverBrush" Color="{DynamicResource PaletteTextSecondary}" />
   <SolidColorBrush x:Key="AppOnInkBrush" Color="{DynamicResource PaletteSurface}" />
 
-  <!-- The accent, for playback alone: the play button, the song playing, the
-       seek bar and the volume. Primary and Accent are the same colour; both
+  <!-- The accent: the Play button (Button.play), the Search pill while it is
+       on (Button.pill.selected), an album's listening progress, a drop line
+       and a row being dragged. Not the transport: play/pause, repeat,
+       shuffle, the seek bar and the volume are the ink, and the song playing
+       is marked by weight. Primary and Accent are the same colour; both
        names stay because the views use both, the one for a fill and the other
        for a highlight. -->
   <SolidColorBrush x:Key="AppPrimaryBrush" Color="{DynamicResource PaletteAccent}" />
@@ -447,11 +450,12 @@
        Fluent otherwise draws in its own blue whatever the palette says. -->
   <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="{DynamicResource PaletteTextPrimary}" />
 
-  <!-- Fluent's Slider - the seek bars and the volume, which are playback:
-       filled and thumbed in the accent, its hover state under the pointer and
-       the press, and disabled-grey when disabled. Named outright for the same
-       reason as the text boxes'. The equalizer's are not playback, and take
-       the slider colour instead (Slider.control, App.axaml). -->
+  <!-- Fluent's Slider, for one that names no brushes of its own: filled and
+       thumbed in the accent, its hover state under the pointer and the press,
+       and disabled-grey when disabled. Named outright for the same reason as
+       the text boxes'. The seek bars and the volume set the slider ink
+       themselves (SeekBar, VolumeControl), Now Playing's set the art's white,
+       and the equalizer's and Track Info's take Slider.control (App.axaml). -->
   <SolidColorBrush x:Key="SliderTrackValueFill" Color="{DynamicResource PaletteAccent}" />
   <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="{DynamicResource PaletteAccentHover}" />
   <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="{DynamicResource PaletteAccentHover}" />

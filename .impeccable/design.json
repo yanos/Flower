@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T16:39:36+00:00",
+  "generatedAt": "2026-12-21T16:50:02+00:00",
   "title": "Design System: Flower",
   "extensions": {
     "colorMeta": {
@@ -211,7 +211,7 @@
       "name": "Pill Icon Button",
       "kind": "button",
       "refersTo": "button-pill",
-      "description": "An icon in a transparent circle; turns Velvet when its mode is on.",
+      "description": "An icon in a transparent circle; turns Velvet while it is on (Search). Repeat and shuffle show on in ink, not Velvet.",
       "html": "<button class=\"ds-pill\" aria-label=\"Shuffle\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><button class=\"ds-pill ds-pill-selected\" aria-label=\"Search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"m20 20-3.5-3.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg></button>",
       "css": ".ds-pill{display:inline-flex;padding:8px;border:none;border-radius:9999px;background:transparent;color:#3B3432;cursor:pointer}.ds-pill:hover{background:#EFE9E6;color:#1D1A19}.ds-pill:active{color:#1D1A19}.ds-pill:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-pill-selected{color:#A3203A}.ds-pill-selected:hover{color:#A3203A}"
     },
@@ -270,7 +270,7 @@
     "rules": [
       {
         "name": "The One Lamp Rule",
-        "body": "Velvet is the only accent, and it is about listening: starting playback, a playback mode or search that is on, listening progress, and where a dragged item lands. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.",
+        "body": "Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.",
         "section": "colors"
       },
       {
@@ -301,7 +301,7 @@
     ],
     "dos": [
       "**Do** take every colour from a palette colour in `Theme.axaml` through an `App*Brush`, and give any new colour a light and a dark value under one name.",
-      "**Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, an active playback mode, progress, a drop line.",
+      "**Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, the Search pill while it is on, progress, a drop line.",
       "**Do** fill a non-playback main action with ink (#1D1A19) and pair it with a secondary outlined in Control Border (#D9CDC8).",
       "**Do** separate surfaces by tone (Paper #FBF8F6, Linen #F3EEEB, Surface #FFFFFF) before reaching for a border or shadow.",
       "**Do** set page and section names in Newsreader SemiBold (56px desktop page, 38px phone screen, 24px to 28px section), and everything else in Geist.",

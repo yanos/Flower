@@ -238,7 +238,7 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 
 ### Named Rules
 
-**The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, a playback mode or search that is on, listening progress, and where a dragged item lands. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.
+**The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.
 
 **The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, or from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it.
 
@@ -312,7 +312,7 @@ Today's controls are quiet until touched. A control is plain at rest, a grey was
 - **Danger** (`.secondary.danger`): the secondary shape with Danger text. Its icon stays the frame's colour.
 - **Small** (`.small`): 28px high, 10px sides, 8px corners, 12px text.
 - **Play** (`Button.play`, `Button.pagePlay`): Velvet fill with white text and icon, 44px high, 22px corners, padded 18px before and 22px after. Hover and pressed: Velvet Deep. It starts listening, and it is the only filled red control.
-- **Pill** (`Button.pill`): an icon in a transparent circle with 8px padding; Hover wash on pointer. `.selected` turns the icon Velvet. `.circle` adds a 1px ring in Control Border.
+- **Pill** (`Button.pill`): an icon in a transparent circle with 8px padding; Hover wash on pointer. `.selected` turns the icon Velvet (Search on the phone). A transport toggle that is on (`.active`: repeat, shuffle) is ink on a Selected wash, never Velvet. `.circle` adds a 1px ring in Control Border.
 - **Play/Pause** in the transport is an ink ring, not a red fill, so it sits in the same ink as its neighbours.
 
 ### Floating chrome
@@ -345,7 +345,7 @@ Track rows are 34px high, with no dividers. The cover column sits outside the ro
 
 ### Do:
 - **Do** take every colour from a palette colour in `Theme.axaml` through an `App*Brush`, and give any new colour a light and a dark value under one name.
-- **Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, an active playback mode, progress, a drop line.
+- **Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, the Search pill while it is on, progress, a drop line.
 - **Do** fill a non-playback main action with ink (#1D1A19) and pair it with a secondary outlined in Control Border (#D9CDC8).
 - **Do** separate surfaces by tone (Paper #FBF8F6, Linen #F3EEEB, Surface #FFFFFF) before reaching for a border or shadow.
 - **Do** set page and section names in Newsreader SemiBold (56px desktop page, 38px phone screen, 24px to 28px section), and everything else in Geist.

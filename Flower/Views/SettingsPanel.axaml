@@ -428,7 +428,7 @@
               <StackPanel Margin="28,16,0,0" Spacing="4" IsEnabled="{Binding ShowAlbumArt}">
                 <TextBlock Text="Cover size" FontWeight="SemiBold"/>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MaxWidth="360" HorizontalAlignment="Left">
-                  <Slider Grid.Column="0" Width="300"
+                  <Slider Grid.Column="0" Width="300" Classes="control"
                           Minimum="{x:Static controls:ColumnManager.MinAlbumArtSize}"
                           Maximum="{x:Static controls:ColumnManager.MaxAlbumArtSize}"
                           TickFrequency="4"
