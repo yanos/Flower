@@ -20,7 +20,7 @@ name: flower
 services:
   flower:
     # Moves only on `docker compose pull`. Pin a version (:0.2.1) to stay put.
-    # FLOWER_IMAGE swaps in an unreleased build (scripts/build-server-image.sh).
+    # FLOWER_IMAGE swaps in another image, such as ghcr.io/yanos/flower-server:dev.
     image: ${FLOWER_IMAGE:-ghcr.io/yanos/flower-server:latest}
     # Or build from source (then `docker compose up -d --build`):
     # build:
