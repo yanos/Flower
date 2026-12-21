@@ -78,6 +78,7 @@ Issues: GitHub Issues on `yanos/Flower` via `gh`. Domain terms: `GLOSSARY.md`.
 ```bash
 dotnet build Flower.Desktop/Flower.Desktop.csproj                               # Windows/Linux head
 dotnet run --project Flower.MacOS/Flower.MacOS.csproj                           # macOS head (needs the macos workload)
+scripts/run-desktop.sh                                                                # the head for this OS (Flower.MacOS on a Mac)
 dotnet run --project Flower.Server                                              # server + browser UI
 dotnet test Tests/Flower.Tests/Flower.Tests.csproj                                # fast, day-to-day (no FFmpeg needed)
 dotnet test Tests/Flower.Tests.UI/Flower.Tests.UI.csproj                          # headless views and view models

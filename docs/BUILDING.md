@@ -17,6 +17,8 @@ cd Flower
 
 ## Desktop
 
+`scripts/run-desktop.sh` runs the right head for the current OS (on Windows, from Git Bash). Extra arguments are passed to `dotnet run`, and `--desktop` runs `Flower.Desktop` on a Mac. Or run a head directly:
+
 **Windows and Linux:**
 
 ```bash
