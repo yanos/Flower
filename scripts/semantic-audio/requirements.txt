@@ -1,5 +1,6 @@
-# Phase 0 of docs/VIBE-PLAYLIST-PLAN.md, and the model export. Not used by the
-# build. Install into a venv outside the repo (Rider indexes anything inside it):
+# The model export and the test references (export-clap-onnx.py,
+# make-references.py). Not used by the build. Install into a venv outside the
+# repo (Rider indexes anything inside it):
 #   uv venv ~/.cache/flower-semantic-audio/venv4 --python 3.12
 #   VIRTUAL_ENV=~/.cache/flower-semantic-audio/venv4 uv pip install -r scripts/semantic-audio/requirements.txt
 # Decoding goes through the ffmpeg command line, which must be on PATH.
@@ -25,4 +26,3 @@ numpy
 onnx
 onnxscript
 onnxruntime
-mutagen

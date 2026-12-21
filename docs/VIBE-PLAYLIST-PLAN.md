@@ -180,8 +180,8 @@ what ships, about 330 MB in all:
 | Audio encoder | 285 MB, 0.41 s/clip | 143 MB, 0.46 s/clip | **81 MB, 0.20 s/clip** |
 | Text encoder | 501 MB, 0.16 s/prompt | **251 MB, 0.16 s/prompt** | 127 MB, 0.05 s/prompt |
 
-How much of fp32's top 10 each keeps, over the 28 prompts in
-`scripts/semantic-audio/prompts.txt` (worst prompt in brackets): audio int8 with text
+How much of fp32's top 10 each keeps, over the 28 prompts of phase 0's
+`prompts.txt` (worst prompt in brackets): audio int8 with text
 fp16, 98% (90%); audio fp32 with text int8, 74% (40%); audio fp16 with text
 fp32, 80% (50%).
 
@@ -333,7 +333,7 @@ song, that makes no difference to what the clips sample.
 | 12 | ~194k | ~200 MB | 16.5 h | 6 h |
 | Whole song | ~390k | ~400 MB | 36 h | 13 h |
 
-Measured in phase 0 with `scripts/semantic-audio/bench.py`: the int8 audio encoder takes
+Measured in phase 0 with `bench.py`: the int8 audio encoder takes
 0.31 s a clip on one thread of lambda's 8-core CPU (0.11 s on all of them),
 against 0.20 s on an M1 Max. The times are inference only. Decoding the whole
 song adds about a quarter (see "Decoding" above), and the analyzer measures
@@ -808,11 +808,13 @@ models.
 
    **Done, November 2026.** It ran on the owner's Mac rather than lambda
    (1,000 songs, 72 hours of music, 26,254 clips), with lambda timed
-   separately by `scripts/semantic-audio/bench.py`. The scripts are in `scripts/semantic-audio/`:
-   `export-clap-onnx.py`, `prototype.py` (sample, embed, report),
-   `precision.py`, `bench.py`, `vocals.py`, and `try.py`, a local page that
-   searches the sample, plays each match from its best clip, and serves the
-   report and the vocals labelling.
+   separately by `bench.py`. The phase 0 scripts were `prototype.py` (sample,
+   embed, report), `precision.py`, `bench.py`, `vocals.py`, and `try.py`, a
+   local page that searched the sample, played each match from its best clip,
+   and served the report and the vocals labelling. They were removed in
+   December 2026 and are in git history at 49a23217
+   (`scripts/semantic-audio/`); `export-clap-onnx.py` and
+   `make-references.py` remain there.
 1. **Export and engine.** Publish the `music_audioset_epoch_15_esc_90.14` release. In `Flower.Core/SemanticAudio/`:
    tokenizer, clip grid, waveform preparation, clip reader, model store,
    analyzer, index, search, filters, and `SemanticAudioEngine`, which runs them
