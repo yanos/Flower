@@ -11,8 +11,8 @@ namespace Flower.ViewModels
     //
     // It used to also list the paired server and every device on that server's
     // roster, each fetched over the admin API. Those rows have moved to where
-    // the person reading them actually is: the server's own settings screen
-    // (SettingsPanel's Logs tab), which now uses this same viewer. A client
+    // the person reading them actually is: the server's own page
+    // (ServerTabs.axaml, Logs), which now uses this same viewer. A client
     // shows the client's log; the server shows everyone's.
     public sealed class LogViewModel : LogViewerViewModel, IDisposable
     {

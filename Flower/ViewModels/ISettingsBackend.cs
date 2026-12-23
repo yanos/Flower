@@ -10,11 +10,9 @@ using Flower.Services;
 
 namespace Flower.ViewModels;
 
-// Which parts of the settings screen make sense for a given backend. One XAML
-// (SettingsPanel.axaml) renders both this device's own settings and a remote
-// server's, and the difference between them is entirely which of these are true -
-// so the panel binds visibility to these rather than being forked into two
-// near-identical views that would then drift.
+// Which settings make sense for a given backend. One view model holds this
+// device's own settings and a remote server's, and the difference between them
+// is entirely which of these are true.
 public sealed record SettingsCapabilities
 {
     // Theme is a property of the app you are looking at, not of the machine you
@@ -73,8 +71,8 @@ public sealed record SettingsCapabilities
     // picture. Server-only - a device's own name is never shown with one.
     public bool ServerIconPicker { get; init; }
 
-    // The AI Features tab: the master switch over every feature that runs a
-    // model, and each feature's own - for now Vibe Playlist, with its clips
+    // The Semantic audio section: a switch for each feature that runs a
+    // model - for now Vibe Playlist, with its clips
     // per song and where its job stands (docs/VIBE-PLAYLIST-PLAN.md, "The
     // settings page"). A server's for now; a device on its own gets it with
     // the engine in-process (phase 5), and a paired device only ever shows
@@ -157,7 +155,7 @@ public sealed record SettingsSnapshot
     public string? Fingerprint { get; init; }
 
     // Where play counts would actually come from, described without doing the
-    // slow work of exporting them (see SettingsWindow.DescribeITunesLibrarySource).
+    // slow work of exporting them (see LocalSettingsBackend).
     public string ITunesLibraryDescription { get; init; } = "";
 
     // Music.app's configured media folder, when there is one. The iTunes master
@@ -185,14 +183,9 @@ public sealed record SettingsSnapshot
     public bool AdministersPairedServer { get; init; }
     public bool PairedServerImportsMusicAppPlays { get; init; }
 
-    // On a paired device: which server it is, named in
-    // SettingsViewModel.EndlessPlayNote.
-    public string? PairedServerName { get; init; }
-
     // The AI features' master switch, each feature's own, and the clips per
-    // song they share (MusicLibrarySettings.AiFeaturesEnabled).
-    public bool AiFeaturesEnabled { get; init; }
-    public bool VibeEnabled { get; init; } = true;
+    // song they share (MusicLibrarySettings.VibeEnabled).
+    public bool VibeEnabled { get; init; }
     public bool EndlessPlayEnabled { get; init; }
     public int VibeClipsPerSong { get; init; } = ClipGrid.DefaultClipsPerSong;
 
@@ -227,7 +220,6 @@ public sealed record SettingsDraft
     public required bool TrustTailscaleRange { get; init; }
     public required IReadOnlyList<string> AllowedCidrs { get; init; }
     public required bool AllowPublicAccess { get; init; }
-    public required bool AiFeaturesEnabled { get; init; }
     public required bool VibeEnabled { get; init; }
     public required bool EndlessPlayEnabled { get; init; }
     public required int VibeClipsPerSong { get; init; }
@@ -325,6 +317,10 @@ public interface ISettingsBackend
     // has finished - a full scan outlasts any sensible request timeout, and on the
     // local backend it deliberately runs unawaited behind the app's busy spinner.
     Task RescanAsync(CancellationToken ct = default);
+
+    // How the server's library stands: its songs and its last scan.
+    Task<AdminLibraryStatusDto> GetLibraryStatusAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("Only a server reports on its library.");
 
     // This server's own log. Structured entries rather than rendered lines:
     // the Logs tab is a real log viewer now (see LogViewerViewModel), and its

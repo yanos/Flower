@@ -130,6 +130,8 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>, IMXMetricManagerSub
         UIApplication.Notifications.ObserveWillEnterForeground((_, _) =>
             Ioc.Default.GetService<NetworkDiscoveryService>()?.Restart());
 
+        ThisDevice.IsTablet = UIDevice.CurrentDevice.UserInterfaceIdiom == UIUserInterfaceIdiom.Pad;
+
         return base.CustomizeAppBuilder(builder)
             .WithFlowerFonts();
     }

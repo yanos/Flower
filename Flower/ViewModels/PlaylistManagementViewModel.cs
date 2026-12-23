@@ -326,12 +326,12 @@ public sealed class PlaylistManagementViewModel
     }
 
     // The Playlists section's place when it has none yet: straight after the
-    // Library section, before whatever heading follows it (Servers, Server).
+    // Library section, before whatever follows it (Servers, or Settings).
     private int SectionAfterLibrary()
     {
         for (var i = 1; i < _items.Count; i++)
         {
-            if (_items[i].Kind == SidebarItemKind.Header)
+            if (_items[i].Kind is SidebarItemKind.Header or SidebarItemKind.Settings)
                 return i;
         }
         return _items.Count;

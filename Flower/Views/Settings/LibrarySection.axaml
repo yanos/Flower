@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.LibrarySection"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="settingsSections">
+    <!-- With no server yet: the ones found nearby, and a box for an invite. -->
+    <StackPanel Classes="settingsSection" IsVisible="{Binding IsUnpaired}">
+      <TextBlock Classes="settingsHeading" Text="Server"/>
+      <TextBlock Classes="settingDetail" Text="Pair with a Flower server to play its songs here."/>
+      <ContentControl x:Name="ServerPickerHost"/>
+    </StackPanel>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Folders"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <ItemsControl Classes="rows" ItemsSource="{Binding LibraryPaths}" IsVisible="{Binding HasLibraryPaths}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:SettingRows/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LibraryPathRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="18,12" MinHeight="32">
+                  <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <SelectableTextBlock Classes="mono" Text="{Binding Path}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="settingDetail" Text="{Binding SongCountDisplay}" IsVisible="{Binding HasSongCount}"/>
+                  </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="24,0,0,0">
+                        <Button Classes="standard secondary row" Content="{x:Static services:PlatformShell.RevealLabel}" Tag="{Binding}" Click="RevealFolder_Click"
+                                IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Capabilities.RevealInFileManager}"/>
+                        <Button Classes="standard secondary row" Content="Remove" Tag="{Binding}" Click="RemoveFolder_Click">
+                          <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                              <Binding Path="!IsFlowers"/>
+                              <Binding Path="$parent[UserControl].((vm:SettingsViewModel)DataContext).CanManageLibrary"/>
+                            </MultiBinding>
+                          </Button.IsVisible>
+                        </Button>
+                      </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="groupFooter">
+            <Panel>
+              <Button Classes="standard secondary row" Content="Add folder…" Click="AddFolder_Click" IsVisible="{Binding CanManageLibrary}" HorizontalAlignment="Left"/>
+              <TextBlock Classes="settingDetail" Text="{Binding PairedFoldersNote}" VerticalAlignment="Center" IsVisible="{Binding !CanManageLibrary}"/>
+            </Panel>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" IsVisible="{Binding ShowsMusicApp}">
+      <TextBlock Classes="settingsHeading" Text="Music.app"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Add songs from Music.app"
+                               Description="Copies songs to the server that it doesn't have yet. Songs deleted in Music.app stay on the server."
+                               IsEnabled="{Binding CanAddSongsFromMusicApp}"
+                               IsVisible="{Binding ShowsAddSongsFromMusicApp}">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.AddSongsFromMusicApp, Mode=TwoWay}" AutomationProperties.Name="Add songs from Music.app"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Import play counts and last played"
+                               IsEnabled="{Binding CanSyncPlayCountFromITunes}">
+            <ToggleButton Classes="switch" IsChecked="{Binding SyncPlayCountFromITunes, Mode=TwoWay}" AutomationProperties.Name="Import play counts and last played"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Import dates added"
+                               IsEnabled="{Binding CanSyncFromITunes}">
+            <ToggleButton Classes="switch" IsChecked="{Binding SyncDateAddedFromITunes, Mode=TwoWay}" AutomationProperties.Name="Import dates added"/>
+          </controls:SettingRow>
+          <Border Classes="groupFooter" IsVisible="{Binding ITunesImportNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="settingDetail" Text="{Binding ITunesImportNote}" VerticalAlignment="Center"/>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Files"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Transfer songs on any network"
+                               Description="{x:Static vm:SettingsViewModel.TransferDescription}"
+                               IsVisible="{Binding ShowsShareLogs}">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.UploadWhenAwayFromHome, Mode=TwoWay}" AutomationProperties.Name="Transfer songs on any network"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Save covers in the album's folder"
+                               Description="Covers you change are saved as an image file beside the songs.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.SavesArtInAlbumFolder, Mode=TwoWay}" AutomationProperties.Name="Save covers in the album's folder"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="Folder and file names" Description="{Binding SongPathFormatNote}"
+                               IsVisible="{Binding SongPathFormatNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Button Classes="standard secondary row" Content="Open server settings" Click="OpenServerSettings_Click"
+                    IsVisible="{Binding Device.AdministersPairedServer, FallbackValue=False}"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" IsVisible="{Binding ShowsOwnSongPathFormat}">
+      <TextBlock Classes="settingsHeading" Text="Added songs"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="wide" Title="Folders" Lock="{Binding ImportFolderFormatLock.Message}" IsEnabled="{Binding CanEditSongPathFormat}">
+            <controls:TextInput Classes="setting mono" Classes.changed="{Binding IsSongFolderFormatChanged}" Text="{Binding SongFolderFormat, Mode=TwoWay}" ShowsClearButton="False"
+                                PlaceholderText="No folders" AutomationProperties.Name="Folders"
+                                ToolTip.Tip="{x:Static vm:SettingsViewModel.SongFormatTags}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Rename songs from their tags"
+                               Lock="{Binding RenameImportsFromTagsLock.Message}"
+                               IsEnabled="{Binding CanEditSongPathFormat}">
+            <ToggleButton Classes="switch" IsChecked="{Binding RenamesSongsFromTags, Mode=TwoWay}" AutomationProperties.Name="Rename songs from their tags"/>
+          </controls:SettingRow>
+
+          <controls:SettingRow Classes="sub wide" Title="File name" Lock="{Binding ImportFileNameFormatLock.Message}" IsEnabled="{Binding CanEditSongFileNameFormat}">
+            <controls:TextInput Classes="setting mono" Classes.changed="{Binding IsSongFileNameFormatChanged}" Text="{Binding SongFileNameFormat, Mode=TwoWay}" ShowsClearButton="False"
+                                AutomationProperties.Name="File name"
+                                ToolTip.Tip="{x:Static vm:SettingsViewModel.SongFormatTags}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="Example" Description="{Binding ExampleNote}">
+            <TextBlock Classes="mono trailing" Text="{Binding SongPathExample}" MaxWidth="360" TextWrapping="Wrap"/>
+          </controls:SettingRow>
+          <Border Classes="groupFooter">
+            <TextBlock Classes="settingDetail" Text="{x:Static vm:SettingsViewModel.SongFormatTags}"/>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <!-- Beside its server's on that server's page, once there is one. -->
+    <settings:RemovedSongsList Heading="Removed songs" Description="{Binding RemovedSongsNote}" IsVisible="{Binding ShowsRemovedSongsHere}"/>
+  </StackPanel>
+</UserControl>

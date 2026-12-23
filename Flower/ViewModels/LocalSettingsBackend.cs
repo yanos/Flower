@@ -12,11 +12,8 @@ using Flower.Services;
 
 namespace Flower.ViewModels;
 
-// This device's own settings, i.e. everything SettingsWindow used to do by
-// reaching into MainViewModel from code-behind. Nothing here is new behaviour -
-// it is the same property sets, the same stores and the same unawaited rescan,
-// moved behind ISettingsBackend so the identical XAML can also be pointed at a
-// remote server (see RemoteServerSettingsBackend).
+// This device's own settings, behind the interface a remote server's are also
+// reached through (see RemoteServerSettingsBackend).
 public sealed class LocalSettingsBackend(MainViewModel viewModel, Flower.Controls.ColumnManager? trackListColumns = null) : ISettingsBackend
 {
     public MainViewModel ViewModel { get; } = viewModel;
@@ -66,7 +63,6 @@ public sealed class LocalSettingsBackend(MainViewModel viewModel, Flower.Control
         IsPairedToServer = !string.IsNullOrEmpty(ViewModel.PairedServerFingerprint),
         AdministersPairedServer = ViewModel.AdministersPairedServer,
         PairedServerImportsMusicAppPlays = ViewModel.PairedServerImportsMusicAppPlays,
-        PairedServerName = ViewModel.PairedServerAlias,
         PairedServerEndlessPlay = ViewModel.EndlessPlayOffered(),
         // The format songs added here are filed by: the server's on a paired
         // device, shown and never saved over this device's own.

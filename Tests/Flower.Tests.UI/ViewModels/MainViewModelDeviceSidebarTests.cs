@@ -317,25 +317,19 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
 
     // ── Handing out pairing codes ─────────────────────────────────────────────
 
-    // Desktop hands out no pairing codes of its own any more: the selected
-    // server's settings screen does it, on its Devices tab, and a second button
-    // in the header beside it was the same control twice. What is left to check
-    // here is that the screen offering it appears at all - see
-    // An_approved_server_gets_a_settings_screen_of_its_own above.
-    //
-    // Paired, approved, but an ordinary listener on that server: the settings
-    // screen is still built and still offered, and the server's own refusal is
-    // what the pane shows. That is deliberate - the alternative, hiding it,
-    // leaves a paired server with a blank pane and no account of why.
+    // Paired and approved, but an ordinary listener on that server: its page
+    // says what this device may do, and nothing is asked that would be refused.
     [AvaloniaFact]
-    public void A_server_that_does_not_make_us_an_administrator_still_gets_a_pane()
+    public void A_server_that_does_not_make_us_an_administrator_shows_a_listeners_page()
     {
         var vm = Make(PairedWith("fp-desk", trustConfirmed: true));
         vm.AddOrUpdateDeviceSidebarItem(HeadlessServer("desk", "fp-desk", "Desktop"));
         vm.SelectedSidebarItem = SingleDeviceRow(vm);
 
-        Assert.NotNull(vm.ServerAdmin.Settings);
-        Assert.True(vm.CanOpenSelectedServerSettings);
+        Assert.Null(vm.ServerAdmin.Settings);
+        Assert.True(vm.ServerPage.IsListener);
+        Assert.False(vm.ServerPage.ShowsTabs);
+        Assert.True(vm.ServerPage.CanUnpair);
     }
 
     // An approved server that has dropped off the network keeps its pinned row
@@ -350,6 +344,9 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
         vm.SelectedSidebarItem = row;
 
         Assert.True(row.ShowUnreachableIcon);
+        Assert.True(vm.ServerPage.IsUnreachable);
+        Assert.False(vm.ServerPage.IsConnected);
+        Assert.False(vm.ServerPage.IsAwaitingApproval);
         Assert.False(vm.IsSelectedServerReachable);
         Assert.False(vm.IsPairAwaitingApproval);
         Assert.False(vm.IsOpenSelectedServerSettingsEnabled);
@@ -368,7 +365,24 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
         Assert.False(vm.CanInviteDeviceToPairedServer);
     }
 
-    // ── The selected server's settings pane ───────────────────────────────────
+    // A server found again, or renamed, is the same server: a code half typed
+    // into its page stays. Another server selected takes it away.
+    [AvaloniaFact]
+    public void A_code_being_typed_outlives_a_rediscovery_but_not_another_selection()
+    {
+        var vm = Make();
+        vm.AddOrUpdateDeviceSidebarItem(HeadlessServer("desk", "fp-desk", "Desktop"));
+        vm.SelectedSidebarItem = SingleDeviceRow(vm);
+        vm.PairingCode = "ABCD";
+
+        vm.AddOrUpdateDeviceSidebarItem(HeadlessServer("desk", "fp-desk", "Desktop"));
+        Assert.Equal("ABCD", vm.PairingCode);
+
+        vm.SelectedSidebarItem = vm.SidebarItems.First(i => i.Kind == SidebarItemKind.Songs);
+        Assert.Equal("", vm.PairingCode);
+    }
+
+    // ── The selected server's settings ───────────────────────────────────
 
     // Selecting an approved server builds the settings screen the device-detail
     // pane shows in place of what used to be a browse view of its catalog (see
@@ -400,26 +414,8 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
         Assert.Null(vm.ServerAdmin.Settings);
     }
 
-    // Moving off the server row drops it again, so the next server selected is
-    // never briefly administering the previous one.
-    [AvaloniaFact]
-    public void Leaving_the_server_row_drops_its_settings_screen()
-    {
-        var vm = Make(PairedWith("fp-desk", trustConfirmed: true));
-        vm.AddOrUpdateDeviceSidebarItem(HeadlessServer("desk", "fp-desk", "Desktop", weAreAdmin: true));
-        vm.SelectedSidebarItem = SingleDeviceRow(vm);
-        Assert.NotNull(vm.ServerAdmin.Settings);
-
-        vm.SelectedSidebarItem = vm.SidebarItems.First(i => i.Kind == SidebarItemKind.Songs);
-
-        Assert.Null(vm.ServerAdmin.Settings);
-    }
-
-    // ...but only from the pane. The screen itself is kept and handed back on
-    // the way in, so a trip to another row and back is not a rebuild: the tab
-    // that was open, the log being read and its scroll position are all simply
-    // still there, never having been taken apart. See MainViewModel's
-    // _serverSettings.
+    // The Settings page and the server's own share one, kept while another page
+    // is shown: a draft, the log being read and its scroll position with it.
     [AvaloniaFact]
     public void Returning_to_a_server_row_comes_back_to_the_same_settings_screen()
     {
@@ -435,12 +431,10 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
         Assert.Same(first, vm.ServerAdmin.Settings);
     }
 
-    // The one thing that is not the same screen: the same server reached
-    // somewhere else. That address is baked into the admin client behind the
-    // screen, so a LAN-to-tailnet handover has to rebuild it rather than keep
-    // one talking to an address that no longer answers.
+    // Reached somewhere else, the same server keeps its settings and the draft
+    // in them: the client asks where it is for every request.
     [AvaloniaFact]
-    public void A_server_reached_at_a_new_address_gets_a_new_settings_screen()
+    public void A_server_reached_at_a_new_address_keeps_its_settings()
     {
         var vm = Make(PairedWith("fp-desk", trustConfirmed: true));
         vm.AddOrUpdateDeviceSidebarItem(HeadlessServer("desk", "fp-desk", "Desktop", weAreAdmin: true));
@@ -453,8 +447,8 @@ public class MainViewModelDeviceSidebarTests : PinnedDataDirectory
         vm.AddOrUpdateDeviceSidebarItem(moved);
         vm.SelectedSidebarItem = SingleDeviceRow(vm);
 
-        Assert.NotNull(vm.ServerAdmin.Settings);
-        Assert.NotSame(first, vm.ServerAdmin.Settings);
+        Assert.NotNull(first);
+        Assert.Same(first, vm.ServerAdmin.Settings);
     }
 
     private static AppSettings PairedWith(string fingerprint, bool trustConfirmed) => new()

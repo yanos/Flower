@@ -10,28 +10,27 @@ using Flower.Services;
 
 namespace Flower.ViewModels;
 
-// Administering the server selected in desktop's sidebar: its settings, shown
-// in place in the device-detail pane, and "Open in Browser" for its own page.
-// Its own class rather than a region of MainViewModel
-// (docs/CODE-REVIEW-2026-09.md E3). What it needs of the shell is which
-// server, if any, may be administered right now (Show) - the shell knows the
-// sidebar selection and the pairing state that decide it - and a way to sign
-// as this device.
+// Administering the paired server: its settings, drafted and saved on the
+// Settings page and watched on the server's own, and "Open in browser" for the
+// server's own page. What it needs of the shell is which server may be
+// administered right now (Show), and a way to sign as this device.
 public sealed class ServerAdministrationViewModel : ViewModelBase
 {
-    private readonly Func<HttpClient, DiscoveredDevice, ServerAdminClient> _clientFor;
+    private readonly Func<HttpClient, Func<Uri>, ServerAdminClient> _clientFor;
     private readonly AppSettings _appSettings;
     private readonly AppSettingsStore? _appSettingsStore;
     private readonly ILogger _logger;
     private readonly Func<string?, IBusyScope>? _beginBusyScope;
+    private readonly string? _ownFingerprint;
 
     // beginBusyScope is the window's status bar, where a rescan started from a
     // server's settings is followed (ServerRescanWatch).
     public ServerAdministrationViewModel(
-        Func<HttpClient, DiscoveredDevice, ServerAdminClient> clientFor,
+        Func<HttpClient, Func<Uri>, ServerAdminClient> clientFor,
         AppSettings appSettings, AppSettingsStore? appSettingsStore, ILogger logger,
-        Func<string?, IBusyScope>? beginBusyScope = null)
+        Func<string?, IBusyScope>? beginBusyScope = null, string? ownFingerprint = null)
     {
+        _ownFingerprint = ownFingerprint;
         _clientFor = clientFor;
         _appSettings = appSettings;
         _appSettingsStore = appSettingsStore;
@@ -39,95 +38,63 @@ public sealed class ServerAdministrationViewModel : ViewModelBase
         _beginBusyScope = beginBusyScope;
     }
 
-    // ── The settings panel ────────────────────────────────────────────────
+    // ── The server's settings ─────────────────────────────────────────────
 
-    // The selected server's own settings, administered in place: the same
-    // SettingsPanel its browser UI serves, over a RemoteServerSettingsBackend
-    // signed as this device. Null while there is nothing to administer - no
-    // server row selected, or one that has not approved this device yet.
-    //
-    // This is what the device-detail pane shows instead of what used to be
-    // there, a browse view of that server's catalog. That view was the same
-    // music twice: a paired server's tracks are merged into Library by
-    // LibrarySyncService and stream from the ordinary track list through
-    // IStreamUrlResolver, so the one thing about a server that had nowhere
-    // else to live was its settings.
+    // Null while there is nothing to administer. Kept while the server is away,
+    // with the draft in it: only another pairing takes it down.
     private SettingsViewModel? _settings;
     public SettingsViewModel? Settings
     {
         get => _settings;
-        private set
-        {
-            if (ReferenceEquals(_settings, value))
-                return;
-            _settings = value;
-            OnPropertyChanged();
-        }
+        private set => SetProperty(ref _settings, value);
     }
 
-    // One client for every settings panel this window ever shows, rather than
-    // one per selection: a SettingsViewModel outlives the call that created it
-    // (it saves, reloads and tails a log on demand), so the disposable-per-call
-    // shape the one-shot admin calls use does not work here.
+    // One client for as long as the app runs: the settings read, save and tail
+    // a log on demand.
     private HttpClient? _adminHttp;
 
-    // Which server the panel currently on screen was built against - both
-    // halves matter: a different server obviously needs a new panel, and so
-    // does the same server reached at a new address (a LAN-to-tailnet handover
-    // moves BaseUri under a fingerprint that never changes).
-    private (string Fingerprint, Uri BaseUri)? _shownFor;
+    // Where each server was last reached. The client asks for every request, so
+    // a server that moves between home and the tailnet keeps its settings.
+    private readonly Dictionary<string, Uri> _addresses = new();
+    private readonly Dictionary<string, SettingsViewModel> _kept = new();
 
-    // Every server settings screen built this session, kept rather than
-    // rebuilt. Selecting a playlist and coming back used to throw the whole
-    // thing away and reassemble it from nothing - a fresh load, a fresh roster,
-    // the Logs tab back on the server's own log at the top - when the only
-    // thing that had actually happened was the reader looking at something else
-    // for a moment. Keeping it means the tab, the log being read, its scroll
-    // position and any half-finished edit are simply still there, because they
-    // were never taken apart.
-    //
-    // Keyed by fingerprint, with the address it was built against alongside: a
-    // server reached at a new one (a LAN-to-tailnet handover) does need a new
-    // screen, since that address is baked into the admin client behind it.
-    // Bounded by how many servers the sidebar has ever shown, which under this
-    // app's deployment model is one and change.
-    private readonly Dictionary<string, (Uri BaseUri, SettingsViewModel Settings)> _kept = new();
-
-    // The server whose settings to show now, or null for none. Called both
-    // when the selection moves and whenever the pair-button state changes,
-    // since pairing with the selected server - or its approval landing a
-    // moment later - is what turns an unadministerable row into one whose
-    // settings can be read at all.
-    public void Show(DiscoveredDevice? device)
+    // The server to administer, by the fingerprint paired with, and where it
+    // answers now, or null while it is away.
+    public void Show(string? fingerprint, DiscoveredDevice? device)
     {
-        var target = device == null ? ((string, Uri)?)null : (device.Fingerprint, device.BaseUri);
-        if (target == _shownFor)
-            return;
-
-        _shownFor = target;
-        Settings = device == null ? null : SettingsFor(device);
-    }
-
-    private SettingsViewModel SettingsFor(DiscoveredDevice device)
-    {
-        if (_kept.TryGetValue(device.Fingerprint, out var kept))
+        if (string.IsNullOrEmpty(fingerprint))
         {
-            if (kept.BaseUri == device.BaseUri)
-                return kept.Settings;
-
-            // Reached somewhere else now, so the screen that was talking to the
-            // old address is no longer talking to anything.
-            _kept.Remove(device.Fingerprint);
+            Settings = null;
+            return;
         }
 
+        if (device != null)
+            _addresses[fingerprint] = device.BaseUri;
+
+        // Never reached this session, so there is nowhere to ask yet.
+        if (!_addresses.ContainsKey(fingerprint))
+        {
+            Settings = null;
+            return;
+        }
+
+        if (!_kept.TryGetValue(fingerprint, out var settings))
+            _kept[fingerprint] = settings = Create(fingerprint, device?.Alias ?? "the server");
+        Settings = settings;
+    }
+
+    // The server a browser tab was loaded from, whose client signs with the
+    // tab's own key. Null once the tab may no longer administer it.
+    public void ShowOrigin(Func<SettingsViewModel>? create) =>
+        Settings = create == null ? null : Settings ?? create();
+
+    private SettingsViewModel Create(string fingerprint, string name)
+    {
         _adminHttp ??= PeerHttpClient.Create(TimeSpan.FromSeconds(15));
-        var client = _clientFor(_adminHttp, device);
-        var rescans = new ServerRescanWatch(client.GetLibraryStatusAsync, _beginBusyScope, $"Scanning {device.Alias}", logger: _logger);
-        var settings = new SettingsViewModel(
-            new RemoteServerSettingsBackend(client, rescans),
-            _appSettings, _appSettingsStore);
-        _kept[device.Fingerprint] = (device.BaseUri, settings);
-        return settings;
+        var client = _clientFor(_adminHttp, () => _addresses[fingerprint]);
+        var rescans = new ServerRescanWatch(client.GetLibraryStatusAsync, _beginBusyScope, $"Scanning {name}", logger: _logger);
+        return new SettingsViewModel(
+            new RemoteServerSettingsBackend(client, rescans, () => Task.FromResult(_ownFingerprint)), _appSettings, _appSettingsStore);
     }
 
     // ── Open in Browser ───────────────────────────────────────────────────
@@ -173,7 +140,7 @@ public sealed class ServerAdministrationViewModel : ViewModelBase
         try
         {
             using var http = PeerHttpClient.Create(TimeSpan.FromSeconds(15));
-            var client = _clientFor(http, device);
+            var client = _clientFor(http, () => device.BaseUri);
 
             var pairing = await client.IssuePairingCodeAsync(grantsAdmin: true);
             if (!PlatformShell.OpenUrl(pairing.BrowserUrl))

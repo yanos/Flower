@@ -83,12 +83,10 @@ public sealed record ServerSettingsDto(
     // ServerIcon.ImagePath, like any paired device's.
     string IconEmoji = "",
     string? IconToken = null,
-    // The AI features' master switch, each feature's own, and the clips per
-    // song they share - see MusicLibrarySettings.AiFeaturesEnabled. Where the
-    // listening stands, paused or not, is GET /api/admin/vibe/status
+    // Vibe Playlist's and Endless Play's switches and the clips per song they
+    // share - see MusicLibrarySettings.VibeEnabled. Where the listening stands, paused or not, is GET /api/admin/vibe/status
     // (VibeStatusDto).
-    bool AiFeaturesEnabled = false,
-    bool VibeEnabled = true,
+    bool VibeEnabled = false,
     int VibeClipsPerSong = ClipGrid.DefaultClipsPerSong,
     bool EndlessPlayEnabled = false,
     // Where a song added to this library is filed, by this server and by
@@ -110,7 +108,6 @@ public sealed record ServerSettingsUpdateDto(
     bool? AllowPublicAccess,
     // Empty to have none; a non-empty one replaces the server's picture.
     string? IconEmoji = null,
-    bool? AiFeaturesEnabled = null,
     bool? VibeEnabled = null,
     int? VibeClipsPerSong = null,
     bool? EndlessPlayEnabled = null,

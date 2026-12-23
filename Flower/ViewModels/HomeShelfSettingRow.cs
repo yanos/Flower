@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using Flower.Persistence;
+
 using Material.Icons;
 
 namespace Flower.ViewModels;
@@ -19,6 +21,43 @@ public sealed class HomeShelfSettingRow(HomeShelf shelf, MainViewModel main) : O
 
     // Continue Playing is albums, Recently Played songs, Recently Added
     // months back.
+    // 0 hides the shelf. Settings has a switch for that, which brings back the
+    // amount it had, or its default where that is not known.
+    private int _amount;
+
+    private int Default => Shelf switch
+    {
+        HomeShelf.ContinuePlaying => new AppSettings().HomeContinuePlayingLimit,
+        HomeShelf.RecentlyPlayed => new AppSettings().HomeRecentlyPlayedLimit,
+        _ => new AppSettings().HomeRecentlyAddedMonths,
+    };
+
+    public bool IsShown
+    {
+        get => Value > 0;
+        set
+        {
+            if (value == IsShown)
+                return;
+            if (!value)
+                _amount = Value;
+            Value = value ? _amount > 0 ? _amount : Default : 0;
+        }
+    }
+
+    // The amount while the shelf is hidden too.
+    public int ShownValue
+    {
+        get => IsShown ? Value : _amount > 0 ? _amount : Default;
+        set
+        {
+            if (IsShown)
+                Value = value;
+        }
+    }
+
+    public string CountText => ShownValue == 1 ? $"1 {Unit[..^1]}" : $"{ShownValue} {Unit}";
+
     public string Unit => Shelf switch
     {
         HomeShelf.ContinuePlaying => "albums",
@@ -51,6 +90,9 @@ public sealed class HomeShelfSettingRow(HomeShelf shelf, MainViewModel main) : O
                     break;
             }
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsShown));
+            OnPropertyChanged(nameof(ShownValue));
+            OnPropertyChanged(nameof(CountText));
         }
     }
 }

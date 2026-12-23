@@ -64,7 +64,7 @@ public static class ITunesPlayCountImporter
     // Music.app's own naming is checked first and wins if more than one
     // exists, since a leftover classic-iTunes file (like the one this was
     // originally confirmed against) is frozen at whatever it was last
-    // generated rather than actively maintained. Public so SettingsWindow can
+    // generated rather than actively maintained. Public so Settings can
     // show the user exactly which file (if any) this would fall back to.
     public static string? ResolveLibraryXmlPath()
     {

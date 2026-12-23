@@ -19,6 +19,16 @@ public partial class Stepper : UserControl
     public static readonly StyledProperty<int> MaximumProperty =
         AvaloniaProperty.Register<Stepper, int>(nameof(Maximum), 100);
 
+    // Said in place of the bare number, unit and all: "8 albums".
+    public static readonly StyledProperty<string?> LabelProperty =
+        AvaloniaProperty.Register<Stepper, string?>(nameof(Label));
+
+    public string? Label
+    {
+        get => GetValue(LabelProperty);
+        set => SetValue(LabelProperty, value);
+    }
+
     public int Value
     {
         get => GetValue(ValueProperty);
@@ -48,6 +58,8 @@ public partial class Stepper : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == ValueProperty || change.Property == MinimumProperty || change.Property == MaximumProperty)
             UpdateButtons();
+        else if (change.Property == LabelProperty && Label is { } label)
+            ValueText.Text = label;
     }
 
     private void UpdateButtons()

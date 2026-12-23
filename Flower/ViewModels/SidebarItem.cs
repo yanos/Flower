@@ -8,11 +8,9 @@ using Material.Icons;
 
 namespace Flower.ViewModels;
 
-// ServerSettings is the browser's row and only the browser's: a tab has no app
-// menu and no second Window to put Settings in, so the settings of the server
-// it was served from are a place in the sidebar instead - see
-// MainViewModel.BuildSidebarItems and MainView's ServerSettingsPage.
-public enum SidebarItemKind { Header, Home, Search, Queue, History, Songs, Albums, Artists, Duplicates, Playlist, Device, ServerSettings }
+// Settings is the last row of the column on a desktop, and in the tab of a
+// browser that its server made an administrator.
+public enum SidebarItemKind { Header, Home, Search, Queue, History, Songs, Albums, Artists, Duplicates, Playlist, Device, Settings }
 
 public class SidebarItem : ViewModelBase
 {
@@ -120,11 +118,13 @@ public class SidebarItem : ViewModelBase
     // A server's row, drawn as a card under the Server heading.
     public bool IsServerCard => Kind == SidebarItemKind.Device;
 
-    // The heading of the sidebar's last section, the server's - which, with
-    // everything under it, sits at the foot of the column
-    // (BottomPinnedStackPanel). "Servers" over a paired or discovered server,
-    // "Server" over a browser tab's own settings row.
-    public bool PinsToBottom => IsHeader && Name is "Servers" or "Server";
+    // Where the foot of the column starts (BottomPinnedStackPanel): the
+    // server's heading, or Settings where there is no server.
+    public bool PinsToBottom => Kind == SidebarItemKind.Settings || (IsHeader && Name is "Servers" or "Server");
+
+    // The server a browser tab was loaded from: always there, and never
+    // unpaired from.
+    public bool IsOrigin { get; init; }
 
     // The row's glyph from the navigation set (NavIcons, App.axaml) that the
     // phone's tab bar draws too, so a place looks the same on both. Icon, the
@@ -136,7 +136,7 @@ public class SidebarItem : ViewModelBase
         SidebarItemKind.Home or SidebarItemKind.Search or SidebarItemKind.Queue or SidebarItemKind.History
             or SidebarItemKind.Songs or SidebarItemKind.Albums or SidebarItemKind.Artists
             or SidebarItemKind.Duplicates => NavIcons.Key(Kind.ToString()),
-        SidebarItemKind.ServerSettings => NavIcons.Key("Settings"),
+        SidebarItemKind.Settings => NavIcons.Key("Settings"),
         SidebarItemKind.Device => NavIcons.Key("Server"),
         SidebarItemKind.Playlist when Playlist is { } playlist => NavIcons.Key(
             playlist.IsFolder ? "Folder"

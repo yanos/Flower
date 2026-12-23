@@ -120,8 +120,8 @@ public sealed class SemanticAudioService : IHostedService, IDisposable
         Engine.Configure(
             options.RunsSemanticAudio,
             ClipGrid.IsValidSetting(options.VibeClipsPerSong) ? options.VibeClipsPerSong : ClipGrid.DefaultClipsPerSong);
-        RunsVibePlaylists = options.RunsVibePlaylists;
-        RunsEndlessPlay = options.RunsEndlessPlay;
+        RunsVibePlaylists = options.VibeEnabled;
+        RunsEndlessPlay = options.EndlessPlayEnabled;
     }
 
     // Each feature's switches as last applied, which is what the routes ask:

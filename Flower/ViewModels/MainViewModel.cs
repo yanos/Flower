@@ -299,7 +299,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     private RelayCommand?      _renamePlaylistCommand;
     private AsyncRelayCommand? _deletePlaylistCommand;
 
-    public event EventHandler? SettingsRequested;
     public event EventHandler? ColumnSelectorRequested;
     public event EventHandler? LogWindowRequested;
     public event EventHandler? EqualizerWindowRequested;
@@ -355,12 +354,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     // Whether to import per-track play counts from iTunes/Music.app on every
     // launch - see ITunesPlayCountImporter. Persisted immediately on change,
-    // like SortArtistAlbumsByYear below, rather than gated behind Settings'
-    // OK button (which is specifically about the library-paths list). The
-    // sync itself, though, *is* OK-gated - see SettingsWindow.SaveButton_Click
-    // - so checking the box mid-dialog doesn't kick off a multi-second
-    // AppleScript export before the user has finished deciding what else to
-    // change in Settings.
+    // like SortArtistAlbumsByYear below. The import it asks for is
+    // LocalSettingsBackend's to start.
     public bool SyncPlayCountFromITunes
     {
         get => _appSettings.SyncPlayCountFromITunes;
@@ -410,7 +405,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         get => _appSettings.ShareLogsWithPairedServer;
         set
         {
-                if (_appSettings.ShareLogsWithPairedServer == value)
+            if (_appSettings.ShareLogsWithPairedServer == value)
                 return;
             _appSettings.ShareLogsWithPairedServer = value;
             OnPropertyChanged();
@@ -453,31 +448,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         }
     }
 
-    // This device's AI features as a whole (AppSettings.UseAiFeatures): off,
-    // neither Vibe Playlists nor Endless Play, each feature's own switch
-    // keeping its setting. Persist-immediately, same as above.
-    public bool UseAiFeatures
-    {
-        get => _appSettings.UseAiFeatures;
-        set
-        {
-            if (_appSettings.UseAiFeatures == value)
-                return;
-            _appSettings.UseAiFeatures = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(CanMakeVibePlaylists));
-            OnPropertyChanged(nameof(CanEditEndlessPlay));
-            Playlists.RefreshSidebarItems();
-            SaveSettings();
-        }
-    }
-
-    // Whether this device uses Vibe Playlists and Endless Play: its master
-    // switch and the feature's own.
-    public bool UsesVibePlaylists => UseAiFeatures && UseVibePlaylists;
-
-    public bool UsesEndlessPlay => UseAiFeatures && EndlessPlay;
-
     // Endless Play on this device (AppSettings.EndlessPlay): a queue that runs
     // out goes on with songs like the last few, asked of the server - which
     // has to offer it too (EndlessPlayOffered). Persist-immediately, same as
@@ -519,9 +489,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // server or it hasn't said. Set by the app, beside VibePlaylistsState.
     public Func<bool?> EndlessPlayOffered { get; set; } = () => null;
 
-    // For the phone's switch, which greys while the server doesn't offer it
-    // or this device's AI features are off.
-    public bool CanEditEndlessPlay => UseAiFeatures && EndlessPlayOffered() == true;
+    // For the switch, which greys while the server doesn't offer it.
+    public bool CanEditEndlessPlay => EndlessPlayOffered() == true;
 
     // Whether this device uploads its own songs to its paired server over a
     // connection that is not the server's local network - off by default. See
@@ -696,15 +665,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             if (LastSyncedAt is not { } at)
                 return null;
 
-            var ago = DateTimeOffset.Now - at;
-            return ago switch
-            {
-                { TotalSeconds: < 60 } => "Synced just now",
-                { TotalMinutes: < 60 } => $"Synced {(int)ago.TotalMinutes} min ago",
-                { TotalHours: < 24 } => $"Synced {(int)ago.TotalHours} hour{((int)ago.TotalHours == 1 ? "" : "s")} ago",
-                { TotalDays: < 7 } => $"Synced {(int)ago.TotalDays} day{((int)ago.TotalDays == 1 ? "" : "s")} ago",
-                _ => $"Synced {at.LocalDateTime:d}",
-            };
+            return $"Synced {SpokenTime.Ago(at, DateTimeOffset.Now)}";
         }
     }
 
@@ -812,7 +773,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     // Both delegate to ITunesImportCoordinator, which owns the cooldown and
     // the apply/notify/save sequence - kept here as forwarders because
-    // App.axaml.cs's startup rescan and SettingsWindow both reach them through
+    // App.axaml.cs's startup rescan and LocalSettingsBackend both reach them through
     // this ViewModel.
     public Task SyncITunesPlayCountAsync() => ITunesImport.SyncPlayCountAsync();
     public Task SyncITunesDateAddedAsync() => ITunesImport.SyncDateAddedAsync();
@@ -844,7 +805,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     public EqualizerViewModel Equalizer { get; }
     public SidebarRenameService Rename { get; }
 
-    // Settings' Devices tab (ServerPickerView) used to resolve these out of
+    // Settings, Library (ServerPickerView) used to resolve these out of
     // Ioc.Default in its own field initializers. They arrive the same way as
     // everything above now - through the one object the view is handed - which
     // is what lets a test build that view against fakes. The nullable one is
@@ -1246,6 +1207,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         {
             if (value != null && !value.IsSelectable)
                 return;
+            // Settings asks before a server's unsaved changes are left behind,
+            // and comes back here once it has its answer.
+            if (IsShowingSettings && value?.Kind != SidebarItemKind.Settings
+                && !SettingsPage.MayLeave(() => SelectedSidebarItem = value))
+            {
+                Dispatcher.UIThread.Post(() => OnPropertyChanged());
+                return;
+            }
+
             var leftDuplicates = _selectedSidebarItem?.Kind == SidebarItemKind.Duplicates
                 && value?.Kind != SidebarItemKind.Duplicates;
             _selectedSidebarItem = value;
@@ -1281,7 +1251,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     public bool IsShowingQueue => _selectedSidebarItem?.Kind == SidebarItemKind.Queue;
 
     public bool IsShowingTrackList =>
-        !IsShowingDeviceDetail && !IsShowingAlbumGrid && !IsShowingHome && !IsShowingSearch && !IsShowingServerSettings && !IsShowingArtistPage;
+        !IsShowingDeviceDetail && !IsShowingAlbumGrid && !IsShowingHome && !IsShowingSearch && !IsShowingSettings && !IsShowingArtistPage;
 
     // ── Search (desktop) ─────────────────────────────────────────────────────
     //
@@ -1368,25 +1338,96 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     public bool IsShowingDeviceDetail => _selectedSidebarItem?.Kind == SidebarItemKind.Device;
 
-    // The browser's Server Settings page, shown in the content area beside the
-    // sidebar rather than over the whole view - so the top bar's transport,
-    // seek and volume stay where they are and a track keeps playing while its
-    // server is being configured. The panel itself is built by
-    // MainView.axaml.cs, which is where the other server's-settings pane
-    // (ServerSettingsHost) is filled in too and for the same reason:
-    // SettingsPanel takes its ViewModel through a constructor.
-    public bool IsShowingServerSettings => _selectedSidebarItem?.Kind == SidebarItemKind.ServerSettings;
+    // The Settings page, and the page of the server picked in the sidebar.
+    // Made the first time either is asked for: the phone never shows them.
+    public bool IsShowingSettings => _selectedSidebarItem?.Kind == SidebarItemKind.Settings;
+
+    private SettingsPageViewModel? _settingsPage;
+    public SettingsPageViewModel SettingsPage => _settingsPage ??= CreateSettingsPage();
+
+    private ServerPageViewModel? _serverPage;
+    public ServerPageViewModel ServerPage => _serverPage ??= CreateServerPage();
+
+    // The track list's columns, whose covers Settings changes. Handed over by
+    // MainView, which has the list.
+    public Flower.Controls.ColumnManager? TrackListColumns { get; set; }
+
+    // A browser tab's stand-in for the paired server: the settings of the
+    // server it was loaded from.
+    public Func<SettingsViewModel>? OriginServerSettings { get; set; }
+
+    private SettingsPageViewModel CreateSettingsPage()
+    {
+        var device = HostsOriginServer
+            ? null
+            : new SettingsViewModel(
+                new LocalSettingsBackend(this, TrackListColumns), _appSettings, _appSettingsStore,
+                LoggerFactory.CreateLogger<SettingsViewModel>());
+        var page = new SettingsPageViewModel(this, device);
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsPageViewModel.Section) && IsShowingSettings)
+                ScheduleRecordPlace();
+        };
+        return page;
+    }
+
+    private ServerPageViewModel CreateServerPage()
+    {
+        var page = new ServerPageViewModel(this);
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ServerPageViewModel.Tab) && IsShowingDeviceDetail)
+                ScheduleRecordPlace();
+        };
+        return page;
+    }
+
+    // Whether the window may close. False while Settings holds something
+    // unsaved: it asks, and close runs once that is answered.
+    public bool MayClose(Action close)
+    {
+        if (_settingsPage is not { } page)
+            return true;
+
+        page.Device?.ApplyPendingAsync().Forget(_logger, "Applying the last settings change");
+        return !IsShowingSettings || page.MayLeave(close);
+    }
+
+    // Opens Settings, at a section of it when one is named.
+    public void ShowSettings(SettingsSection? section = null)
+    {
+        if (_sidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.Settings) is not { } row)
+            return;
+
+        if (section is { } wanted && !IsShowingSettings)
+            SettingsPage.Show(wanted);
+        SelectedSidebarItem = row;
+        if (section is { } shown)
+            SettingsPage.Show(shown);
+    }
+
+    // The paired server's page.
+    public void ShowPairedServer()
+    {
+        if (PairedServerRow is { } row)
+            SelectedSidebarItem = row;
+    }
+
+    public SidebarItem? PairedServerRow =>
+        _sidebarItems.FirstOrDefault(i => i is { Kind: SidebarItemKind.Device, IsPairedServer: true });
+
     public DiscoveredDevice? SelectedDevice => _selectedSidebarItem?.Device;
 
-    // Administering the selected server: its settings in the device-detail
-    // pane, and Open in Browser - see ServerAdministrationViewModel. Made on
-    // first use, so the designer's constructor has one too.
+    // Administering the paired server - see ServerAdministrationViewModel.
+    // Made on first use, so the designer's constructor has one too.
     private ServerAdministrationViewModel? _serverAdmin;
     public ServerAdministrationViewModel ServerAdmin => _serverAdmin ??= CreateServerAdmin();
 
     private ServerAdministrationViewModel CreateServerAdmin()
     {
-        var admin = new ServerAdministrationViewModel(CreateServerAdminClient, _appSettings, _appSettingsStore, _logger, BeginBusyScope);
+        var admin = new ServerAdministrationViewModel(CreateServerAdminClient, _appSettings, _appSettingsStore, _logger, BeginBusyScope,
+            _deviceIdentity?.Fingerprint);
         admin.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ServerAdministrationViewModel.IsOpening))
@@ -1441,7 +1482,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     public bool IsPairedServerBusy => IsPairedServerAwaitingApproval || IsSyncing;
 
     // Mirrors ServerRow's ActionLabel/IsActionEnabled/HintText
-    // (ServerPickerView, Settings' Devices tab) - same states, surfaced
+    // (ServerPickerView, in Settings, Library) - same states, surfaced
     // inline in the device-detail header so pairing doesn't need a trip to
     // Settings. Switching to a different server still requires an explicit
     // unpair-first step (PairActionHint), same as ServerPickerView. Clicking
@@ -1513,7 +1554,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
                 return;
             _isBrowserAdmin = value;
             OnPropertyChanged();
-            UpdateServerSettingsSidebarRows();
+            RefreshServerAdministration();
+            UpdateOriginServerRows();
         }
     }
 
@@ -1544,58 +1586,78 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         _dismissServerLibraryWriteWarningCommand ??= new RelayCommand(() => ServerLibraryWriteWarning = null);
 
     // A page opened at #page=settings asks for the settings before the server
-    // has said whether this tab may see them - see RequestServerSettingsPage.
-    private bool _serverSettingsPageRequested;
+    // has said whether this tab may see them.
+    private bool _settingsRequested;
 
-    // Lands on Server Settings now if this tab may see it, or as soon as the
-    // server says it may. Asked for by a page opened with page=settings.
-    public void RequestServerSettingsPage()
+    // Lands on Settings now if this tab may see it, or as soon as the server
+    // says it may.
+    public void RequestSettingsPage()
     {
-        if (_sidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.ServerSettings) is { } row)
-        {
-            SelectedSidebarItem = row;
-            return;
-        }
-
-        _serverSettingsPageRequested = true;
+        if (_sidebarItems.Any(i => i.Kind == SidebarItemKind.Settings))
+            ShowSettings();
+        else
+            _settingsRequested = true;
     }
 
-    // Whether this head's sidebar has a Server Settings page at all - the
-    // browser's, and only the browser's. A property rather than the platform
-    // check inline so a test can stand in for a browser.
-    internal bool HostsServerSettingsPage { get; set; } = OperatingSystem.IsBrowser();
-
-    private void UpdateServerSettingsSidebarRows()
+    // Whether this is a browser tab, whose one server is where it was loaded
+    // from. A property so a test can stand in for one.
+    internal bool HostsOriginServer
     {
-        if (!HostsServerSettingsPage)
+        get => _hostsOriginServer;
+        set
+        {
+            _hostsOriginServer = value;
+            if (value && _sidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.Settings) is { } row)
+                _sidebarItems.Remove(row);
+        }
+    }
+    private bool _hostsOriginServer = OperatingSystem.IsBrowser();
+
+    // What that server is called, once it has said.
+    public string BrowserOriginName { get; set; } = "";
+
+    // The server and Settings in a browser's sidebar, for a tab its server
+    // made an administrator: a listener's would only be refused there.
+    private void UpdateOriginServerRows()
+    {
+        if (!HostsOriginServer)
             return;
 
-        var existing = _sidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.ServerSettings);
-        if (IsBrowserAdmin && existing == null)
+        var there = _sidebarItems.Any(i => i.Kind == SidebarItemKind.Settings);
+        if (IsBrowserAdmin && !there)
         {
-            AddServerSettingsSidebarRows();
-            if (_serverSettingsPageRequested)
+            AddOriginServerRows();
+            if (_settingsRequested)
             {
-                _serverSettingsPageRequested = false;
-                RequestServerSettingsPage();
+                _settingsRequested = false;
+                ShowSettings();
             }
         }
-        else if (!IsBrowserAdmin && existing != null)
+        else if (!IsBrowserAdmin && there)
         {
-            var index = _sidebarItems.IndexOf(existing);
-            if (SelectedSidebarItem == existing)
+            if (SelectedSidebarItem is { Kind: SidebarItemKind.Settings } or { IsOrigin: true })
                 SelectedSidebarItem = _sidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.Songs);
-            _sidebarItems.RemoveAt(index);
-            if (index > 0 && _sidebarItems[index - 1] is { Kind: SidebarItemKind.Header, Name: "Server" })
-                _sidebarItems.RemoveAt(index - 1);
+            foreach (var row in _sidebarItems.Where(i =>
+                         i is { Kind: SidebarItemKind.Settings } or { IsOrigin: true } or { Kind: SidebarItemKind.Header, Name: "Server" }).ToList())
+                _sidebarItems.Remove(row);
         }
     }
 
-    private void AddServerSettingsSidebarRows()
+    private void AddOriginServerRows()
     {
         _sidebarItems.Add(new SidebarItem(SidebarItemKind.Header, "Server"));
-        _sidebarItems.Add(new SidebarItem(SidebarItemKind.ServerSettings, "Server Settings", MaterialIconKind.CogOutline));
+        _sidebarItems.Add(new SidebarItem(
+            SidebarItemKind.Device, BrowserOriginName is { Length: > 0 } name ? name : "Server", MaterialIconKind.ServerOutline)
+        {
+            IsOrigin = true,
+            IsPairedServer = true,
+            IsReachable = true,
+        });
+        AddSettingsRow();
     }
+
+    private void AddSettingsRow() =>
+        _sidebarItems.Add(new SidebarItem(SidebarItemKind.Settings, "Settings", MaterialIconKind.CogOutline));
 
     // Whether the selected server can be talked to right now. Read off the
     // sidebar row's own glyph (SidebarItem.ShowUnreachableIcon) rather than
@@ -1761,11 +1823,28 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // Every admin call this ViewModel and ServerAdmin make signs as this
     // device with the same identity; only the route differs.
     private ServerAdminClient CreateServerAdminClient(HttpClient http, DiscoveredDevice device) =>
-        new(http, device.BaseUri,
+        CreateServerAdminClient(http, () => device.BaseUri);
+
+    private ServerAdminClient CreateServerAdminClient(HttpClient http, Func<Uri> address) =>
+        new(http, address,
             ServerAdminClient.SignWith(new SignedDeviceCredentials(_deviceIdentity!, _signingKey!)));
 
-    private void RefreshSelectedServerSettings() =>
-        ServerAdmin.Show(CanOpenSelectedServerSettings ? SelectedDevice : null);
+    // Points ServerAdmin at the paired server while this device administers it.
+    private void RefreshServerAdministration()
+    {
+        if (HostsOriginServer)
+        {
+            ServerAdmin.ShowOrigin(IsBrowserAdmin ? OriginServerSettings : null);
+            return;
+        }
+
+        var row = PairedServerRow;
+        var administers = IsPairedServerTrustConfirmed && _signingKey != null && _deviceIdentity != null
+            && (row?.Device is { WeAreAdmin: true } || AdministersPairedServer);
+        ServerAdmin.Show(administers ? PairedServerFingerprint : null, row?.Device);
+        OnPropertyChanged(nameof(PairedServerRow));
+        OnPropertyChanged(nameof(AdministersPairedServer));
+    }
 
     // What the user typed into that box. Cleared on a successful pair and
     // whenever the sidebar selection moves, so a code left over from one
@@ -1845,16 +1924,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             // own - see DiscoveredDevice.WeAreAdmin.
             CanInviteDeviceToPairedServer);
 
+        // Every time, not only on a change below: it follows the server's
+        // address, which none of those carry.
+        RefreshServerAdministration();
+
         if (_lastPairButtonState == state)
             return;
 
         _lastPairButtonState = state;
-
-        // Before the notifications: CanOpenSelectedServerSettings is part of
-        // the state tuple above, so this is the edge on which a freshly
-        // approved server gains a settings panel - or a just-unpaired one
-        // loses it.
-        RefreshSelectedServerSettings();
 
         OnPropertyChanged(nameof(CanPairWithSelectedDevice));
         OnPropertyChanged(nameof(IsSelectedDevicePaired));
@@ -2154,7 +2231,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
         OpenAppDataLocationCommand  = new RelayCommand(OpenAppDataLocation);
         SortByColumnCommand         = new RelayCommand<string>(Browser.SortByColumn);
-        OpenSettingsCommand         = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        OpenSettingsCommand         = new RelayCommand(() => ShowSettings());
         OpenColumnSelectorCommand   = new RelayCommand(() => ColumnSelectorRequested?.Invoke(this, EventArgs.Empty));
         TogglePlaybackControlsPlacementCommand = new RelayCommand(() =>
             PlaybackControlsPlacement = PlaybackControlsAtBottom
@@ -2484,6 +2561,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         Resources.Dispose();
         _pairedServerUpdateHttp?.Dispose();
         _playbackNoticeTimer?.Stop();
+        // Stops the page asking its server for news.
+        if (_serverPage != null)
+            _serverPage.IsActive = false;
         Home.Dispose();
         Queue.Dispose();
         Sync.Dispose();
@@ -2793,20 +2873,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
             });
         }
 
-        // The browser's way into Settings, and its only one: a single-view
-        // lifetime has no app menu and no second Window, so the row that would
-        // be a menu item on desktop is a place here. Last, under everything the
-        // library offers, because it is not part of the library - and shown
-        // only on the one host that needs it, since a desktop head reaches the
-        // same screen from its menu and administers a *selected* server through
-        // the device-detail pane instead. What it opens is the server this tab
-        // was served from (App.CreateOriginServerSettings), which is the only
-        // server a tab has.
-        //
-        // Only for a tab the server made an administrator (IsBrowserAdmin),
-        // added later if that answer arrives after this first build.
-        if (HostsServerSettingsPage && IsBrowserAdmin)
-            AddServerSettingsSidebarRows();
+        // Last, under everything the library offers. A browser's is added with
+        // its server's row once the server has said the tab is an
+        // administrator's.
+        if (!HostsOriginServer)
+            AddSettingsRow();
+        else if (IsBrowserAdmin)
+            AddOriginServerRows();
 
         // Restores whichever view (see AppSettings.LastSidebarKind/
         // LastPlaylistName's own doc comment) the user was on when the app
@@ -2914,11 +2987,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     void IDeviceSidebarHost.DeviceRowsChanged()
     {
+        // The code being typed stays: a server found again is not another one.
         OnPropertyChanged(nameof(SelectedDevice));
-        // A code typed for one server must never be submitted against
-        // another, so the box empties whenever the selection moves.
-        PairingCode = "";
-        PairingCodeError = null;
         NotifyPairButtonPropertiesChanged();
     }
 
@@ -3071,9 +3141,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // New Vibe Playlist… is offered while the server can make one - once it
     // has started listening, since a pool made of the songs heard so far
     // grows as it goes on - and this device has not turned them off
-    // (UsesVibePlaylists).
+    // (UseVibePlaylists).
     public bool CanMakeVibePlaylists =>
-        UsesVibePlaylists && VibePlaylists != null && VibePlaylistsState() is "analysing" or "ready";
+        UseVibePlaylists && VibePlaylists != null && VibePlaylistsState() is "analysing" or "ready";
 
     public event EventHandler<VibePlaylistEditorEventArgs>? VibePlaylistEditorRequested;
 
@@ -3115,7 +3185,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     void IPlaylistManagementHost.PlaylistFoldersCollapsedChanged() => SaveSettings();
 
-    bool IPlaylistManagementHost.HidesVibePlaylists => !UsesVibePlaylists;
+    bool IPlaylistManagementHost.HidesVibePlaylists => !UseVibePlaylists;
 
     private void OnSidebarSelectionChanged()
     {
@@ -3142,7 +3212,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         else
             _search?.CancelRebuild();
         OnPropertyChanged(nameof(IsShowingDeviceDetail));
-        OnPropertyChanged(nameof(IsShowingServerSettings));
+        OnPropertyChanged(nameof(IsShowingSettings));
+        // Whichever is left first: the two share the server's own polling.
+        if (!IsShowingSettings && _settingsPage != null)
+            _settingsPage.IsActive = false;
+        if (!IsShowingDeviceDetail && _serverPage != null)
+            _serverPage.IsActive = false;
+        if (IsShowingSettings)
+            SettingsPage.IsActive = true;
+        if (IsShowingDeviceDetail)
+            ServerPage.IsActive = true;
         OnPropertyChanged(nameof(IsShowingDuplicateSongs));
         OnPropertyChanged(nameof(ShowsPageHeader));
         OnPropertyChanged(nameof(ShowsPageSubtitle));
@@ -3164,7 +3243,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         PairingCodes.Clear();
         ServerAdmin.ForgetOpenError();
         NotifyPairButtonPropertiesChanged();
-        RefreshSelectedServerSettings();
         // History carries its own independent sort state (see SortColumn), so
         // switching to/from it changes what these computed properties report.
         Browser.NotifySortChanged();
@@ -3186,7 +3264,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     }
 
     // Mobile has no library-paths UI to rescan as a side effect of (desktop's
-    // SettingsWindow OK button) — it needs to trigger a rescan directly,
+    // Settings, Library) — it needs to trigger a rescan directly,
     // e.g. after granting a previously-denied Android media permission.
     public async Task RescanLibraryAsync()
     {
@@ -3202,9 +3280,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     }
 
     // Persists the path list only - deliberately doesn't also rescan, so
-    // SettingsWindow can close its dialog immediately on OK instead of
-    // blocking on however long the (potentially large) library scan takes;
-    // it calls RescanLibraryAsync separately, unawaited, after closing.
+    // Settings is not held up by however long the (potentially large) library
+    // scan takes; it calls RescanLibraryAsync separately, unawaited.
     public async Task SaveLibraryPathsAsync(List<string> paths)
     {
         var folders = PathRules.For(paths.Concat(_appSettings.LibraryPaths)).RootComparer;
@@ -3466,18 +3543,35 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     public Task GoBackAsync()
     {
         RecordPlaceNow();
-        return GoToAsync(_history.Back(IsThere));
+        return MayGoTo(_history.PeekBack(IsThere), GoBackAsync) ? GoToAsync(_history.Back(IsThere)) : Task.CompletedTask;
     }
 
     public Task GoForwardAsync()
     {
         RecordPlaceNow();
-        return GoToAsync(_history.Forward(IsThere));
+        return MayGoTo(_history.PeekForward(IsThere), GoForwardAsync) ? GoToAsync(_history.Forward(IsThere)) : Task.CompletedTask;
+    }
+
+    // Asked before the history moves, so that staying on the page leaves Back
+    // and Forward where they were.
+    private bool MayGoTo(NavigationPlace? place, Func<Task> go)
+    {
+        if (place == null || !IsShowingSettings)
+            return true;
+        if (place.Kind == SidebarItemKind.Settings
+            && Enum.TryParse<SettingsSection>(place.Section, out var section) && SettingsPageViewModel.IsServers(section))
+            return true;
+        return SettingsPage.MayLeave(() => go().Forget(_logger, "Leaving Settings"));
     }
 
     private NavigationPlace? CurrentPlace() =>
         _selectedSidebarItem is { IsSelectable: true } item
-            ? NavigationPlace.Of(item, SelectedSubItem, Browser.ExpandedAlbumKey)
+            ? NavigationPlace.Of(item, SelectedSubItem, Browser.ExpandedAlbumKey, item.Kind switch
+            {
+                SidebarItemKind.Settings => SettingsPage.Section.ToString(),
+                SidebarItemKind.Device => ServerPage.Tab.ToString(),
+                _ => null,
+            })
             : null;
 
     private bool IsThere(NavigationPlace place) => _sidebarItems.Any(place.IsRow);
@@ -3524,7 +3618,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         else if (place.Album is { } album)
             await ShowAlbumAsync(tiles => tiles.FirstOrDefault(t => t.Key == album));
         else
-            SelectedSidebarItem = item;
+            GoToRow(item, place.Section);
+    }
+
+    private void GoToRow(SidebarItem item, string? section)
+    {
+        SelectedSidebarItem = item;
+        if (item.Kind == SidebarItemKind.Settings && Enum.TryParse<SettingsSection>(section, out var shown))
+            SettingsPage.Show(shown);
+        else if (item.Kind == SidebarItemKind.Device && Enum.TryParse<ServerPageTab>(section, out var tab))
+            ServerPage.Tab = tab;
     }
 
     private void NotifyHistoryChanged()

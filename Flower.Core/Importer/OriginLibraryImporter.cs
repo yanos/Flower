@@ -74,6 +74,9 @@ public sealed class OriginLibraryImporter(
     // MainViewModel.BrowserOriginFingerprint. Null until it has answered.
     public string? OriginFingerprint { get; private set; }
 
+    // What it is called, for the row that opens its page.
+    public string? OriginAlias { get; private set; }
+
     // Raised once the /info handshake has answered, before the catalog is
     // fetched: the two flags above are what a browser tab needs to decide what
     // to show, and waiting for a whole library to arrive first would leave it
@@ -133,6 +136,7 @@ public sealed class OriginLibraryImporter(
         OriginVibePlaylists = info?.VibePlaylists;
         OriginEndlessPlay = info?.EndlessPlay;
         OriginFingerprint = string.IsNullOrEmpty(info?.Fingerprint) ? null : info.Fingerprint;
+        OriginAlias = info?.Alias;
         HandshakeAnswered?.Invoke();
 
         if (string.IsNullOrEmpty(info?.Fingerprint))

@@ -10,7 +10,7 @@ For installation, see [Self-hosting](SELF-HOSTING.md). For remote connections, s
 
 ## Settings
 
-Change everyday options in **Server Settings** on an administrator device. Advanced deployment settings are in `flower-server.json` in the server's data folder. Flower creates the file with descriptions of the available settings.
+Change everyday options in **Settings**, under the server's name, on an administrator device. Advanced deployment settings are in `flower-server.json` in the server's data folder. Flower creates the file with descriptions of the available settings.
 
 Example for a server running outside Docker:
 
@@ -59,9 +59,8 @@ Names below belong inside the `Flower` object.
 | `UpdateChannel` | `Stable` | Builds the app offers to update this server with: `Stable`, `Beta` or `Dev` |
 | `InAppUpdates` | `true` | Let administrators update this server from the app; [details](#image-versions) |
 | `SendCrashReports` | `true` | Send crash and sampled performance reports; [details](PRIVACY.md) |
-| `AiFeaturesEnabled` | `false` | Enable server AI analysis and features |
-| `VibeEnabled` | `true` | Offer Vibe Playlists when AI features are enabled |
-| `EndlessPlayEnabled` | `false` | Offer Endless Play when AI features are enabled |
+| `VibeEnabled` | `false` | Offer Vibe Playlists; downloads a model and analyses every song |
+| `EndlessPlayEnabled` | `false` | Offer Endless Play; uses the same model and analysis |
 | `VibeClipsPerSong` | `6` | Analyse 3, 6 or 12 clips per song, or `0` for the whole song |
 | `SemanticAudioPaused` | `false` | Keep AI analysis paused across restarts |
 | `IntegrateWithITunes` | `true` | Import a local Music.app library when found |

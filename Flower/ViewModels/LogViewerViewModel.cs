@@ -159,6 +159,17 @@ namespace Flower.ViewModels
         public event EventHandler<string>? LastLineReplaced;
 
         private LogEventLevel _minimumLevel;
+        // All, Warnings or Errors, for the viewer's short toolbar.
+        public int LevelChoice
+        {
+            get => _minimumLevel >= LogEventLevel.Error ? 2 : _minimumLevel == LogEventLevel.Warning ? 1 : 0;
+            set
+            {
+                if (value >= 0 && value != LevelChoice)
+                    MinimumLevel = value switch { 2 => LogEventLevel.Error, 1 => LogEventLevel.Warning, _ => LogEventLevel.Verbose };
+            }
+        }
+
         public LogEventLevel MinimumLevel
         {
             get => _minimumLevel;
@@ -166,6 +177,7 @@ namespace Flower.ViewModels
             {
                 _minimumLevel = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(LevelChoice));
                 RenderLines();
                 _appSettings.LogMinimumLevel = value;
                 Persist();

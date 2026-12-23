@@ -164,16 +164,11 @@ public sealed class ServerRow : ViewModelBase
     }
 }
 
-// Client-side counterpart to TrustedDevicesView (shown instead of it on
-// SettingsWindow's Devices tab when this device is a Client, not a Server -
-// see SettingsWindow.RefreshDevicesTab): lets the user pick which one
-// discovered Server to bulk-sync with, mirroring TrustedDevicesView's own
-// injected/embedded-control pattern.
+// The servers this device can pair with, in Settings, Library.
 //
-// Unlike TrustedDevicesView this one listens to two app-lifetime sources
+// It listens to two app-lifetime sources
 // (mDNS discovery, and the ViewModel's sync/pairing state) while being itself
-// transient - a fresh instance every time Settings opens, or the Server
-// checkbox is toggled. Those subscriptions used to be attached in the
+// transient - a fresh instance every time Settings opens. Those subscriptions used to be attached in the
 // constructor and never detached, so each dead instance went on rebuilding
 // its own detached row list on every discovery packet for the rest of the
 // process. They are attached/detached with the visual tree now - see
@@ -185,8 +180,7 @@ public partial class ServerPickerView : UserControl
     private readonly SubscriptionBag _subscriptions = new();
 
     // Satisfies Avalonia's runtime-XAML-loader/previewer check (AVLN3001) -
-    // never called directly; the real constructor below is what's used. Same
-    // shape (and same pragma) as SettingsWindow, which hosts this control.
+    // never called directly; the real constructor below is what's used.
 #pragma warning disable CS8618
     public ServerPickerView() => InitializeComponent();
 #pragma warning restore CS8618

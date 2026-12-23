@@ -15,19 +15,14 @@ using Flower.Services;
 
 namespace Flower.ViewModels;
 
-// The AI Features tab: the master switch over every feature that runs a
-// model on the host's own songs, and under it each feature's own - Vibe
-// Playlist and Endless Play (docs/VIBE-PLAYLIST-PLAN.md, "The settings
-// page") - then the listening both are made from: its clips per song, where
-// it stands, and a pause. The switches are drafted with the rest of the page
-// and saved by its Save; the status is live, polled every two seconds while
-// the tab shows, as the Logs tab follows its log; Pause and Resume apply at
-// once, like Retry.
+// The server's semantic audio: Vibe Playlist's and Endless Play's switches and
+// the clips each song is analysed from, drafted with the rest of the server's
+// settings and saved by their Save; and where the analysis stands, which is
+// live - polled every two seconds while something shows it - with Pause,
+// Resume and Retry applied at once (docs/VIBE-PLAYLIST-PLAN.md).
 //
-// The songs are listened to while the master and at least one feature are
-// on, so the last of them turned off deletes hours of work. Saving that says
-// so first - the page's Save is the confirmation, and Cancel or the switch
-// turned back on is the "no".
+// Songs are analysed while at least one feature is on, so turning the last of
+// them off deletes hours of work. OffWarning says so before the save.
 public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
@@ -35,8 +30,7 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
     private readonly ISettingsBackend _backend;
     private DispatcherTimer? _timer;
     private bool _pollInFlight;
-    private bool _savedEnabled;
-    private bool _savedVibeEnabled = true;
+    private bool _savedVibeEnabled;
     private bool _savedEndlessPlayEnabled;
     private int _savedClipsPerSong = ClipGrid.DefaultClipsPerSong;
     private VibeStatusDto? _status;
@@ -50,23 +44,20 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
     // The clip settings offered, each with what it costs here.
     public IReadOnlyList<VibeClipChoice> Choices { get; }
 
-    // The master switch.
-    private bool _enabled;
-    public bool Enabled
+    // The same choice as one of the list, for the picker.
+    public VibeClipChoice? SelectedChoice
     {
-        get => _enabled;
+        get => Choices.FirstOrDefault(c => c.ClipsPerSong == ClipsPerSong);
         set
         {
-            if (!SetProperty(ref _enabled, value))
-                return;
-
-            OnPropertyChanged(nameof(CanEditVibe));
-            OnPropertyChanged(nameof(CanEditEndlessPlay));
-            OnDraftChanged();
+            if (value != null)
+                ClipsPerSong = value.ClipsPerSong;
         }
     }
 
-    private bool _vibeEnabled = true;
+    public string AnalysedText => $"{SongsText} analysed";
+
+    private bool _vibeEnabled;
     public bool VibeEnabled
     {
         get => _vibeEnabled;
@@ -99,11 +90,11 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
 
             foreach (var choice in Choices)
                 choice.Refresh();
+            OnPropertyChanged(nameof(SelectedChoice));
             OnDraftChanged();
         }
     }
 
-    public SettingLock EnabledLock { get; private set; } = SettingLock.None;
     public SettingLock VibeEnabledLock { get; private set; } = SettingLock.None;
     public SettingLock EndlessPlayEnabledLock { get; private set; } = SettingLock.None;
     public SettingLock ClipsPerSongLock { get; private set; } = SettingLock.None;
@@ -119,43 +110,19 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
             if (!SetProperty(ref _isUnsupported, value))
                 return;
 
-            OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(CanEditVibe));
             OnPropertyChanged(nameof(CanEditEndlessPlay));
         }
     }
 
-    public bool CanEdit => !IsUnsupported && EnabledLock.IsEditable;
-
-    // A feature's own switch and settings mean something only under the
-    // master switch.
-    public bool CanEditVibe => !IsUnsupported && Enabled && VibeEnabledLock.IsEditable;
-    public bool CanEditEndlessPlay => !IsUnsupported && Enabled && EndlessPlayEnabledLock.IsEditable;
+    public bool CanEditVibe => !IsUnsupported && VibeEnabledLock.IsEditable;
+    public bool CanEditEndlessPlay => !IsUnsupported && EndlessPlayEnabledLock.IsEditable;
     public bool CanEditClips => !IsUnsupported && RunsAnalysis && ClipsPerSongLock.IsEditable;
 
-    public string Description =>
-        "Features that run a model on this server, on its own songs. Nothing leaves the server. "
-        + "Turning this off deletes every model and everything they worked out.";
-
-    public string VibeDescription =>
-        "Make a playlist from a sentence, like “music for a rainy day”, that plays the songs that sound like it.";
-
-    public string EndlessPlayDescription =>
-        "When a queue runs out, keep playing songs that sound like the last few. Each device turns it on for itself too.";
-
-    // What both features are made from.
-    public string ListeningDescription =>
-        "The server listens to every song once, to know what it sounds like. Turning a feature on downloads a "
-        + $"{Size(SemanticAudioModelManifest.Current.TotalBytes)} model first.";
-
-    public string ClipsDescription =>
-        "How much of each song is listened to: a few 10-second clips spread over it, or all of it. "
-        + "More clips take longer and found no better songs in testing. Lowering it is instant; raising it listens only to the clips not heard before.";
-
-    // Whether the songs are listened to: the master and any feature
+    // Whether the songs are analysed: while any feature needs it
     // (MusicLibrarySettings.RunsSemanticAudio).
-    private bool SavedRunsAnalysis => _savedEnabled && (_savedVibeEnabled || _savedEndlessPlayEnabled);
-    private bool RunsAnalysis => Enabled && (VibeEnabled || EndlessPlayEnabled);
+    private bool SavedRunsAnalysis => _savedVibeEnabled || _savedEndlessPlayEnabled;
+    private bool RunsAnalysis => VibeEnabled || EndlessPlayEnabled;
 
     // What saving will do that can't be undone, or will take a long time.
     public string? OffWarning
@@ -168,7 +135,7 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
             var model = _status?.ModelBytes ?? 0;
             var songs = _status?.SongsSearchable ?? 0;
             var again = SavedCost?.Seconds is { } seconds ? $" (about {Duration(seconds)} on this server)" : "";
-            return $"Saving stops listening to songs and deletes the model ({Size(model)}) and the analysis of {songs:N0} songs. "
+            return $"Saving stops the analysis and deletes the model ({Size(model)}) and the analysis of {songs:N0} songs. "
                 + $"Turning a feature back on means analysing every song again{again}.";
         }
     }
@@ -219,6 +186,40 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
             };
         }
     }
+
+    // The same in short, for the server's page: a heading, the songs counted,
+    // and how long is left.
+    public string StateTitle => State switch
+    {
+        SemanticAudioState.Downloading => "Downloading the model",
+        SemanticAudioState.Preparing => "Getting ready",
+        SemanticAudioState.Analysing => "Analysing songs",
+        SemanticAudioState.UpToDate => "Every song is analysed",
+        SemanticAudioState.WaitingForScan => "Waiting for the library scan",
+        SemanticAudioState.Paused => "Paused",
+        SemanticAudioState.Failed => "Stopped on an error",
+        _ => "Off",
+    };
+
+    public string StateDetail => _status switch
+    {
+        null => "",
+        { } when State == SemanticAudioState.Off => "Turn on Vibe Playlist or Endless Play to use it.",
+        { Error: { Length: > 0 } error } when State == SemanticAudioState.Failed => error,
+        { Download: { } download } when State == SemanticAudioState.Downloading => $"{Size(download.BytesDone)} of {Size(download.BytesTotal)}",
+        { SecondsLeft: { } left } when State == SemanticAudioState.Analysing => $"{SongsText} · about {Duration(left)} left",
+        _ => SongsText,
+    };
+
+    public string SongsText => _status is { } status ? $"{status.SongsDone:N0} of {status.SongsEligible:N0} songs" : "";
+
+    public bool IsOff => _status != null && State == SemanticAudioState.Off;
+
+    public bool HasFailures => _status is { FailedCount: > 0 };
+
+    public string? StorageNote => _status is { } used && used.ModelBytes + used.AnalysisBytes > 0
+        ? $"Songs are analysed while either is on. Uses {Size(used.ModelBytes + used.AnalysisBytes)}."
+        : "Songs are analysed while either is on.";
 
     public string? NowText => _status is { CurrentTitle: { Length: > 0 } title } status
         ? status.CurrentArtist is { Length: > 0 } artist ? $"Now: {title} by {artist}" : $"Now: {title}"
@@ -278,28 +279,23 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
 
     internal void Load(SettingsSnapshot snapshot)
     {
-        _savedEnabled = snapshot.AiFeaturesEnabled;
         _savedVibeEnabled = snapshot.VibeEnabled;
         _savedEndlessPlayEnabled = snapshot.EndlessPlayEnabled;
         _savedClipsPerSong = snapshot.VibeClipsPerSong;
-        EnabledLock = LockFor(snapshot, nameof(SettingsSnapshot.AiFeaturesEnabled));
         VibeEnabledLock = LockFor(snapshot, nameof(SettingsSnapshot.VibeEnabled));
         EndlessPlayEnabledLock = LockFor(snapshot, nameof(SettingsSnapshot.EndlessPlayEnabled));
         ClipsPerSongLock = LockFor(snapshot, nameof(SettingsSnapshot.VibeClipsPerSong));
-        OnPropertyChanged(nameof(EnabledLock));
         OnPropertyChanged(nameof(VibeEnabledLock));
         OnPropertyChanged(nameof(EndlessPlayEnabledLock));
         OnPropertyChanged(nameof(ClipsPerSongLock));
 
-        _enabled = snapshot.AiFeaturesEnabled;
         _vibeEnabled = snapshot.VibeEnabled;
         _endlessPlayEnabled = snapshot.EndlessPlayEnabled;
         _clipsPerSong = snapshot.VibeClipsPerSong;
-        OnPropertyChanged(nameof(Enabled));
         OnPropertyChanged(nameof(VibeEnabled));
         OnPropertyChanged(nameof(EndlessPlayEnabled));
         OnPropertyChanged(nameof(ClipsPerSong));
-        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(SelectedChoice));
         OnPropertyChanged(nameof(CanEditVibe));
         OnPropertyChanged(nameof(CanEditEndlessPlay));
         OnPropertyChanged(nameof(CanEditClips));
@@ -312,7 +308,6 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
     // The draft went through: what is saved is what is shown.
     internal void Saved()
     {
-        _savedEnabled = Enabled;
         _savedVibeEnabled = VibeEnabled;
         _savedEndlessPlayEnabled = EndlessPlayEnabled;
         _savedClipsPerSong = ClipsPerSong;
@@ -320,12 +315,16 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         OnStatusChanged();
     }
 
-    // Called by SettingsPanel as the tab comes and goes, as SetLogTabActive is.
+    // Called by the pages that show it as they come and go, as SetLogTabActive is.
+    // They say so again on every change of theirs, which must not cost a request:
+    // enough of those spend the server's budget for this device.
+    private bool _isActive;
     public void SetActive(bool active)
     {
-        if (!_backend.Capabilities.AiFeatures)
+        if (!_backend.Capabilities.AiFeatures || _isActive == active)
             return;
 
+        _isActive = active;
         if (!active)
         {
             _timer?.Stop();
@@ -372,11 +371,11 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         {
             IsUnsupported = true;
             _timer?.Stop();
-            StatusError = "This server's version has no AI features. Update it to turn them on.";
+            StatusError = "This server's version has no semantic audio. Update it to turn these on.";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusError = _status == null ? $"Couldn't read where Vibe Playlist stands: {ex.Message}" : null;
+            StatusError = _status == null ? $"Couldn't read how far the analysis is: {ex.Message}" : null;
         }
     }
 
@@ -423,6 +422,9 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         _status = status;
         IsUnsupported = false;
         StatusError = null;
+        // Stopped by a server too old for it, which has since been updated.
+        if (_isActive)
+            _timer?.Start();
         foreach (var choice in Choices)
             choice.Refresh();
         OnStatusChanged();
@@ -442,6 +444,13 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowsStatus));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(NowText));
+        OnPropertyChanged(nameof(StateTitle));
+        OnPropertyChanged(nameof(StateDetail));
+        OnPropertyChanged(nameof(SongsText));
+        OnPropertyChanged(nameof(AnalysedText));
+        OnPropertyChanged(nameof(HasFailures));
+        OnPropertyChanged(nameof(IsOff));
+        OnPropertyChanged(nameof(StorageNote));
         OnPropertyChanged(nameof(ShowsProgress));
         OnPropertyChanged(nameof(IsProgressIndeterminate));
         OnPropertyChanged(nameof(CanPause));

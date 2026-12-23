@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.PrivacySection"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="settingsSections">
+    <StackPanel Classes="settingsSection">
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Send crash reports"
+                               Description="Reports go to Flower's developer and never name people, songs, folders or servers.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.SendCrashReports, Mode=TwoWay}" AutomationProperties.Name="Send crash reports"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Share logs with the server"
+                               Description="Lets the server's owner see what went wrong here. Logs include file names."
+                               IsVisible="{Binding ShowsShareLogs}">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.ShareLogsWithPairedServer, Mode=TwoWay}" AutomationProperties.Name="Share logs with the server"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Share what is playing with the server"
+                               Description="{x:Static vm:SettingsViewModel.ShareNowPlayingDescription}"
+                               IsVisible="{Binding ShowsShareLogs}">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.ShareNowPlaying, Mode=TwoWay}" AutomationProperties.Name="Share what is playing with the server"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+      <WrapPanel Margin="0,18,0,0">
+        <TextBlock Classes="settingDetail" Text="{x:Static vm:SettingsViewModel.PrivacyNote}"/>
+        <Button Classes="textLink" Click="OpenPrivacyPage_Click" FontSize="13" Margin="4,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="What Flower sends"/>
+        </Button>
+        <TextBlock Classes="settingDetail" Text="."/>
+      </WrapPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

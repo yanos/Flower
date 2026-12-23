@@ -56,6 +56,14 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         }
     }
 
+    public string? Version => _status?.Version;
+
+    // The version offered, while one is.
+    public string? AvailableVersion => _status?.Available;
+
+    // Only once a check has said so.
+    public bool IsUpToDate => _status is { Available: null, Error: null, CheckedAt: not null } && !_isChecking;
+
     public bool HasUpdate => _status?.Available != null;
 
     public bool CanInstall => _status is { Available: not null, CanInstall: true } && !IsBusy;
@@ -112,7 +120,7 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
     // Two presses, as Delete Files: it cuts off whoever is listening, and a
     // dialog has nowhere to be in a browser tab.
     private bool _restartArmed;
-    public string RestartLabel => _restartArmed ? "Restart now? Playback stops" : "Restart server";
+    public string RestartLabel => _restartArmed ? "Restart now?" : "Restart…";
 
     public string StatusText => _message ?? Describe(_status);
 
@@ -415,6 +423,9 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         OnPropertyChanged(nameof(IsOffered));
         OnPropertyChanged(nameof(IsBusy));
         OnPropertyChanged(nameof(HasUpdate));
+        OnPropertyChanged(nameof(Version));
+        OnPropertyChanged(nameof(AvailableVersion));
+        OnPropertyChanged(nameof(IsUpToDate));
         OnPropertyChanged(nameof(CanInstall));
         OnPropertyChanged(nameof(ShowsInstall));
         OnPropertyChanged(nameof(CanCheck));

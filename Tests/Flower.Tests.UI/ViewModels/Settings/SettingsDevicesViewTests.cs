@@ -17,6 +17,7 @@ using Flower.Persistence;
 using Flower.Tests.TestSupport;
 using Flower.ViewModels;
 using Flower.Views;
+using Flower.Views.Settings;
 
 using Xunit;
 
@@ -230,7 +231,6 @@ public class SettingsDevicesViewTests : PinnedDataDirectory
         window.Close();
     }
 
-    // The trusted-device list is now part of SettingsPanel and is fed by
     // The local backend has no trusted-device roster at all - this device
     // accepts no incoming connections, so the list of devices allowed to sync
     // lives on the server and is edited there. Capabilities says so, and the
@@ -249,39 +249,29 @@ public class SettingsDevicesViewTests : PinnedDataDirectory
             () => new LocalSettingsBackend(parts.Main).LoadDevicesAsync());
     }
 
-    // Loads the real XAML and walks every tab, which is the only thing that
-    // catches a broken binding path or a DataTemplate whose x:DataType no longer
+    // Loads the real XAML of every section, which is the only thing that catches
+    // a broken binding path or a DataTemplate whose x:DataType no longer
     // matches - compiled bindings fail at load, not at first paint.
     [AvaloniaFact]
-    public async Task The_settings_panel_renders_every_tab()
+    public async Task The_settings_page_renders_every_section_of_this_device()
     {
         using var parts = BuildClient();
+        parts.Main.TrackListColumns = new ColumnManager(new AppSettings(), new AppSettingsStore());
+        var page = parts.Main.SettingsPage;
+        await page.Device!.LoadAsync();
+        var view = new SettingsPage { DataContext = page };
+        var window = Show(view);
 
-        // With the track list's settings, so Presentation renders as well.
-        var columns = new ColumnManager(new AppSettings(), new AppSettingsStore());
-        var settings = new SettingsViewModel(new LocalSettingsBackend(parts.Main, columns));
-        var panel = new SettingsPanel(settings, parts.Main);
-        var window = Show(panel);
-        Dispatcher.UIThread.RunJobs();
-
-        var tabs = panel.GetVisualDescendants().OfType<TabControl>().Single();
-        for (var i = 0; i < tabs.ItemCount; i++)
+        foreach (var row in page.VisibleSections)
         {
-            tabs.SelectedIndex = i;
+            Assert.True(page.Show(row.Section));
             Dispatcher.UIThread.RunJobs();
         }
-
-        // Eight declared - General, Presentation, Library, Devices, Network,
-        // this device's AI Features, the server's, Logs - of which the last
-        // three are collapsed for a local backend (see SettingsCapabilities),
-        // and this device's while it is not paired (ShowsAiFeatures).
-        Assert.Equal(8, tabs.ItemCount);
-        await settings.LoadAsync();
 
         window.Close();
     }
 
-    // The capability flags are what let one SettingsPanel serve both this device
+    // The capability flags are what let one view model serve both this device
     // and a remote server, so a regression in them silently shows the wrong
     // controls rather than failing anything.
     [AvaloniaFact]

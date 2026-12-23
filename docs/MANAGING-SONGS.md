@@ -51,7 +51,7 @@ Flower never moves songs between these folders:
 
 **Settings → Library** lists every folder Flower scans. While paired, the list cannot be changed.
 
-Flower offers to import **Music.app** on first launch. On an owner's device, **Settings → Library → Add songs from Music.app to Flower** also uploads any songs missing from the server.
+Flower offers to import **Music.app** on first launch. On an owner's device, **Settings → Library → Add songs from Music.app** also uploads any songs missing from the server.
 
 ### On a phone
 
@@ -101,13 +101,13 @@ Songs temporarily unavailable from a server remain in your playlists until they'
 
 Flower treats a missing or empty library folder as a disconnected drive instead of immediately removing its songs. Back up your music before moving large numbers of files.
 
-### Removed Songs: undo or clean up
+### Removed songs: undo or clean up
 
-On desktop, open **Settings → Library → Removed Songs**. Administrators can also use the server settings. This page isn't available on phones.
+On a computer, select the server in the sidebar: administrators have a **Removed songs** tab for the server and this computer, and listeners see this computer's own below. On a computer that isn't paired, they are in **Settings → Library**. Phones don't show them.
 
 - **Restore** brings back the song, play history, and playlist entries. Restoring a server song affects everyone.
 - The old files of songs you replaced are listed here too. Restoring one puts it back in place of the new file, which is then listed instead. **Restore all** leaves them alone.
-- **Delete Files…** permanently deletes remaining files, replaced ones included, after confirmation. Until then they take up space. A different file saved under a removed song's name, such as a new rip, is a new song: the next scan adds it, and Delete Files leaves it alone.
+- **Delete files…** permanently deletes remaining files, replaced ones included, after confirmation. Until then they take up space. A different file saved under a removed song's name, such as a new rip, is a new song: the next scan adds it, and Delete files leaves it alone.
 - On a local-only computer, dragging a removed file back into Flower also restores it.
 
 ## Changing songs
@@ -149,7 +149,7 @@ Editing a song in Flower **does not rename its file**.
 | Move a file and change its title, artist, or album at the same time | Flower may see it as a new song, breaking the link to its history and creating a duplicate on a server. |
 | Rename a file without title, artist, or album tags | Flower treats it as a new song. |
 
-To keep the song's history, move the file, run **Settings → Library → Rescan files**, and *then* edit its tags. Music.app's *Keep Music Media folder organised* can perform both changes together, so be careful when editing there.
+To keep the song's history, move the file, run **Settings → Library → Rescan**, and *then* edit its tags. Music.app's *Keep Music Media folder organised* can perform both changes together, so be careful when editing there.
 
 ### Replacing a file with a better one
 
@@ -173,7 +173,7 @@ You can also put the better file in a scanned folder yourself and delete the old
 
 A copy inside Music.app's folder is not changed to another format.
 
-**By default, automatic uploads and replacement downloads wait until you're home.** Enable **Transfer songs when away from home** to allow them over remote or cellular connections. Tag edits, artwork, moves, and removals sync on any connection. Streaming and manual downloads already work remotely.
+**By default, automatic uploads and replacement downloads wait until you're home.** Enable **Transfer songs on any network** (**Transfer songs when away from home** on a phone) to allow them over remote or cellular connections. Tag edits, artwork, moves, and removals sync on any connection. Streaming and manual downloads already work remotely.
 
 ## Duplicate songs
 

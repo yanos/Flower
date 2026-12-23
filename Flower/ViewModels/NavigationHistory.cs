@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Flower.ViewModels;
 
@@ -7,12 +8,13 @@ namespace Flower.ViewModels;
 // artist picked, on Albums the album open in the grid. By the row's identity
 // rather than the row itself, since the sidebar rebuilds its rows - a folder
 // opened, the playlists reloaded - and the page is still the same page.
-public sealed record NavigationPlace(SidebarItemKind Kind, Guid? PlaylistId, string? DeviceName, string? Artist, AlbumTileKey? Album)
+public sealed record NavigationPlace(SidebarItemKind Kind, Guid? PlaylistId, string? DeviceName, string? Artist, AlbumTileKey? Album, string? Section = null)
 {
-    public static NavigationPlace Of(SidebarItem item, string? artist, AlbumTileKey? album) =>
+    public static NavigationPlace Of(SidebarItem item, string? artist, AlbumTileKey? album, string? section = null) =>
         new(item.Kind, item.Playlist?.Id, item.Device?.InstanceName,
             item.Kind == SidebarItemKind.Artists ? artist : null,
-            item.Kind == SidebarItemKind.Albums ? album : null);
+            item.Kind == SidebarItemKind.Albums ? album : null,
+            section);
 
     public bool IsRow(SidebarItem item) =>
         item.Kind == Kind && item.Playlist?.Id == PlaylistId && item.Device?.InstanceName == DeviceName;
@@ -20,7 +22,8 @@ public sealed record NavigationPlace(SidebarItemKind Kind, Guid? PlaylistId, str
     // The same page, whichever album is open on it: opening one is not a
     // step of its own to go back through, as it is not on the phone either.
     public bool IsSamePageAs(NavigationPlace other) =>
-        Kind == other.Kind && PlaylistId == other.PlaylistId && DeviceName == other.DeviceName && Artist == other.Artist;
+        Kind == other.Kind && PlaylistId == other.PlaylistId && DeviceName == other.DeviceName && Artist == other.Artist
+        && Section == other.Section;
 }
 
 // Back and Forward through the pages visited, as a browser has them: a new
@@ -57,6 +60,13 @@ public sealed class NavigationHistory
     // The page before, or after, the current one, skipping - and forgetting -
     // any that is no longer there to go to (a playlist deleted, a server gone).
     // Null, and nothing moved, when there is none.
+    // Where Back would go, without going.
+    public NavigationPlace? PeekBack(Func<NavigationPlace, bool> isThere) =>
+        _places.Take(Math.Max(_index, 0)).LastOrDefault(isThere);
+
+    public NavigationPlace? PeekForward(Func<NavigationPlace, bool> isThere) =>
+        _places.Skip(_index + 1).FirstOrDefault(isThere);
+
     public NavigationPlace? Back(Func<NavigationPlace, bool> isThere)
     {
         while (_index > 0)

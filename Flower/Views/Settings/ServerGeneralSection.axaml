@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.ServerGeneralSection"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Resources>
+    <conv:EnumIndexConverter x:Key="EnumIndex"/>
+  </UserControl.Resources>
+
+  <StackPanel Classes="settingsSections">
+    <StackPanel Classes="settingsSection">
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="wide" Title="Name" Description="Every device shows this name and icon."
+                               Lock="{Binding AliasLock.Message}" IsEnabled="{Binding AliasLock.IsEditable}">
+            <controls:TextInput Classes="setting" Classes.changed="{Binding IsAliasChanged}" Text="{Binding Alias, Mode=TwoWay}" ShowsClearButton="False" AutomationProperties.Name="Name"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="Icon" Lock="{Binding IconEmojiLock.Message}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Width="40" Height="40" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource AppSubtleBrush}" Margin="0,0,4,0">
+                <Panel>
+                  <TextBlock Text="{Binding IconPreviewEmoji}" IsVisible="{Binding PreviewsIconEmoji}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Image Source="{Binding IconPicture}" IsVisible="{Binding PreviewsIconPicture}" Stretch="UniformToFill"/>
+                  <materialIcons:MaterialIcon Kind="ServerOutline" IsVisible="{Binding PreviewsNoIcon}" Width="20" Height="20"/>
+                </Panel>
+              </Border>
+              <!-- The system's own emoji panel types into the box in the flyout. -->
+              <Button Classes="standard secondary row" Content="Choose emoji…" IsEnabled="{Binding IconEmojiLock.IsEditable}">
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft">
+                    <StackPanel Spacing="8" Width="220">
+                      <TextBlock Classes="settingDetail" Text="{x:Static vm:SettingsViewModel.EmojiHint}"/>
+                      <controls:TextInput Text="{Binding IconEmoji, Mode=TwoWay}" PlaceholderText="Emoji" FontSize="18" AutomationProperties.Name="Emoji"/>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <Button Classes="standard secondary row" Content="Choose picture…" Click="ChoosePicture_Click"/>
+              <Button Classes="quiet" Content="Remove picture" Command="{Binding RemoveIconPictureCommand}" IsVisible="{Binding HasIconPicture}"/>
+            </StackPanel>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="App data">
+            <SelectableTextBlock Classes="mono trailing" Text="{Binding DataDirectory}" MaxWidth="380" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource AppTextValueBrush}"/>
+          </controls:SettingRow>
+          <Border Classes="groupFooter" IsVisible="{Binding HasAdvertisedAs}">
+            <TextBlock Classes="settingDetail" Text="{Binding AdvertisedAsMessage}"/>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" DataContext="{Binding ServerUpdate}" x:DataType="vm:ServerUpdateViewModel" IsVisible="{Binding IsOffered}">
+      <TextBlock Classes="settingsHeading" Text="Updates"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="wide" Title="{Binding Version, StringFormat='Flower Server {0}'}" Description="{Binding StatusText}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="standard secondary row" Content="Check now" Command="{Binding CheckNowCommand}" IsEnabled="{Binding CanCheck}"/>
+              <Button Classes="standard primary row" Content="Install and restart" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}" IsVisible="{Binding ShowsInstall}"/>
+            </StackPanel>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="Channel" Description="{Binding ChannelNote}" Lock="{Binding ChannelLockMessage}" IsEnabled="{Binding CanChangeChannel}">
+            <ListBox Classes="segmented" AutomationProperties.Name="Update channel"
+                     SelectedIndex="{Binding Channel, Mode=TwoWay, Converter={StaticResource EnumIndex}}">
+              <ListBoxItem>Stable</ListBoxItem>
+              <ListBoxItem>Beta</ListBoxItem>
+              <ListBoxItem>Dev</ListBoxItem>
+            </ListBox>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

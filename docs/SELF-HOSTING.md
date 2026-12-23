@@ -64,7 +64,7 @@ dotnet workload install wasm-tools
 dotnet run --project Flower.Server
 ```
 
-The workload builds the browser player; [Building Flower](BUILDING.md) covers other build options. After pairing, add music folders in **Server Settings → Library**, or configure `LibraryPaths` in the [settings file](SERVER-REFERENCE.md#settings).
+The workload builds the browser player; [Building Flower](BUILDING.md) covers other build options. After pairing, add music folders in **Settings**, under the server's name, **Library**, or configure `LibraryPaths` in the [settings file](SERVER-REFERENCE.md#settings).
 
 ## Pair your first device
 
@@ -74,7 +74,7 @@ Choose a way to pair:
 
 | Where | What to open |
 |---|---|
-| **Flower app** | Open the `flower://pair` link, or paste it into **Settings → Library → Pairing code or link** on desktop. |
+| **Flower app** | Open the `flower://pair` link, or paste it into **Settings → Library → Code or link** on desktop. |
 | **Browser on the server** | The printed `http://localhost:4533` setup link. |
 | **Browser on another computer** | The printed HTTPS setup link, for example `https://192.168.1.40:4534/#pair=…&page=settings`. |
 
@@ -84,7 +84,7 @@ The paired app or browser remembers its access. Bookmark the server's regular ad
 
 ## Adding music to the server's folder
 
-Copy songs into the folder configured as `FLOWER_MUSIC` (Docker), or into a folder listed in **Server Settings → Library**.
+Copy songs into the folder configured as `FLOWER_MUSIC` (Docker), or into a folder listed in the server's **Library** settings.
 
 | Music location | When new songs appear |
 |---|---|
@@ -101,9 +101,9 @@ The Docker music mount allows writes by default. Uploading, changing tags, movin
 
 From an administrator device:
 
-1. Open the server in the desktop sidebar, phone **Settings**, or **Server Settings → Devices** in the browser.
-2. Leave **Administrator** unchecked for listeners. Enable it only for devices allowed to manage the server.
-3. Select **Generate Pairing Code** and privately send the app or browser invite.
+1. Select the server in the sidebar, on a computer or in the browser, then **Devices**. On a phone, open **Settings**.
+2. The device will be a listener. Select **Make administrator** only for one allowed to manage the server.
+3. Select **Create code** and privately send the link. On a phone, this is **Generate Pairing Code**.
 
 Invites last 10 minutes and work on one device. **Prefer a pairing link to a code**: the link checks the server's identity.
 
@@ -116,14 +116,14 @@ The owner's administrator devices share playlists; each listener device has its 
 
 If a device is lost or should no longer have access, remove it in **Devices**. Revoking access prevents future connections but **doesn't erase music already downloaded** to that device.
 
-## Optional AI features
+## Optional: Vibe Playlist and Endless Play
 
-In **Server Settings → AI Features**, enable **AI Features** to download the model and analyze your music. This is off by default and can use hours of CPU time for large libraries.
+In the server's **Semantic audio** settings, turn on either feature to download the model and analyze your music. Both are off by default, and the analysis can use hours of CPU time for large libraries.
 
-- **Vibe Playlists:** build a playlist from a description of a sound or mood.
+- **Vibe Playlist:** build a playlist from a description of a sound or mood.
 - **Endless Play:** add similar songs when the queue finishes. Enable it on both the server and any device that should use it.
 
-Analysis and prompts run on your server, not on an AI provider's service. Paired devices don't download the model. You can pause analysis; disabling all server AI features deletes the downloaded model and stored analysis. See [Privacy](PRIVACY.md).
+Analysis and prompts run on your server, not on an AI provider's service. Paired devices don't download the model. You can pause analysis; turning both features off deletes the downloaded model and stored analysis. See [Privacy](PRIVACY.md).
 
 ## Listen away from home
 
@@ -140,7 +140,7 @@ For a Tailscale-only server, leave **Allow connections from the internet** off. 
 
 ## Settings
 
-Use **Server Settings** on an administrator device for everyday options. Advanced settings are stored in `flower-server.json` in the server data folder. Environment variables and command-line options override this file.
+On an administrator's device, **Settings** lists the server's options under its name. Its devices, removed songs and logs are on the server's own page, opened from the sidebar. Advanced settings are stored in `flower-server.json` in the server data folder. Environment variables and command-line options override this file.
 
 See [Server reference](SERVER-REFERENCE.md) for locations, configuration, certificates, and file permissions.
 
@@ -162,7 +162,7 @@ Use a fresh backup destination each time. Backups contain private keys and diagn
 
 ## Updating
 
-The simplest way is from an administrator's app: **Server updates**, in **Server Settings → General** or the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart server** is beside it and needs no update. Both interrupt whoever is listening.
+The simplest way is from an administrator's app: **Updates**, in the server's **General** settings, or **Server updates** in the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart…** is on the server's page and needs no update (phone: **Restart server**, beside it). Both interrupt whoever is listening.
 
 An administrator's app also says when the server has an update, in a banner on the desktop and atop Home on a phone, with **Install and Restart**. It asks the server about once an hour, and again when the server comes back. Closing the banner hides it until a newer version is offered.
 

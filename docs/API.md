@@ -793,7 +793,7 @@ All answer with `ServerUpdateDto` (`ServerAdminContracts.cs`): `version`, `chann
 Editable: `alias`, `iconEmoji`, `advertisedHost`, `advertiseOnLan`,
 `trustTailscaleRange`, `allowedCidrs`, `libraryPaths`, `integrateWithITunes`,
 `syncPlayCountFromITunes`, `syncDateAddedFromITunes`, `allowPublicAccess`,
-`aiFeaturesEnabled`, `vibeEnabled`, `endlessPlayEnabled`, `vibeClipsPerSong`,
+`vibeEnabled`, `endlessPlayEnabled`, `vibeClipsPerSong`,
 `importFolderFormat`, `renameImportsFromTags`, `importFileNameFormat`. Every field is optional and an absent one is left alone. Read-only alongside
 them: `dataDirectory`, `version`, `addresses`, `publicAddress`, `publicOrigin`,
 `publicReachability`, `fingerprint`, `advertisedAs`, `appleMusicFolder`,
@@ -827,12 +827,10 @@ nothing is saved.
 Changing an iTunes switch starts a rescan; changing `libraryPaths` does not —
 call `/library/rescan`.
 
-### AI features: Vibe Playlists and Endless Play
+### Semantic audio: Vibe Playlists and Endless Play
 
-`aiFeaturesEnabled` is the master switch over every AI feature (off by
-default), and under it each feature's own: `vibeEnabled` (on by default) and
-`endlessPlayEnabled` (off by default). A feature runs while its switch and the
-master are on, and the songs are listened to while either feature runs. The
+`vibeEnabled` and `endlessPlayEnabled` turn each feature on, both off by
+default. The songs are listened to while either is on. The
 switches and `vibeClipsPerSong` take effect in the same request
 (`SemanticAudioService`): listening starts with the model download, then the
 analysis; the last feature off stops the job and deletes the model and every

@@ -15,8 +15,8 @@ Some features connect to external services. Release builds also send crash repor
 | Online artwork search | Apple iTunes Search, MusicBrainz / Cover Art Archive, Deezer | Only when you select **Find online** |
 | Pasted artwork link | The site the link names | Only when you select **Paste** with an image's web link copied |
 | Update checks | GitHub | On by default on desktop; can be disabled |
-| Server update checks | GitHub | Only when an administrator opens the server's settings, checks, or installs an update |
-| AI model download | GitHub | Only if server AI features are enabled |
+| Server update checks | GitHub | Only when an administrator opens the server's settings or page, checks, or installs an update |
+| AI model download | GitHub | Only if Vibe Playlist or Endless Play is turned on for the server |
 | Public IP lookup | ipify and Cloudflare | When public access is enabled or the server Network page is open |
 
 
@@ -28,7 +28,7 @@ Flower sends diagnostic reports to the developer's [Sentry](https://sentry.io) a
 
 To stop sending crash reports and sampled performance timings:
 
-- **Desktop:** **Settings → General → Send anonymous crash reports**.
+- **Desktop:** **Settings → Privacy → Send crash reports**.
 - **Phone:** **Send anonymous crash reports**, near the bottom of Settings.
 - **Server:** set `"SendCrashReports": false` inside the `Flower` object in
   `flower-server.json`, then restart the server.
@@ -98,8 +98,8 @@ is unavailable, it can be sent at the next launch.
 
 ## Diagnostic logs sent to your server
 
-A paired device sends logs to its Flower server when **Send diagnostic logs to
-server** is enabled. The owner can use them to diagnose connection and playback
+A paired device sends logs to its Flower server when **Share logs with the server** (phone:
+**Send diagnostic logs to server**) is on. The owner can use them to diagnose connection and playback
 problems. These logs do **not** go to Flower's developer or accompany crash reports.
 
 Logs can include song and file names, full paths, errors and network addresses.
@@ -109,7 +109,7 @@ Flower replaces stream-ticket values in logged URLs with `<redacted>`,
 including URLs in exceptions. A reverse proxy's access logs are configured
 separately.
 
-Turn the switch off in Settings to stop future uploads. The server retains
+Turn the switch off in Settings, Privacy to stop future uploads. The server retains
 uploaded logs for up to seven days, capped at 128 MB per device.
 
 ## The song playing, sent to your server
@@ -156,20 +156,20 @@ your IP address.
 
 Desktop release installations check GitHub's release list once a day, or
 once an hour on the Dev channel.
-**Settings → General → Check for updates automatically** disables automatic
-checks. **Update channel** changes which build is offered, not the
+**Settings → General → Check automatically** disables automatic
+checks. **Channel** changes which build is offered, not the
 information sent.
 
-A server checks when an administrator opens its settings, presses **Check now**
+A server checks when an administrator opens its settings or page, presses **Check now**
 or changes its update channel, and downloads an update only when one presses
 **Install**.
 
 ### Vibe Playlists and Endless Play
 
-Enabling server AI features downloads the model from GitHub. Music analysis
+Turning on either feature on the server downloads the model from GitHub. Music analysis
 and playlist prompts are processed on your Flower server; songs and prompts
 aren't sent to a third-party AI provider. Paired devices send prompts to that server and
-don't download the model themselves. Turning off all server AI features
+don't download the model themselves. Turning both off
 deletes the model and stored analysis.
 
 ### Public address lookup

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.RemovedSongsList"
+             x:DataType="vm:SettingsViewModel">
+
+  <StackPanel Classes="settingsSection">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="HeadingText" Classes="settingsHeading"/>
+        <TextBlock x:Name="DescriptionText" Classes="settingDetail" MaxWidth="560" HorizontalAlignment="Left"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" IsVisible="{Binding HasRemovedFiles}">
+        <Button Classes="standard secondary row" Content="Restore all" Command="{Binding RestoreAllRemovedFilesCommand}" IsVisible="{Binding CanRestoreAllRemovedFiles}"/>
+        <!-- The first press asks, on the button itself. -->
+        <Button Classes="standard secondary danger row" Content="{Binding DeleteRemovedFilesLabel}" Command="{Binding DeleteAllRemovedFilesCommand}"/>
+      </StackPanel>
+    </Grid>
+    <Border Classes="group">
+      <Panel>
+        <TextBlock Classes="settingDetail" Text="No removed songs." Margin="18,16" IsVisible="{Binding !HasRemovedFiles}"/>
+        <ListBox ItemsSource="{Binding RemovedFiles}" IsVisible="{Binding HasRemovedFiles}" Background="Transparent" MaxHeight="520" Padding="0">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="0"/>
+              <Setter Property="CornerRadius" Value="0"/>
+              <Setter Property="Focusable" Value="False"/>
+            </Style>
+            <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="Transparent"/>
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RemovedFileRow">
+              <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppHoverBrush}" Padding="18,11">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                  <StackPanel Spacing="1" VerticalAlignment="Center">
+                    <SelectableTextBlock Classes="mono" Text="{Binding Path}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="settingDetail" Text="{Binding Detail}"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="standard secondary row" Content="Restore" Tag="{Binding}" Click="Restore_Click"/>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Border>
+    <!-- What the last press came to: this list is on pages with no line of
+         their own for it. -->
+    <TextBlock Classes="settingDetail" Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+  </StackPanel>
+</UserControl>

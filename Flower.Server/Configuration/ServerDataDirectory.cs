@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using Flower.Persistence;
 
 namespace Flower.Server.Configuration;
@@ -71,15 +74,61 @@ public static class ServerDataDirectory
             "_InAppUpdates": "false to not let an administrator update this server from the app. An update installed that way is then not run either.",
             "_AllowedCidrs": ["Extra networks allowed to reach this server, e.g. 10.8.0.0/24. Private, loopback and Tailscale addresses are already allowed."],
             "_TrustedProxies": ["Networks whose X-Forwarded-For this server believes, e.g. 127.0.0.1/32. Empty by default, so no forwarded header is trusted from anyone. Set it to the proxy in front of this server (127.0.0.1/32 for 'tailscale serve'), or every client behind that proxy is seen as one address and shares one rate-limit bucket. Read once at startup."],
-            "_AiFeaturesEnabled": "true to turn on the AI features (Vibe Playlists, Endless Play) for this server and every device paired to it. Off by default: it downloads a 330 MB model and listens to every song, hours of CPU. Turning it off deletes the model and everything it worked out.",
-            "_VibeEnabled": "false to turn Vibe Playlists off while AiFeaturesEnabled is on. On by default.",
-            "_EndlessPlayEnabled": "true to offer Endless Play - a queue that runs out carried on with songs like the last few played - while AiFeaturesEnabled is on. Off by default; each device still chooses for itself.",
-            "_VibeClipsPerSong": "How many 10-second clips of each song the AI features listen to, spread over it - 6 by default, 0 for the whole song.",
-            "_SemanticAudioPaused": "true to pause the AI features' listening, kept across restarts. The settings page's Pause button sets it.",
+            "_VibeEnabled": "true to offer Vibe Playlists - playlists made from a description - on every device paired to this server. Off by default: this or EndlessPlayEnabled downloads a 330 MB model and listens to every song, hours of CPU. Turning both off deletes the model and everything it worked out.",
+            "_EndlessPlayEnabled": "true to offer Endless Play - a queue that runs out carried on with songs like the last few played. Off by default; each device still chooses for itself.",
+            "_VibeClipsPerSong": "How many 10-second clips of each song semantic audio listens to, spread over it - 6 by default, 0 for the whole song.",
+            "_SemanticAudioPaused": "true to pause semantic audio's listening, kept across restarts. The settings page's Pause button sets it.",
             "_WebUiPath": "Override for where the browser UI lives. Empty looks next to the binary (where the build puts it), then here. Set, it is the only place looked at."
           }
         }
 
         """);
     }
+
+    // AiFeaturesEnabled was a switch over both semantic audio features; now
+    // each has only its own. A saved off carries over as both being off, and a
+    // saved on keeps what the features' own switches said, Vibe Playlists
+    // having been on unless turned off.
+    public static void CarryOverAiFeaturesSwitch(string dataDirectory)
+    {
+        var path = Path.Combine(dataDirectory, SettingsFileName);
+        if (!File.Exists(path))
+            return;
+
+        JsonObject? root;
+        try
+        {
+            root = JsonNode.Parse(File.ReadAllText(path),
+                documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            // The configuration system reads the same file next, and says so.
+            return;
+        }
+
+        if (root?[FlowerServerOptions.SectionName] is not JsonObject section
+            || section[RetiredAiFeaturesSwitch] is not JsonValue retired
+            || !retired.TryGetValue(out bool on))
+        {
+            return;
+        }
+
+        section.Remove(RetiredAiFeaturesSwitch);
+        if (!on)
+        {
+            section[nameof(FlowerServerOptions.VibeEnabled)] = false;
+            section[nameof(FlowerServerOptions.EndlessPlayEnabled)] = false;
+        }
+        else if (section[nameof(FlowerServerOptions.VibeEnabled)] is null)
+        {
+            section[nameof(FlowerServerOptions.VibeEnabled)] = true;
+        }
+
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    public const string RetiredAiFeaturesSwitch = "AiFeaturesEnabled";
 }

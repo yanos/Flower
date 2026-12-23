@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.ServerSemanticAudioSection"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="settingsSections">
+    <Border Classes="settingsNote" IsVisible="{Binding AiFeatures.ShowsStatus}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+        <materialIcons:MaterialIcon Classes="noteIcon" Kind="Waveform"/>
+        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+          <TextBlock Classes="noteTitle" Text="{Binding AiFeatures.AnalysedText}"/>
+          <TextBlock Classes="settingDetail" Text="Pause it or see failures on the server's page."/>
+        </StackPanel>
+        <Button Grid.Column="2" Classes="standard secondary row" Content="Open the server's page" Click="OpenServerPage_Click"/>
+      </Grid>
+    </Border>
+    <Border Classes="settingsNote warn" IsVisible="{Binding AiFeatures.StatusError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Classes="settingDetail" Text="{Binding AiFeatures.StatusError}"/>
+    </Border>
+    <StackPanel Classes="settingsSection" DataContext="{Binding AiFeatures}" x:DataType="vm:AiFeaturesSettingsViewModel">
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Vibe Playlist" Description="Makes a playlist from a description."
+                               Lock="{Binding VibeEnabledLock.Message}" IsEnabled="{Binding CanEditVibe}">
+            <ToggleButton Classes="switch" IsChecked="{Binding VibeEnabled, Mode=TwoWay}" AutomationProperties.Name="Vibe Playlist"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Endless Play" Description="Adds similar songs when the queue runs out."
+                               Lock="{Binding EndlessPlayEnabledLock.Message}" IsEnabled="{Binding CanEditEndlessPlay}">
+            <ToggleButton Classes="switch" IsChecked="{Binding EndlessPlayEnabled, Mode=TwoWay}" AutomationProperties.Name="Endless Play"/>
+          </controls:SettingRow>
+          <Border Classes="groupFooter">
+            <StackPanel Spacing="6" VerticalAlignment="Center">
+              <TextBlock Classes="settingDetail" Text="{Binding StorageNote}"/>
+              <TextBlock Classes="settingDetail" Text="{Binding OnNote}" IsVisible="{Binding OnNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <TextBlock Classes="settingDetail" Text="{Binding OffWarning}" Foreground="{DynamicResource AppWarningBrush}" IsVisible="{Binding OffWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" DataContext="{Binding AiFeatures}" x:DataType="vm:AiFeaturesSettingsViewModel">
+      <TextBlock Classes="settingsHeading" Text="Analysis"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="wide" Title="Analyse" Lock="{Binding ClipsPerSongLock.Message}" IsEnabled="{Binding CanEditClips}"
+                               Description="Clips are 10 seconds, spread over the song. More takes longer and found no better matches in testing.">
+            <ListBox Classes="segmented" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" AutomationProperties.Name="Analyse">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:VibeClipChoice">
+                  <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding CostText}"/>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </controls:SettingRow>
+          <Border Classes="groupFooter" IsVisible="{Binding RaiseNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="settingDetail" Text="{Binding RaiseNote}"/>
+          </Border>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

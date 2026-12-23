@@ -1,0 +1,429 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:controls="clr-namespace:Flower.Controls">
+
+  <!-- What the Settings page and a server's page are made of: groups of
+       option rows on the surface colour inside a hairline, and the controls
+       at the end of a row. Flat on the page - only a segmented control's
+       chosen part is lifted. -->
+
+  <!-- Words -->
+  <Style Selector=":is(TextBlock).settingTitle">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector=":is(TextBlock).settingDetail">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="LineHeight" Value="19"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector=":is(TextBlock).mono">
+    <Setter Property="FontFamily" Value="{DynamicResource AppMonospaceFontFamily}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style Selector="TextBlock.settingsHeading">
+    <Setter Property="FontFamily" Value="{DynamicResource AppDisplayTextFontFamily}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="22"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.settingsLabel">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}"/>
+  </Style>
+  <Style Selector="Ellipse.online">
+    <Setter Property="Width" Value="7"/>
+    <Setter Property="Height" Value="7"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Fill" Value="{DynamicResource AppSuccessBrush}"/>
+  </Style>
+
+  <!-- A section: its heading over its group -->
+  <Style Selector="StackPanel.settingsSections">
+    <Setter Property="Spacing" Value="32"/>
+  </Style>
+  <Style Selector="StackPanel.settingsSection">
+    <Setter Property="Spacing" Value="10"/>
+  </Style>
+  <Style Selector="Border.group">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="(controls:RoundedClip.IsEnabled)" Value="True"/>
+  </Style>
+  <Style Selector="controls|SettingRows">
+    <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+  </Style>
+  <Style Selector="ItemsControl.rows > ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+  </Style>
+  <Style Selector="controls|SettingRows > :is(TemplatedControl)">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+  </Style>
+  <Style Selector="controls|SettingRows > Border">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+  </Style>
+  <!-- The last row of a group, for what is done to the whole of it. -->
+  <Style Selector="Border.groupFooter, controls|SettingRows > Border.groupFooter">
+    <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
+    <Setter Property="MinHeight" Value="48"/>
+    <Setter Property="Padding" Value="18,10"/>
+  </Style>
+
+  <!-- An option -->
+  <Style Selector="controls|SettingRow">
+    <Setter Property="Padding" Value="18,12"/>
+    <Setter Property="MinHeight" Value="52"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="HorizontalContentAlignment" Value="Right"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
+            <StackPanel Name="Words" Spacing="1" MaxWidth="460"
+                        HorizontalAlignment="Left" VerticalAlignment="Center">
+              <TextBlock Name="TitleText" Classes="settingTitle" Text="{TemplateBinding Title}"/>
+              <TextBlock Name="DetailText" Classes="settingDetail" Text="{TemplateBinding Description}"
+                         IsVisible="{Binding Description, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5" Margin="0,2,0,0"
+                          IsVisible="{Binding Lock, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <materialIcons:MaterialIcon Name="LockIcon" Kind="LockOutline" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                <TextBlock Grid.Column="1" Name="LockText" TextWrapping="Wrap" Text="{TemplateBinding Lock}" FontSize="12"/>
+              </Grid>
+            </StackPanel>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Grid.Column="1"
+                              Margin="24,0,0,0"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="controls|SettingRow /template/ materialIcons|MaterialIcon#LockIcon">
+    <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}"/>
+  </Style>
+  <Style Selector="controls|SettingRow /template/ TextBlock#LockText">
+    <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}"/>
+  </Style>
+  <!-- One that belongs to the option above it. -->
+  <Style Selector="controls|SettingRow.sub">
+    <Setter Property="Padding" Value="42,12,18,12"/>
+  </Style>
+  <Style Selector="controls|SettingRow.monoDetail /template/ TextBlock#DetailText">
+    <Setter Property="FontFamily" Value="{DynamicResource AppMonospaceFontFamily}"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="controls|SettingRow.warn /template/ TextBlock#DetailText">
+    <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}"/>
+  </Style>
+  <Style Selector="controls|SettingRow.mono /template/ TextBlock#TitleText">
+    <Setter Property="FontFamily" Value="{DynamicResource AppMonospaceFontFamily}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <!-- What a row says at its right, where there is nothing to choose. -->
+  <Style Selector="TextBlock.settingValue">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.settingValue.good">
+    <Setter Property="Foreground" Value="{DynamicResource AppSuccessTextBrush}"/>
+  </Style>
+  <!-- Off: its name and control fade, what explains it does not. -->
+  <Style Selector="controls|SettingRow:disabled /template/ TextBlock#TitleText, controls|SettingRow:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.45"/>
+  </Style>
+  <!-- In a narrow window the control goes under the words. -->
+  <Style Selector=":is(UserControl).narrow controls|SettingRow.wide /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Grid.Row" Value="1"/>
+    <Setter Property="Grid.Column" Value="0"/>
+    <Setter Property="Margin" Value="0,10,0,0"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+
+  <Style Selector=":is(TextBlock).trailing">
+    <Setter Property="TextAlignment" Value="Right"/>
+  </Style>
+  <Style Selector=":is(UserControl).narrow :is(TextBlock).trailing">
+    <Setter Property="TextAlignment" Value="Left"/>
+  </Style>
+
+  <!-- A switch: a track the ink fills when it is on, and a knob that slides.
+       A ToggleButton rather than a ToggleSwitch, whose own template keeps
+       room for On and Off beside it. -->
+  <Style Selector="ToggleButton.switch">
+    <Setter Property="Width" Value="38"/>
+    <Setter Property="Height" Value="22"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Background" Value="{DynamicResource ToggleSwitchFillOff}"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Track" CornerRadius="11" Background="{TemplateBinding Background}">
+          <Border Name="Knob" Width="16" Height="16" CornerRadius="8" Margin="3"
+                  HorizontalAlignment="Left"
+                  Background="{DynamicResource AppSurfaceBrush}"
+                  RenderTransform="translateX(0px)">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut"/>
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch:checked">
+    <Setter Property="Background" Value="{DynamicResource AppInkBrush}"/>
+  </Style>
+  <Style Selector="ToggleButton.switch:checked:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AppInkHoverBrush}"/>
+  </Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Border#Knob">
+    <Setter Property="RenderTransform" Value="translateX(16px)"/>
+  </Style>
+
+  <!-- One of a few, all in view -->
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="3"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal"/>
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem">
+    <Setter Property="Padding" Value="14,0"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBox.segmented > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.segmented > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.segmented > ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+    <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}"/>
+  </Style>
+
+  <!-- Typed settings -->
+  <Style Selector="TextBox.setting">
+    <Setter Property="Width" Value="300"/>
+    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="10,7"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBox.setting.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource AppMonospaceFontFamily}"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector=":is(UserControl).narrow TextBox.setting">
+    <Setter Property="Width" Value="250"/>
+  </Style>
+  <!-- Changed and not saved. -->
+  <Style Selector="TextBox.setting.changed /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource AppInkBrush}"/>
+  </Style>
+
+  <!-- Buttons in a row are a size under a dialog's. -->
+  <Style Selector="Button.standard.row">
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Padding" Value="14,0"/>
+  </Style>
+  <Style Selector="Button.standard.row.primary">
+    <Setter Property="Padding" Value="16,0"/>
+  </Style>
+  <!-- One beside another that matters more: words alone. -->
+  <Style Selector="Button.quiet">
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+  </Style>
+  <Style Selector="Button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.quiet:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="Button.quiet:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.quiet.iconOnly">
+    <Setter Property="Width" Value="32"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.textLink">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style Selector="Button.textLink > TextBlock">
+    <Setter Property="TextDecorations" Value="Underline"/>
+  </Style>
+
+  <!-- An amount: a finger's size, or with its unit inside one outline -->
+  <Style Selector="controls|Stepper StackPanel#Parts">
+    <Setter Property="Spacing" Value="4"/>
+  </Style>
+  <Style Selector="controls|Stepper Button materialIcons|MaterialIcon">
+    <Setter Property="Width" Value="20"/>
+    <Setter Property="Height" Value="20"/>
+  </Style>
+  <Style Selector="controls|Stepper TextBlock#ValueText">
+    <Setter Property="FontSize" Value="17"/>
+    <Setter Property="MinWidth" Value="28"/>
+  </Style>
+  <Style Selector="controls|Stepper.outlined Border#Frame">
+    <Setter Property="Height" Value="30"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AppControlBorderBrush}"/>
+    <Setter Property="ClipToBounds" Value="True"/>
+  </Style>
+  <Style Selector="controls|Stepper.outlined StackPanel#Parts">
+    <Setter Property="Spacing" Value="0"/>
+  </Style>
+  <Style Selector="controls|Stepper.outlined Button.pill">
+    <Setter Property="Width" Value="30"/>
+    <Setter Property="Padding" Value="7"/>
+    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="controls|Stepper.outlined Button.pill materialIcons|MaterialIcon">
+    <Setter Property="Width" Value="14"/>
+    <Setter Property="Height" Value="14"/>
+  </Style>
+  <Style Selector="controls|Stepper.outlined TextBlock#ValueText">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="MinWidth" Value="76"/>
+  </Style>
+
+  <!-- A word about the whole section, over it -->
+  <Style Selector="Border.settingsNote">
+    <Setter Property="Background" Value="{DynamicResource AppSubtleBrush}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="18,14"/>
+  </Style>
+  <Style Selector="Border.settingsNote.ok">
+    <Setter Property="Background" Value="{DynamicResource AppSuccessBackgroundBrush}"/>
+  </Style>
+  <Style Selector="Border.settingsNote.ok TextBlock, Border.settingsNote.ok SelectableTextBlock, Border.settingsNote.ok materialIcons|MaterialIcon">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSuccessTextBrush}"/>
+  </Style>
+  <Style Selector="Border.settingsNote.warn">
+    <Setter Property="Background" Value="{DynamicResource AppWarningBackgroundBrush}"/>
+  </Style>
+  <Style Selector="Border.settingsNote.warn TextBlock, Border.settingsNote.warn SelectableTextBlock, Border.settingsNote.warn materialIcons|MaterialIcon">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource AppWarningBrush}"/>
+  </Style>
+  <Style Selector="Border.settingsNote materialIcons|MaterialIcon.noteIcon">
+    <Setter Property="Width" Value="20"/>
+    <Setter Property="Height" Value="20"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.settingsNote TextBlock.noteTitle">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+
+  <Style Selector="Border.tag">
+    <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="7,2"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.tag > TextBlock">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+  </Style>
+
+  <!-- The page's own list of sections -->
+  <Style Selector="Button.settingsSectionItem">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Height" Value="31"/>
+    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="Button.settingsSectionItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+  </Style>
+  <Style Selector="Button.settingsSectionItem.selected">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.settingsSectionItem.selected /template/ ContentPresenter#PART_ContentPresenter, Button.settingsSectionItem.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppSelectedBrush}"/>
+  </Style>
+
+  <!-- A page's tabs, underlined -->
+  <Style Selector="Button.pageTab">
+    <Setter Property="Height" Value="38"/>
+    <Setter Property="Padding" Value="14,0"/>
+    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
+  </Style>
+  <Style Selector="Button.pageTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+  <Style Selector="Button.pageTab.selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource AppInkBrush}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+</Styles>

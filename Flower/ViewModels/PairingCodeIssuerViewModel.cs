@@ -15,12 +15,8 @@ namespace Flower.ViewModels;
 // MainViewModel (docs/CODE-REVIEW-2026-09.md E3), which decides whether there
 // is a server to ask (CanInviteDeviceToPairedServer) and how to reach it.
 //
-// Desktop no longer has a second one of these. It used to sit in the
-// device-detail header, next to a pane that browsed the server's catalog;
-// that pane now *is* the server's settings screen (ServerAdministrationViewModel.Settings),
-// whose Devices tab already offers this - and two identical buttons on one
-// page is worse than the trip the header one was saving. A phone has no such
-// pane, which is why this state stays.
+// For the phone: on a desktop the Devices tab of the server's own page
+// (ServerPageViewModel) offers this.
 public sealed class PairingCodeIssuerViewModel : ViewModelBase
 {
     // The code last handed out, for reading out loud.

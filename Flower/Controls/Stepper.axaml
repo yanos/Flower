@@ -7,18 +7,20 @@
 
   <!-- A whole number with a minus and a plus either side - the phone's way of
        setting one, where a text box means the keyboard and a spinner's arrows
-       are too small to hit. Each button greys out at its end of the range. -->
-  <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+       are too small to hit; Settings on a desktop draws it inside one outline
+       (.outlined). Its sizes are in Styles/Settings.axaml. Each button greys out at its end of the range. -->
+  <Border x:Name="Frame">
+  <StackPanel x:Name="Parts" Orientation="Horizontal" VerticalAlignment="Center">
     <Button x:Name="DecreaseButton" Classes="pill" Click="Decrease_Click" ToolTip.Tip="Fewer">
-      <materialIcons:MaterialIcon Classes="chrome" Kind="Minus" Width="20" Height="20" />
+      <materialIcons:MaterialIcon Classes="chrome" Kind="Minus" />
     </Button>
-    <TextBlock Text="{Binding #Root.Value}"
-               MinWidth="28"
-               FontSize="17"
+    <TextBlock x:Name="ValueText"
+               Text="{Binding #Root.Value}"
                TextAlignment="Center"
                VerticalAlignment="Center" />
     <Button x:Name="IncreaseButton" Classes="pill" Click="Increase_Click" ToolTip.Tip="More">
-      <materialIcons:MaterialIcon Classes="chrome" Kind="Plus" Width="20" Height="20" />
+      <materialIcons:MaterialIcon Classes="chrome" Kind="Plus" />
     </Button>
   </StackPanel>
+  </Border>
 </UserControl>

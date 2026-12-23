@@ -1,0 +1,263 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Server.ServerTabs"
+             x:DataType="vm:ServerPageViewModel">
+
+  <!-- What an administrator sees of a server: Overview, Devices, Removed songs
+       and Logs, whichever is picked. -->
+  <UserControl.Styles>
+    <!-- What a device is doing now, which nobody knows while the server is away -->
+    <Style Selector="Panel.live:disabled">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="ProgressBar.analysis">
+      <Setter Property="Height" Value="6"/>
+      <Setter Property="MinHeight" Value="6"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Margin" Value="18,0,18,16"/>
+      <Setter Property="Background" Value="{DynamicResource AppTrackBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppInkBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.quietToggle">
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="8,0"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ToggleButton.quietToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+    </Style>
+  </UserControl.Styles>
+
+      <Panel>
+      <controls:TwoColumns x:Name="Columns" IsVisible="{Binding IsOverview}" SideWidth="468" ColumnSpacing="40" RowSpacing="32">
+          <StackPanel Classes="settingsSections">
+            <StackPanel Classes="settingsSection">
+              <TextBlock Classes="settingsHeading" Text="Server"/>
+              <Border Classes="group">
+                <controls:SettingRows>
+                  <controls:SettingRow Title="Status" Description="{Binding InternetText}" Classes.warn="{Binding IsInternetFailing}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Ellipse Classes="online" IsVisible="{Binding IsConnected}"/>
+                      <TextBlock Classes="settingValue" Classes.good="{Binding IsConnected}" Text="{Binding StatusText}"/>
+                    </StackPanel>
+                  </controls:SettingRow>
+                  <controls:SettingRow Title="Library" IsVisible="{Binding SongCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="settingValue" Text="{Binding SongCountText}"/>
+                  </controls:SettingRow>
+                  <controls:SettingRow Title="Version" Description="{Binding UpToDateText}" IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <Button Classes="textLink" FontSize="13" VerticalAlignment="Center" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Install it in Settings"
+                              IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding UpdateText}"/></Button>
+                      <TextBlock Classes="settingValue" Text="{Binding VersionText}"/>
+                    </StackPanel>
+                  </controls:SettingRow>
+                  <Border Padding="18,12" IsVisible="{Binding ServerId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Spacing="3">
+                      <TextBlock Classes="settingTitle" Text="Server ID"/>
+                      <SelectableTextBlock Classes="mono" Text="{Binding ServerId}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                  <controls:SettingRow Title="Restart" Description="Stops playback from the server." IsVisible="{Binding Settings.ServerUpdate.IsOffered, FallbackValue=False}">
+                    <Button Classes="standard secondary row" Content="{Binding Settings.ServerUpdate.RestartLabel}" Command="{Binding Settings.ServerUpdate.RestartCommand}" IsEnabled="{Binding Settings.ServerUpdate.CanRestart}"/>
+                  </controls:SettingRow>
+                  <controls:SettingRow Title="{Binding UnpairTitle}" IsVisible="{Binding CanUnpair}">
+                    <Button Classes="standard secondary danger row" Content="Unpair…" Click="Unpair_Click"/>
+                  </controls:SettingRow>
+                </controls:SettingRows>
+              </Border>
+            </StackPanel>
+            <StackPanel Classes="settingsSection">
+              <TextBlock Classes="settingsHeading" Text="Semantic audio"/>
+              <Border Classes="group">
+                <controls:SettingRows>
+                  <Border>
+                    <StackPanel>
+                      <controls:SettingRow Title="{Binding Settings.AiFeatures.StateTitle}" Description="{Binding Settings.AiFeatures.StateDetail}">
+                        <Panel>
+                          <Button Classes="standard secondary row" Content="Pause" Command="{Binding Settings.AiFeatures.PauseCommand}" IsVisible="{Binding Settings.AiFeatures.CanPause, FallbackValue=False}"/>
+                          <Button Classes="standard secondary row" Content="Resume" Command="{Binding Settings.AiFeatures.ResumeCommand}" IsVisible="{Binding Settings.AiFeatures.CanResume, FallbackValue=False}"/>
+                          <Button Classes="standard secondary row" Content="Retry" Command="{Binding Settings.AiFeatures.RetryCommand}" IsVisible="{Binding Settings.AiFeatures.IsFailed, FallbackValue=False}"/>
+                          <Button Classes="standard secondary row" Content="Turn on…" Command="{Binding OpenSemanticAudioSettingsCommand}" IsVisible="{Binding Settings.AiFeatures.IsOff, FallbackValue=False}"/>
+                        </Panel>
+                      </controls:SettingRow>
+                      <ProgressBar Classes="analysis" Value="{Binding Settings.AiFeatures.Progress}" Maximum="100" IsIndeterminate="{Binding Settings.AiFeatures.IsProgressIndeterminate, FallbackValue=False}"
+                                   AutomationProperties.Name="Analysis progress" IsVisible="{Binding Settings.AiFeatures.ShowsProgress, FallbackValue=False}"/>
+                    </StackPanel>
+                  </Border>
+                  <controls:SettingRow Title="{Binding Settings.AiFeatures.FailedText}" IsVisible="{Binding Settings.AiFeatures.HasFailures, FallbackValue=False}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ToggleButton x:Name="ShowFailures" Classes="quietToggle" Content="Show"/>
+                      <Button Classes="standard secondary row" Content="Retry" Command="{Binding Settings.AiFeatures.RetryCommand}"/>
+                    </StackPanel>
+                  </controls:SettingRow>
+                  <ScrollViewer MaxHeight="220" IsVisible="{Binding #ShowFailures.IsChecked}">
+                    <ItemsControl ItemsSource="{Binding Settings.AiFeatures.Failures}" Margin="18,12">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String"><SelectableTextBlock Classes="settingDetail" Text="{Binding}"/></DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </controls:SettingRows>
+              </Border>
+              <TextBlock Classes="settingDetail" Foreground="{DynamicResource AppErrorBrush}" Text="{Binding Settings.AiFeatures.StatusError}"
+                         IsVisible="{Binding Settings.AiFeatures.StatusError, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Classes="settingsSection" IsVisible="{Binding Settings.HasAddresses, FallbackValue=False}">
+            <TextBlock Classes="settingsHeading" Text="Addresses"/>
+            <ItemsControl ItemsSource="{Binding Settings.AddressGroups}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="20"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ServerAddressGroup">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="settingsLabel" Text="{Binding Title}"/>
+                    <Border Classes="group">
+                      <ItemsControl Classes="rows" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:SettingRows/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ServerAddressRow">
+                            <Grid ColumnDefinitions="*,Auto" Margin="18,12,10,12">
+                              <StackPanel Spacing="1">
+                                <SelectableTextBlock Classes="mono" Text="{Binding Display}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="settingDetail" Text="{Binding KindLabel}"/>
+                              </StackPanel>
+                              <Button Grid.Column="1" Classes="quiet iconOnly" Tag="{Binding Address}" Click="Copy_Click" ToolTip.Tip="Copy address" AutomationProperties.Name="Copy address">
+                                <materialIcons:MaterialIcon Kind="ContentCopy" Width="16" Height="16"/>
+                              </Button>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+      </controls:TwoColumns>
+      <controls:LeftColumn MaxColumnWidth="736" IsVisible="{Binding IsDevices}">
+      <StackPanel Classes="settingsSections">
+        <StackPanel Classes="settingsSection">
+          <TextBlock Classes="settingsHeading" Text="Invite a device"/>
+          <Border Classes="group" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel">
+            <controls:SettingRows>
+              <controls:SettingRow Classes="wide" Title="Invite code" Description="Enter it on the new device, or send the link. It works once, for 10 minutes.">
+                <Panel>
+                  <Button Classes="standard primary row" Content="Create code" Command="{Binding IssuePairingCodeCommand}"
+                          IsVisible="{Binding PairingCode, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                  <SelectableTextBlock Text="{Binding PairingCode}" FontFamily="{DynamicResource AppMonospaceFontFamily}" FontWeight="SemiBold" FontSize="34" LetterSpacing="4"
+                                       IsVisible="{Binding PairingCode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </Panel>
+              </controls:SettingRow>
+              <Border Classes="groupFooter">
+                <WrapPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,0" IsVisible="{Binding PairingCode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Button Classes="standard secondary row" Content="Copy link" Tag="{Binding PairingInvite}" Click="Copy_Click"/>
+                    <Button Classes="standard secondary row" Content="Copy code" Tag="{Binding PairingCode}" Click="Copy_Click"/>
+                  </StackPanel>
+                  <TextBlock Classes="settingDetail" Text="{Binding InviteGrantsText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                  <Button Classes="textLink" FontSize="13" VerticalAlignment="Center" Command="{Binding ToggleInviteGrantsCommand}">
+                    <TextBlock Text="{Binding InviteGrantsActionText}"/>
+                  </Button>
+                </WrapPanel>
+              </Border>
+            </controls:SettingRows>
+          </Border>
+        </StackPanel>
+        <StackPanel Classes="settingsSection">
+          <TextBlock Classes="settingsHeading" Text="{Binding Settings.DeviceCountText}"/>
+        <Border Classes="group">
+          <Panel>
+            <TextBlock Classes="settingDetail" Text="No devices yet." Margin="18,16" IsVisible="{Binding !Settings.HasDevices, FallbackValue=True}"/>
+            <ItemsControl Classes="rows" ItemsSource="{Binding Settings.Devices}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:SettingRows/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:TrustedPeerRow">
+              <Grid ColumnDefinitions="28,*,Auto,Auto" ColumnSpacing="14" Margin="18,12" MinHeight="32">
+                <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                  <WrapPanel>
+                    <TextBlock Classes="settingTitle" Text="{Binding Alias}" Margin="0,0,8,0"/>
+                    <Border Classes="tag" Margin="0,0,6,0" IsVisible="{Binding IsThisDevice}"><TextBlock Text="{x:Static vm:SettingsPageViewModel.DeviceTitle}"/></Border>
+                    <Border Classes="tag" IsVisible="{Binding IsAdmin}"><TextBlock Text="Administrator"/></Border>
+                  </WrapPanel>
+                  <Panel Classes="live">
+                  <TextBlock Classes="settingDetail" Text="{Binding SongDisplay}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding SongDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                  </Panel>
+                </StackPanel>
+                <Panel Classes="live" Grid.Column="2" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsPlaying}">
+                    <Ellipse Classes="online"/>
+                    <TextBlock Classes="settingDetail" Text="Playing" Foreground="{DynamicResource AppSuccessTextBrush}"/>
+                  </StackPanel>
+                  <TextBlock Classes="settingDetail" Text="Paused" IsVisible="{Binding IsPaused}"/>
+                  <TextBlock Classes="settingDetail" Text="{Binding LastSeenDisplay}" IsVisible="{Binding IsIdle}"/>
+                </Panel>
+                <!-- Asked in the row, so it works in a browser tab too. -->
+                <Panel Grid.Column="3" VerticalAlignment="Center" IsVisible="{Binding CanForget}">
+                  <Button Classes="standard secondary danger row" Content="Forget…" Tag="{Binding}" Click="Forget_Click" IsVisible="{Binding IsNotConfirmingForget}"/>
+                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsConfirmingForget}">
+                    <Button Classes="quiet" Content="Cancel" Tag="{Binding}" Click="CancelForget_Click"/>
+                    <Button Classes="standard secondary danger row" Content="Forget" Tag="{Binding}" Click="ConfirmForget_Click"/>
+                  </StackPanel>
+                </Panel>
+              </Grid>
+            </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+        </Border>
+        </StackPanel>
+      </StackPanel>
+      </controls:LeftColumn>
+      <StackPanel IsVisible="{Binding IsRemovedSongs}" Classes="settingsSections">
+        <settings:RemovedSongsList DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel"
+                                   Heading="On the server" Description="{Binding RemovedSongsNote}"/>
+        <settings:RemovedSongsList DataContext="{Binding Device}" x:DataType="vm:SettingsViewModel" Heading="{x:Static vm:ServerPageViewModel.DeviceSongsTitle}"
+                                   Description="{Binding RemovedSongsNote}" IsVisible="{Binding HasRemovedFiles, FallbackValue=False}"/>
+      </StackPanel>
+
+      <Panel x:Name="LogsTab" IsVisible="{Binding IsLogs}">
+      <Border Classes="group" MinHeight="240" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel">
+        <Grid x:Name="LogLayout" ColumnDefinitions="220,*" RowDefinitions="Auto,*">
+          <Border x:Name="LogSourceList" Grid.RowSpan="2" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource AppHoverBrush}">
+            <Grid RowDefinitions="*,Auto">
+              <ListBox ItemsSource="{Binding LogSources}" SelectedItem="{Binding SelectedLogSource, Mode=TwoWay}" Background="Transparent" Padding="8">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LogSourceRow">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Classes="settingDetail" FontSize="12" LineHeight="17" Text="{Binding Detail}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="10,8"/>
+                    <Setter Property="CornerRadius" Value="8"/>
+                  </Style>
+                </ListBox.Styles>
+              </ListBox>
+              <TextBlock Grid.Row="1" x:Name="LogHint" Classes="settingDetail" FontSize="12" LineHeight="17" Margin="18,12" IsVisible="{Binding SharesNoLogs}"
+                         Text="Devices appear here when they share their logs (Settings, Privacy)."/>
+            </Grid>
+          </Border>
+          <views:LogViewer x:Name="Log" Grid.Column="1" Grid.RowSpan="2" IsCompact="True" DataContext="{Binding LogViewer}"/>
+        </Grid>
+      </Border>
+      </Panel>
+      </Panel>
+</UserControl>

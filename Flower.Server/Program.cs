@@ -55,6 +55,7 @@ PlatformDataDirectory.Current = dataDirectory;
 // token, the lot) correctly - all this does is put it back in the chain one
 // slot after the last appsettings file.
 ServerDataDirectory.SeedSettingsFile(dataDirectory);
+ServerDataDirectory.CarryOverAiFeaturesSwitch(dataDirectory);
 builder.Configuration.AddJsonFile(
     Path.Combine(dataDirectory, ServerDataDirectory.SettingsFileName), optional: true, reloadOnChange: true);
 {

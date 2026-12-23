@@ -37,6 +37,17 @@ public partial class LogViewer : UserControl
     private int _lastLineStart;
     private readonly LogLevelColorizer _colorizer = new();
 
+    // One short toolbar in place of the full one and the footer.
+    public bool IsCompact
+    {
+        get => CompactToolbar.IsVisible;
+        set
+        {
+            CompactToolbar.IsVisible = value;
+            Toolbar.IsVisible = Footer.IsVisible = !value;
+        }
+    }
+
     public LogViewer()
     {
         InitializeComponent();
@@ -70,7 +81,7 @@ public partial class LogViewer : UserControl
         ApplyColours();
         // A file to save to is not something every host can offer - the
         // browser's, for one.
-        ExportButton.IsVisible = TopLevel.GetTopLevel(this)?.StorageProvider.CanSave == true;
+        CompactExportButton.IsVisible = ExportButton.IsVisible = TopLevel.GetTopLevel(this)?.StorageProvider.CanSave == true;
         Sync();
     }
 
@@ -202,6 +213,9 @@ public partial class LogViewer : UserControl
     // against the AvaloniaEdit source: its horizontal-offset branch is
     // gated on column > 0, so passing no column leaves HorizontalOffset
     // completely untouched, which is what "never scroll horizontally" needs.
+    // For a host that has just shown it: scrolling does nothing while hidden.
+    public void ScrollToEnd() => ScrollToEndAfterLayout();
+
     private void ScrollToEndAfterLayout() =>
         Dispatcher.UIThread.Post(() => LogTextEditor.ScrollToLine(LogTextEditor.Document.LineCount), DispatcherPriority.Background);
 

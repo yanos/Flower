@@ -223,8 +223,6 @@ public partial class MainView : UserControl
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.BrowserPairing.PropertyChanged -= OnBrowserPairingPropertyChanged;
-            _viewModel.ServerAdmin.PropertyChanged -= OnServerAdminPropertyChanged;
-            _viewModel.SettingsRequested -= OnSettingsRequested;
             _viewModel.ColumnSelectorRequested -= OnColumnSelectorRequested;
             _viewModel.LogWindowRequested -= OnLogWindowRequested;
             _viewModel.EqualizerWindowRequested -= OnEqualizerWindowRequested;
@@ -250,9 +248,7 @@ public partial class MainView : UserControl
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.BrowserPairing.PropertyChanged += OnBrowserPairingPropertyChanged;
-            _viewModel.ServerAdmin.PropertyChanged += OnServerAdminPropertyChanged;
             _viewModel.Queue.PropertyChanged += OnQueuePropertyChanged;
-            _viewModel.SettingsRequested += OnSettingsRequested;
             _viewModel.ColumnSelectorRequested += OnColumnSelectorRequested;
             _viewModel.LogWindowRequested += OnLogWindowRequested;
             _viewModel.EqualizerWindowRequested += OnEqualizerWindowRequested;
@@ -294,7 +290,8 @@ public partial class MainView : UserControl
             if (_viewModel.Rows.Count > 0)
                 ApplyRows();
 
-            UpdateServerSettingsPane();
+            _viewModel.TrackListColumns = MusicList.ColumnManager;
+            UpdatePages();
         }
     }
 
@@ -376,24 +373,14 @@ public partial class MainView : UserControl
                 KeepAListedArtistPicked();
                 Dispatcher.UIThread.Post(SyncSubListSelectionFromViewModel);
                 break;
-            case nameof(MainViewModel.IsSelectedDevicePaired):
-            case nameof(MainViewModel.IsSelectedServerReachable):
-            case nameof(MainViewModel.IsPairAwaitingApproval):
-                UpdateServerSettingsPane();
-                break;
-            case nameof(MainViewModel.IsShowingServerSettings):
-                UpdateServerSettingsPage();
+            case nameof(MainViewModel.IsShowingSettings):
+            case nameof(MainViewModel.IsShowingDeviceDetail):
+                UpdatePages();
                 break;
             case nameof(MainViewModel.IsShowingDuplicateSongs):
                 MusicList.ColumnManager.ShowsFileNames = _viewModel!.IsShowingDuplicateSongs;
                 break;
         }
-    }
-
-    private void OnServerAdminPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ServerAdministrationViewModel.Settings))
-            UpdateServerSettingsPane();
     }
 
     private void OnBrowserPairingPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -2182,7 +2169,7 @@ public partial class MainView : UserControl
     // The track list is the page - not Home, the Artists page or a server's,
     // where a selection it kept from another page would be acted on unseen.
     private static bool ShowsTrackList(MainViewModel vm) =>
-        !vm.IsShowingHome && !vm.IsShowingArtistPage && !vm.IsShowingDeviceDetail && !vm.IsShowingServerSettings;
+        !vm.IsShowingHome && !vm.IsShowingArtistPage && !vm.IsShowingDeviceDetail && !vm.IsShowingSettings;
 
     // The sidebar's Library rows, in its order, and the Cmd/Ctrl+number
     // that shows each - MainWindow's View menu lists them. Search is Cmd/Ctrl+S,
@@ -2303,8 +2290,6 @@ public partial class MainView : UserControl
     private void OnArtistRevealRequested(object? sender, string artist) =>
         Dispatcher.UIThread.Post(() => SubList.ScrollIntoView(artist));
 
-    private void OnSettingsRequested(object? sender, EventArgs e) => OpenSettingsWindow();
-
     private void OnColumnSelectorRequested(object? sender, EventArgs e) => OpenColumnSelectorWindow();
 
     private void OnLogWindowRequested(object? sender, EventArgs e) => OpenLogWindow();
@@ -2357,34 +2342,6 @@ public partial class MainView : UserControl
         }
 
         e.Confirmed.TrySetResult(await ConfirmDialogWindow.ShowAsync(owner, e.Title, e.Message, e.ConfirmText, e.DeclineText));
-    }
-
-    private void OpenSettingsWindow()
-    {
-        if (TopLevel.GetTopLevel(this) is Window owner)
-        {
-            if (_viewModel != null)
-                new SettingsWindow(_viewModel, MusicList.ColumnManager).ShowDialog(owner);
-            return;
-        }
-
-        // No Window to own a dialog - this is the browser (Avalonia.Browser is
-        // a single-view lifetime), where Settings is a place rather than a
-        // dialog. Cmd/Ctrl+, therefore navigates to it, the same row the
-        // sidebar offers; the page itself is built by
-        // UpdateServerSettingsPage below.
-        SelectServerSettingsPage();
-    }
-
-    // Selects the sidebar's Server Settings row, if this host has one. Public
-    // because App.axaml.cs calls it at startup when the page was opened with
-    // page=settings in its URL fragment - the desktop client's "Server
-    // Settings..." button, which wants the reader to land on that page and not
-    // merely to be able to find it.
-    public void SelectServerSettingsPage()
-    {
-        if (_viewModel?.SidebarItems.FirstOrDefault(i => i.Kind == SidebarItemKind.ServerSettings) is { } row)
-            _viewModel.SelectedSidebarItem = row;
     }
 
     private void OpenColumnSelectorWindow()
@@ -2957,227 +2914,16 @@ public partial class MainView : UserControl
         await vm.ReorderPlaylistRows(playlist, e.dragged, e.insertBefore);
     }
 
-    // ── Device detail: the selected server's own settings ──────────────────────
-
-    // Hosts (or clears) the settings panel for whichever server row is selected.
-    // One panel per ViewModel, kept for as long as the ViewModel is - which is
-    // now for the life of the session (see MainViewModel._serverSettings). A
-    // panel takes its ViewModel in its constructor and subscribes to it there,
-    // so rebuilding one over a ViewModel that already had one would leave the
-    // old panel subscribed to it forever; keeping them paired is both the
-    // cheaper and the correct thing, and it is what carries the pane's scroll
-    // positions and the log document itself across a trip to another sidebar
-    // row.
-    private SettingsViewModel? _hostedServerSettings;
-    private readonly Dictionary<SettingsViewModel, SettingsPanel> _serverSettingsPanels = new();
-
-    private void UpdateServerSettingsPane()
-    {
-        var settings = _viewModel?.ServerAdmin.Settings;
-        if (ReferenceEquals(settings, _hostedServerSettings))
-        {
-            UpdateServerSettingsMessage();
-            return;
-        }
-
-        if (_hostedServerSettings != null)
-            _hostedServerSettings.PropertyChanged -= OnServerSettingsPropertyChanged;
-        _hostedServerSettings = settings;
-
-        if (settings == null)
-        {
-            ServerSettingsHost.Content = null;
-        }
-        else
-        {
-            settings.PropertyChanged += OnServerSettingsPropertyChanged;
-            if (!_serverSettingsPanels.TryGetValue(settings, out var panel))
-            {
-                // No MainViewModel: that argument is what adds this device's own
-                // server picker to the Devices tab, and this panel is administering
-                // the server, not this device (see SettingsPanel.RefreshDevicesTab).
-                panel = new SettingsPanel(settings);
-                // Inline, so no Cancel/OK pair and nothing to close - see
-                // SettingsPanel.UseInlineChrome.
-                panel.UseInlineChrome();
-                _serverSettingsPanels[settings] = panel;
-            }
-
-            ServerSettingsHost.Content = panel;
-        }
-
-        UpdateServerSettingsMessage();
-    }
-
-    // The browser's Server Settings page, built the first time its sidebar row
-    // is chosen and kept afterwards.
-    //
-    // Kept rather than rebuilt so moving to Songs and back does not throw away
-    // the tab the reader was on or a half-typed edit, and because
-    // SettingsPanel stops its own log poll when it leaves the visual tree (see
-    // SetLogTabActive) - so an instance nobody is looking at costs nothing.
-    //
-    // Built lazily for a reason that is not performance: constructing it is
-    // what starts the admin requests, and a tab that never opens this page
-    // should never make one - an ordinary listener's tab is not an
-    // administrator's and would only collect refusals.
-    private SettingsPanel? _serverSettingsPage;
-
-    private void UpdateServerSettingsPage()
-    {
-        if (_viewModel is not { IsShowingServerSettings: true } || _serverSettingsPage != null)
-            return;
-
-        try
-        {
-            // No MainViewModel, and inline chrome, for the same reasons the
-            // device-detail pane's panel has neither: this administers the
-            // server rather than this device, so the Devices tab's own server
-            // picker does not belong in it, and a page has nothing to cancel
-            // back to - only a Save. See UpdateServerSettingsPane.
-            _serverSettingsPage = new SettingsPanel(App.CreateOriginServerSettings(_viewModel == null ? null : _viewModel.BeginBusyScope));
-            _serverSettingsPage.UseInlineChrome();
-            ServerSettingsPageHost.Content = _serverSettingsPage;
-        }
-        catch (Exception ex)
-        {
-            // Selecting a sidebar row must not take the tab down with it. The
-            // page is then empty, which is worse than a message and better than
-            // a crash; the same failure at startup is only logged too (see
-            // App.OpenServerSettingsFromUrl).
-            Logger.LogWarning(ex, "Could not build the server settings page");
-        }
-    }
-
-    private void OnServerSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(SettingsViewModel.IsLoaded) or nameof(SettingsViewModel.ErrorMessage))
-            UpdateServerSettingsMessage();
-    }
-
-    // The panel only earns its place once the server has actually answered with
-    // its settings. Until then this says why it has not: not paired, not
-    // reachable, not yet approved, or - the common one - paired as an ordinary
-    // listener rather than an administrator, which is the server's own refusal
-    // message.
-    //
-    // "Not yet approved" is asked rather than assumed. It used to be the
-    // fallback for everything else, so a server that had approved this device
-    // long ago and then dropped off the network was reported as waiting to
-    // approve it.
-    // Written for a listener rather than the owner, since the owner is the one
-    // person who never needs telling: what pairing gets them, and where the
-    // code comes from - which is somebody else, so the message says who to ask.
-    // The owner's own route is the code the server prints to its log while
-    // nothing can administer it (see docs/SELF-HOSTING.md). Single-use and ten minutes is the server's rule,
-    // see docs/SELF-HOSTING.md.
-    private const string NotPairedMessage =
-        "Pair with this server to stream and download its music on this device.\n\n"
-        + "To pair, you need a pairing code or invite link from whoever runs this server. "
-        + "If it's your own server and nothing is paired with it yet, it prints a pairing code in its log when it starts.\n\n"
-        + "A code works once and expires after ten minutes, so use it soon after you get it.";
-
-    private void UpdateServerSettingsMessage()
-    {
-        var vm = _viewModel;
-        var settings = _hostedServerSettings;
-        var loaded = settings is { IsLoaded: true };
-
-        ServerSettingsHost.IsVisible = loaded;
-        ServerSettingsMessage.IsVisible = !loaded;
-        ServerSettingsMessage.Text =
-            settings?.ErrorMessage is { Length: > 0 } error ? error :
-            settings != null ? "Loading this server's settings…" :
-            vm is null || !vm.IsSelectedDevicePaired ? NotPairedMessage :
-            !vm.IsSelectedServerReachable ? "This server can't be reached right now. Its settings will appear here once it's back on the network." :
-            vm.IsPairAwaitingApproval ? "Waiting for this server to approve this device." :
-            "This server's settings can't be managed from this device.";
-    }
-
-    // Device-detail header's Pair/Unpair button - mirrors ServerPickerView's
-    // ActionButton_Click (Settings' Devices tab), same confirmation copy,
-    // just acting on SelectedDevice instead of a ServerRow.
-    // Opening the selected server's browser settings page. All the work is in the
-    // ViewModel (it has to sign a request against that server); this only exists
-    // because a Button's Click is not a command binding.
-    private void ServerSettingsButton_Click(object? sender, RoutedEventArgs e) =>
-        _ = _viewModel?.OpenSelectedServerSettingsAsync();
-
-    // The wheel anywhere on a server's page - the gutter beside its settings,
-    // the header above them - scrolls the settings tab that is open, as the
-    // page's one scrolling thing. What landed on the panel itself was already
-    // handled there (SettingsPanel.ScrollSelectedTab).
-    private void DeviceDetail_PointerWheelChanged(object? sender, PointerWheelEventArgs e)
-    {
-        if (!e.Handled && ServerSettingsHost.Content is SettingsPanel panel && panel.ScrollSelectedTab(e.Delta))
-            e.Handled = true;
-    }
-
-    private async void PairActionButton_Click(object? sender, RoutedEventArgs e)
+    // Settings and a server's page, each built the first time it is shown and
+    // kept, with what it was left on.
+    private void UpdatePages()
     {
         if (_viewModel is not { } vm)
             return;
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-            return;
 
-        // No SelectedDevice is an ordinary state for the paired server's row:
-        // it stays pinned in the sidebar after the server drops off the
-        // network, with no live endpoint behind it (see
-        // DeviceSidebarSection.RemoveItem). Unpairing needs none - it only
-        // forgets this side of the pairing - so only the pair path below asks
-        // for one. Requiring it up front is what once left Unpair doing
-        // nothing on exactly the row where it is most wanted.
-        var device = vm.SelectedDevice;
-        var alias = vm.SelectedSidebarItem?.Name ?? device?.Alias ?? "this server";
-
-        if (vm.IsSelectedDevicePaired)
-        {
-            var confirmedUnpair = await ConfirmDialogWindow.ShowAsync(
-                owner,
-                $"Unpair From \"{alias}\"?",
-                MainViewModel.UnpairConsequences(alias),
-                "Unpair");
-            if (confirmedUnpair)
-                vm.UnpairServer();
-            return;
-        }
-
-        // Pairing switches this device's own Songs/Albums view over to what
-        // it syncs in from the server (see SettingsWindow's
-        // CanManageLocalLibrary) - worth a clear warning before it happens,
-        // same copy as ServerPickerView's own Pair confirmation.
-        //
-        // Nothing is being asked: a server is headless, so the admin-issued
-        // code the user already holds is the whole of the approval, and the
-        // copy says so rather than promising a prompt nobody will ever see.
-        if (device == null)
-            return;
-
-        if (string.IsNullOrWhiteSpace(vm.PairingCode))
-        {
-            vm.PairingCodeError = "Enter the pairing code first.";
-            return;
-        }
-
-        var confirmedPair = await ConfirmDialogWindow.ShowAsync(
-            owner,
-            $"Pair With \"{alias}\"?",
-            $"This device's library view will be replaced by \"{alias}\"'s - your Songs/Albums list will show its library instead of managing its own. Your existing music files on this device will not be deleted. "
-            + $"The pairing code you entered authorizes this device on \"{alias}\" immediately.",
-            "Pair");
-        if (confirmedPair)
-            vm.PairWithServer(device, vm.PairingCode.Trim());
-    }
-
-    // Enter in the pairing-code box runs the same flow as the button - typing
-    // a code and pressing Return is what a user does without thinking, and
-    // having it do nothing reads as the box being broken.
-    private void PairingCodeBox_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter)
-            return;
-
-        e.Handled = true;
-        PairActionButton_Click(sender, new RoutedEventArgs());
+        if (vm.IsShowingSettings && SettingsPageHost.Content == null)
+            SettingsPageHost.Content = new Settings.SettingsPage { DataContext = vm.SettingsPage };
+        if (vm.IsShowingDeviceDetail && ServerPageHost.Content == null)
+            ServerPageHost.Content = new Server.ServerPage { DataContext = vm.ServerPage };
     }
 }

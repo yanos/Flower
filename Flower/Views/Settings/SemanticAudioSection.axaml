@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.SemanticAudioSection"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="settingsSections">
+    <StackPanel Classes="settingsSection">
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Vibe Playlist"
+                               Description="Describe the music you want and get a playlist.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.UseVibePlaylists, Mode=TwoWay}" AutomationProperties.Name="Vibe Playlist"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Endless Play" IsEnabled="{Binding CanEditEndlessPlay}" Lock="{Binding EndlessPlayNote}"
+                               Description="When the queue runs out, keep playing songs that sound like the last few.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.EndlessPlay, Mode=TwoWay}" AutomationProperties.Name="Endless Play"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

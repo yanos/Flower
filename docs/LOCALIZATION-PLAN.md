@@ -47,7 +47,8 @@ Counted in November 2026 with a script, so approximate:
 | Native | one permission sentence on iOS and on macOS, the macOS app menu |
 | Tests | 368 assertions on English phrases, in 113 files |
 
-Roughly 900 messages once deduplicated. `SettingsPanel.axaml` (110),
+Roughly 900 messages once deduplicated. The settings views (110, before
+`Views/Settings/` replaced the one panel),
 `TrackInfoWindow.axaml` (65), mobile `SettingsView.axaml` (57) and
 `MainWindow.axaml` (47) are half of the XAML; `MainWindow.axaml.cs`,
 `MainView.axaml.cs`, `TrackColumns` and `ActionMenus` lead the C#.

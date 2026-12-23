@@ -13,5 +13,5 @@ public sealed class SettingLock(string? source)
 
     public string Message => source is null
         ? ""
-        : $"Set by {source}, which takes precedence over this page. Change it there instead.";
+        : $"Set by {source}.";
 }

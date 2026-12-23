@@ -18,7 +18,7 @@ Download the [latest Flower release](https://github.com/yanos/Flower/releases/la
 
 **Installer warnings:** Desktop releases aren't yet signed with a publisher certificate. On macOS, try **System Settings → Privacy & Security → Open Anyway** after attempting to open Flower. On Windows, you may see **More info → Run anyway**. Only bypass a warning if you downloaded Flower from the official release page. See [Apple's instructions](https://support.apple.com/en-us/102445).
 
-Desktop versions check for updates automatically. **Install** in the update banner downloads the new version, installs it and restarts Flower. To receive betas, or the latest development builds, change **Settings → General → Update channel**. Development builds can be broken.
+Desktop versions check for updates automatically. **Install** in the update banner downloads the new version, installs it and restarts Flower. To receive betas, or the latest development builds, change **Settings → General → Channel**. Development builds can be broken.
 
 ### Supported files
 
@@ -55,12 +55,12 @@ If the link doesn't open the app, paste it here:
 
 | Device | Where |
 |---|---|
-| Computer | **Settings → Library → Pairing code or link** → **Pair** |
+| Computer | **Settings → Library → Code or link** → **Pair** |
 | Phone | **Settings → Add Server** → **Add** |
 
 **In a browser:** open the owner's HTTPS invite. The browser pairs automatically. Bookmark the server address; another browser or a cleared browser profile will need a new invite.
 
-**If you received a five-character code:** Connect to the same local network as the server first. Choose the nearby server in the desktop sidebar or **Settings → Nearby servers → Pair** on your phone, then enter the code in **Pairing code or link**. If you're away from home, request an invite link instead.
+**If you received a five-character code:** Connect to the same local network as the server first. Choose the nearby server in the desktop sidebar or **Settings → Nearby servers → Pair** on your phone, then enter the code. If you're away from home, request an invite link instead.
 
 ### 3. Play and download music
 
@@ -113,6 +113,6 @@ For help, select **Report an Issue** in Flower or [open a GitHub issue](https://
 
 ## Privacy settings
 
-Release builds send anonymous crash and sampled performance reports to the developer by default. Disable **Send anonymous crash reports** in Settings to opt out. Paired devices have a separate **Send diagnostic logs to server** setting.
+Release builds send anonymous crash and sampled performance reports to the developer by default. Turn off **Send crash reports** in **Settings → Privacy** (phone: **Send anonymous crash reports** in Settings) to opt out. Paired devices also share their logs and the song playing with their server, each with its own switch there.
 
 See [Privacy](PRIVACY.md) for what is shared, with whom, and how to disable it.

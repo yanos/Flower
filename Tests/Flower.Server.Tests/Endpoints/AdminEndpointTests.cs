@@ -357,7 +357,7 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
     }
 
     // AI features and Vibe Playlists (docs/VIBE-PLAYLIST-PLAN.md, "The settings
-    // page"): off until the owner turns AI features on, and then on in the same
+    // page"): off until the owner turns them on, and then on in the same
     // request, with nothing fetched from anywhere in these tests (see
     // FlowerServerFixture).
     [Fact]
@@ -369,8 +369,8 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
             var settings = await ReadAsync<ServerSettingsDto>(await SignedAsync(admin, "GET", "/api/admin/settings"));
             var status = await ReadAsync<VibeStatusDto>(await SignedAsync(admin, "GET", "/api/admin/vibe/status"));
 
-            Assert.False(settings.AiFeaturesEnabled);
-            Assert.True(settings.VibeEnabled);
+            Assert.False(settings.VibeEnabled);
+            Assert.False(settings.EndlessPlayEnabled);
             Assert.Equal(ClipGrid.DefaultClipsPerSong, settings.VibeClipsPerSong);
             Assert.Equal(nameof(SemanticAudioState.Off), status.State);
             // What each choice would cost is there before anything is turned on.
@@ -383,18 +383,18 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
     }
 
     [Fact]
-    public async Task Turning_ai_features_on_starts_vibe_playlists_at_once()
+    public async Task Turning_vibe_playlists_on_starts_the_analysis_at_once()
     {
         await using var isolated = new FlowerServerFixture();
         await isolated.InitializeAsync();
         using var admin = await NewAdminOnAsync(isolated);
 
         var context = await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings",
-            body: """{"aiFeaturesEnabled":true,"vibeClipsPerSong":12}""");
+            body: """{"vibeEnabled":true,"vibeClipsPerSong":12}""");
 
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
         var settings = await ReadAsync<ServerSettingsDto>(context);
-        Assert.True(settings.AiFeaturesEnabled);
+        Assert.True(settings.VibeEnabled);
         Assert.Equal(12, settings.VibeClipsPerSong);
         var engine = isolated.Services.GetRequiredService<SemanticAudioService>().Engine;
         Assert.True(engine.Enabled);
@@ -450,7 +450,7 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
         await isolated.InitializeAsync();
         using var admin = await NewAdminOnAsync(isolated);
         var repository = new SemanticAudioRepository(isolated.Services.GetRequiredService<FlowerDb>());
-        await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings", body: """{"aiFeaturesEnabled":true}""");
+        await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings", body: """{"vibeEnabled":true}""");
         var song = new AnalysedSong(Guid.NewGuid(), "test/int8", "stamp", TimeSpan.FromMinutes(3), 18,
             DateTimeOffset.UtcNow, null, new HashSet<int> { 0 });
         repository.SaveSong(song, new Dictionary<int, float[]> { [0] = new float[Clap.Dimensions] }, replace: false);
@@ -473,7 +473,7 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
         using var admin = await NewAdminOnAsync(isolated);
 
         var context = await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings",
-            body: """{"aiFeaturesEnabled":true,"vibeEnabled":false,"endlessPlayEnabled":true}""");
+            body: """{"vibeEnabled":false,"endlessPlayEnabled":true}""");
 
         var settings = await ReadAsync<ServerSettingsDto>(context);
         Assert.True(settings.EndlessPlayEnabled);
@@ -516,7 +516,7 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
             ServerDataDirectory.SettingsFileName);
 
         var paused = await SignedOnAsync(isolated, admin, "POST", "/api/admin/vibe/pause");
-        await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings", body: """{"aiFeaturesEnabled":true}""");
+        await SignedOnAsync(isolated, admin, "PUT", "/api/admin/settings", body: """{"vibeEnabled":true}""");
 
         Assert.Equal(StatusCodes.Status200OK, paused.Response.StatusCode);
         // Paused before the model was fetched, so nothing was.

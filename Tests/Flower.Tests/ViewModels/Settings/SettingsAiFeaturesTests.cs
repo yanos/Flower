@@ -24,7 +24,7 @@ public class SettingsAiFeaturesTests
 
     private sealed class Backend : ISettingsBackend
     {
-        public SettingsSnapshot Snapshot { get; set; } = new() { AiFeaturesEnabled = true, VibeEnabled = true, VibeClipsPerSong = 6 };
+        public SettingsSnapshot Snapshot { get; set; } = new() { VibeEnabled = true, VibeClipsPerSong = 6 };
         public Exception? StatusFailure { get; set; }
         public VibeStatusDto Status { get; set; } = Report("UpToDate");
         public List<SettingsDraft> Saved { get; } = [];
@@ -105,19 +105,6 @@ public class SettingsAiFeaturesTests
     }
 
     [Fact]
-    public async Task Turning_ai_features_off_turns_vibe_playlist_off_with_them()
-    {
-        var (_, settings) = await OpenAsync();
-
-        settings.AiFeatures.Enabled = false;
-
-        Assert.NotNull(settings.AiFeatures.OffWarning);
-        Assert.False(settings.AiFeatures.CanEditVibe);
-        Assert.False(settings.AiFeatures.CanEditEndlessPlay);
-        Assert.False(settings.AiFeatures.CanEditClips);
-    }
-
-    [Fact]
     public async Task Either_feature_keeps_the_listening_so_only_the_last_one_off_deletes_it()
     {
         var (_, settings) = await OpenAsync(b => b.Snapshot = b.Snapshot with { EndlessPlayEnabled = true });
@@ -136,7 +123,7 @@ public class SettingsAiFeaturesTests
     {
         var (_, settings) = await OpenAsync(b =>
         {
-            b.Snapshot = new() { AiFeaturesEnabled = true, VibeEnabled = false };
+            b.Snapshot = new() { VibeEnabled = false };
             b.Status = Report("Off");
         });
         Assert.Null(settings.AiFeatures.OnNote);
@@ -153,7 +140,7 @@ public class SettingsAiFeaturesTests
             b.StatusFailure = new ServerAdminException(System.Net.HttpStatusCode.NotFound, "Nothing here by that name."));
 
         Assert.True(settings.AiFeatures.IsUnsupported);
-        Assert.False(settings.AiFeatures.CanEdit);
+        Assert.False(settings.AiFeatures.CanEditVibe);
         Assert.Contains("Update it", settings.AiFeatures.StatusError);
         Assert.Null(settings.ErrorMessage);
     }
@@ -169,7 +156,6 @@ public class SettingsAiFeaturesTests
         await settings.SaveAsync(TestContext.Current.CancellationToken);
 
         var draft = Assert.Single(backend.Saved);
-        Assert.True(draft.AiFeaturesEnabled);
         Assert.False(draft.VibeEnabled);
         Assert.True(draft.EndlessPlayEnabled);
         Assert.Equal(ClipGrid.WholeSong, draft.VibeClipsPerSong);
@@ -177,16 +163,15 @@ public class SettingsAiFeaturesTests
     }
 
     [Fact]
-    public async Task Turning_ai_features_on_says_what_saving_will_download()
+    public async Task Turning_the_first_feature_on_says_what_saving_will_download()
     {
         var (_, settings) = await OpenAsync(b =>
         {
-            b.Snapshot = new() { AiFeaturesEnabled = false };
+            b.Snapshot = new();
             b.Status = Report("Off");
         });
-        Assert.False(settings.AiFeatures.CanEditVibe);
 
-        settings.AiFeatures.Enabled = true;
+        settings.AiFeatures.VibeEnabled = true;
 
         Assert.Contains("downloads the model", settings.AiFeatures.OnNote);
         Assert.False(settings.AiFeatures.ShowsStatus);
@@ -292,13 +277,13 @@ public class SettingsAiFeaturesTests
     // offers it, and greyed with a line saying why while it doesn't.
     [Theory]
     [InlineData(true, true, null)]
-    [InlineData(false, false, "Endless Play is off on Lambda. Its owner can turn it on in its AI Features settings.")]
+    [InlineData(false, false, "Endless Play is off on the server. Its owner can turn it on in its settings.")]
     [InlineData(null, false, null)]
     public async Task A_device_offers_endless_play_where_its_server_does(bool? offered, bool editable, string? note)
     {
         var (_, settings) = await OpenAsync(b => b.Snapshot = b.Snapshot with
         {
-            IsPairedToServer = true, PairedServerName = "Lambda", PairedServerEndlessPlay = offered,
+            IsPairedToServer = true, PairedServerEndlessPlay = offered,
         });
 
         Assert.Equal(editable, settings.CanEditEndlessPlay);

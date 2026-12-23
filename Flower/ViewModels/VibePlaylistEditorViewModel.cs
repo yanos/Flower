@@ -197,7 +197,7 @@ public sealed class VibePlaylistEditorViewModel : ViewModelBase
 
     private static string SummaryOf(VibePreview preview) => preview.Refusal switch
     {
-        VibeRefusal.Off => "Vibe Playlists are off on the server. Its owner can turn them on in its AI Features settings.",
+        VibeRefusal.Off => "Vibe Playlists are off on the server. Its owner can turn them on in its settings.",
         VibeRefusal.NotReady => "The server hasn't listened to any songs yet. Try again once it has started.",
         VibeRefusal.Unreachable => "Couldn't reach the server to find songs. You can still save, and the songs come when it's back.",
         _ when preview.Tracks.Count == 0 => "No song sounds like that yet.",

@@ -44,6 +44,22 @@ public class AppSettingsStoreTests : IsolatedHome
         Assert.Equal(expected, settings.LibraryPaths);
     }
 
+    // The switch over both features is gone; one saved off leaves both off.
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, true)]
+    public async Task A_saved_ai_features_switch_carries_over_to_both_features(bool saved, bool vibePlaylists, bool endlessPlay)
+    {
+        await new AppSettingsStore().SaveAsync(new AppSettings { UseAiFeatures = saved, UseVibePlaylists = true, EndlessPlay = true });
+
+        var settings = new AppSettingsStore().Load();
+
+        Assert.Null(settings.UseAiFeatures);
+        Assert.Equal(vibePlaylists, settings.UseVibePlaylists);
+        Assert.Equal(endlessPlay, settings.EndlessPlay);
+        Assert.DoesNotContain("UseAiFeatures", File.ReadAllText(AppSettingsStore.StorePath));
+    }
+
     // Which folder each server's songs are in survives a relaunch, and so
     // does whether one server's songs may go up to another.
     [Fact]

@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.HomeSection"
+             x:DataType="vm:SettingsViewModel">
+  <Border Classes="group">
+    <ItemsControl x:Name="ShelfList" ItemsSource="{Binding Device.HomeShelfSettings}">
+      <ItemsControl.Styles>
+        <Style Selector="ItemsControl > ContentPresenter > Border.shelf">
+          <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource AppHoverBrush}"/>
+          <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style Selector="ItemsControl > ContentPresenter:nth-last-child(1) > Border.shelf">
+          <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="ItemsControl > ContentPresenter > Border.shelf.lifted">
+          <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>
+        </Style>
+        <Style Selector="Border.shelf.off TextBlock.settingTitle, Border.shelf.off Border.dragHandle">
+          <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+        <Style Selector="controls|Stepper:disabled">
+          <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+      </ItemsControl.Styles>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:HomeShelfSettingRow">
+          <Border Classes="shelf" Classes.off="{Binding !IsShown}" Padding="18,13">
+            <Grid ColumnDefinitions="20,*,Auto,Auto" ColumnSpacing="16">
+              <Border Classes="dragHandle" Background="Transparent" Cursor="SizeNorthSouth" Margin="-4,-6" ToolTip.Tip="Drag to reorder">
+                <materialIcons:MaterialIcon Kind="DragVertical" Width="18" Height="18"/>
+              </Border>
+              <TextBlock Grid.Column="1" Classes="settingTitle" Text="{Binding Title}" VerticalAlignment="Center"/>
+              <controls:Stepper Grid.Column="2" Classes="outlined" Minimum="1" Maximum="{Binding Maximum}"
+                                Value="{Binding ShownValue, Mode=TwoWay}" Label="{Binding CountText}" IsEnabled="{Binding IsShown}"/>
+              <ToggleButton Grid.Column="3" Classes="switch" IsChecked="{Binding IsShown, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}"/>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Border>
+</UserControl>

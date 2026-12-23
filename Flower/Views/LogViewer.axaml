@@ -65,7 +65,7 @@
 
     <!-- The toolbar: the least level shown, grouping repeats, wrapping, the
          text size, and the filter. -->
-    <Border Grid.Row="0"
+    <Border Grid.Row="0" x:Name="Toolbar"
             BorderThickness="0,0,0,1"
             BorderBrush="{DynamicResource AppBorderBrush}"
             Padding="20,12">
@@ -136,6 +136,29 @@
       </Grid>
     </Border>
 
+    <!-- The server page's: what the log is read for there, in one row, with
+         no footer (IsCompact). Text size, wrapping and grouping are as the
+         Log window left them. -->
+    <Border Grid.Row="0" x:Name="CompactToolbar" IsVisible="False"
+            BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource AppHoverBrush}"
+            Padding="14,10">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <controls:LeftColumn MaxColumnWidth="260">
+        <controls:TextInput Classes="setting" Width="NaN" MinWidth="90"
+                            Text="{Binding FilterText, Mode=TwoWay}" PlaceholderText="Filter" AutomationProperties.Name="Filter"/>
+        </controls:LeftColumn>
+        <ListBox Grid.Column="1" Classes="segmented" SelectedIndex="{Binding LevelChoice, Mode=TwoWay}" AutomationProperties.Name="Level">
+          <ListBoxItem>All</ListBoxItem>
+          <ListBoxItem>Warnings</ListBoxItem>
+          <ListBoxItem>Errors</ListBoxItem>
+        </ListBox>
+        <Button Grid.Column="2" Classes="quiet" Content="Copy" IsEnabled="{Binding HasEntries}" Click="CopyButton_Click"/>
+        <Button Grid.Column="3" x:Name="CompactExportButton" Classes="quiet" Content="Export log…"
+                IsEnabled="{Binding HasEntries}" Click="ExportButton_Click"/>
+      </Grid>
+    </Border>
+
     <!-- A real text-editor control, not Avalonia's own TextBlock/ListBox -
          those either don't virtualize (a single TextBlock holding the whole
          log, got sluggish on any real log volume) or don't support one
@@ -170,7 +193,7 @@
 
     <!-- Copy is every line shown, as shown; Export log… is the whole log
          for this source, as it arrived, to a file (ExportText). -->
-    <Border Grid.Row="2"
+    <Border Grid.Row="2" x:Name="Footer"
             BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource AppBorderBrush}"
             Padding="20,10">

@@ -34,6 +34,10 @@ namespace Flower.ViewModels
         public string GcText      { get; private set; } = "-";
         public string ThreadsText { get; private set; } = "-";
 
+        // The two together, and the rest for whoever points at them.
+        public string SummaryText { get; private set; } = "";
+        public string DetailText => $"Heap {HeapText}\nCollections {GcText}\nThreads {ThreadsText}";
+
         public void Start()
         {
             if (_disposed || _timer != null)
@@ -71,6 +75,9 @@ namespace Flower.ViewModels
                 ? $"{Megabytes(sample.ProcessMemoryBytes)} MB of {Megabytes(sample.TotalDeviceMemoryBytes)} MB"
                 : $"{Megabytes(sample.ProcessMemoryBytes)} MB";
 
+            SummaryText = (sample.CpuPercent is { } percent ? $"CPU {percent:F0}% · " : "")
+                + $"Memory {Megabytes(sample.ProcessMemoryBytes)} MB · {sample.PoolThreadCount} threads";
+
             HeapText = $"{Megabytes(sample.ManagedHeapBytes)} MB";
 
             // Collection counts rather than a rate: what matters when chasing
@@ -83,6 +90,8 @@ namespace Flower.ViewModels
             // pool's (see LiveDecoders).
             ThreadsText = $"{sample.PoolThreadCount} in the pool, {sample.LiveDecoders} decoding";
 
+            OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(DetailText));
             OnPropertyChanged(nameof(CpuText));
             OnPropertyChanged(nameof(MemoryText));
             OnPropertyChanged(nameof(HeapText));

@@ -73,8 +73,11 @@ public partial class MainWindow : Window
                 _normalHeight = e.ClientSize.Height;
             }
         };
-        Closing += (_, _) =>
+        Closing += (_, e) =>
         {
+            if (AsksAboutSettingsFirst(e))
+                return;
+
             // Captures whichever sidebar view + scroll position is showing
             // right now, synchronously (MainViewModel.SaveLastView), same
             // "must complete before the process actually exits" reasoning as
@@ -224,6 +227,19 @@ public partial class MainWindow : Window
     // Without one dialog for files and folders (PlatformImportPicker), File's
     // Import… becomes Import Files… and Import Folder…, as Avalonia's pickers
     // take one or the other.
+    // Unsaved changes to the server's settings are asked about before the
+    // window goes, except when the system itself is shutting down. False also
+    // where Settings was never opened.
+    private bool AsksAboutSettingsFirst(WindowClosingEventArgs e)
+    {
+        if (e.CloseReason == WindowCloseReason.OSShutdown || DataContext is not ViewModels.MainViewModel main
+            || main.MayClose(Close))
+            return false;
+
+        e.Cancel = true;
+        return true;
+    }
+
     private void SplitImportWithoutCombinedPicker()
     {
         if (PlatformImportPicker.Current != null)

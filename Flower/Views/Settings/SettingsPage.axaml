@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel">
+
+  <!-- The list of sections beside the one picked; in a narrow window, a picker
+       above it. This device's options apply as they are changed, its server's
+       with Save. -->
+  <UserControl.Styles>
+    <Style Selector="Border#SectionList">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="ComboBox#SectionPicker">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="controls|LeftColumn#Detail">
+      <Setter Property="Margin" Value="72,56"/>
+    </Style>
+    <Style Selector=":is(UserControl).narrow Border#SectionList">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector=":is(UserControl).narrow ComboBox#SectionPicker">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector=":is(UserControl).narrow controls|LeftColumn#Detail">
+      <Setter Property="Margin" Value="28,24"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,*">
+    <Border x:Name="SectionList" Width="232" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource AppBorderBrush}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12,56,12,24">
+          <StackPanel IsVisible="{Binding HasDevice}" Margin="0,0,0,22">
+            <TextBlock Classes="settingsLabel" Text="{x:Static vm:SettingsPageViewModel.DeviceTitle}" Margin="12,0,12,6"/>
+            <ItemsControl ItemsSource="{Binding DeviceSections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsSectionRow">
+                  <Button Classes="settingsSectionItem" Classes.selected="{Binding IsSelected}" Content="{Binding Name}" IsVisible="{Binding IsVisible}"
+                          Command="{Binding $parent[settings:SettingsPage].((vm:SettingsPageViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <StackPanel IsVisible="{Binding HasServer}">
+            <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="7" Margin="12,0,12,6">
+              <TextBlock Classes="settingsLabel" Text="Server"/>
+              <Ellipse Grid.Column="1" Classes="online" IsVisible="{Binding IsServerReachable}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ServerSections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsSectionRow">
+                  <Button Classes="settingsSectionItem" Classes.selected="{Binding IsSelected}" Content="{Binding Name}" IsVisible="{Binding IsVisible}"
+                          Command="{Binding $parent[settings:SettingsPage].((vm:SettingsPageViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+      <!-- Asked in the page, which a browser tab can show too. -->
+      <Border Classes="settingsNote" CornerRadius="0" Padding="28,14" IsVisible="{Binding IsAskingToLeave}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+          <StackPanel Spacing="1" VerticalAlignment="Center">
+            <TextBlock Classes="noteTitle" Text="Save the changes to the server?"/>
+            <TextBlock Classes="settingDetail" Text="{Binding LeaveDetail}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="quiet" Content="Keep editing" Command="{Binding KeepEditingCommand}"/>
+            <Button Classes="standard secondary row" Content="Don't save" Command="{Binding DiscardAndLeaveCommand}"/>
+            <Button Classes="standard primary row" Content="Save" Command="{Binding SaveAndLeaveCommand}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+        <controls:LeftColumn x:Name="Detail" MaxColumnWidth="736">
+        <StackPanel>
+          <ComboBox x:Name="SectionPicker" ItemsSource="{Binding VisibleSections}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                    MinWidth="240" Margin="0,0,0,20" AutomationProperties.Name="Section">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SettingsSectionRow">
+                <TextBlock Text="{Binding FullName}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" MinHeight="52" Margin="0,0,0,28">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontWeight="SemiBold" FontSize="38" LetterSpacing="-0.5"/>
+              <TextBlock Classes="settingDetail" FontSize="14" MaxWidth="520" HorizontalAlignment="Left"
+                         Text="{Binding Subtitle}" IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="0,8,0,0" IsVisible="{Binding ShowsSave}">
+              <TextBlock Classes="settingDetail" Text="{Binding Server.ChangesText, FallbackValue=''}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <Button Classes="standard secondary row" Content="Revert" Command="{Binding Server.RevertCommand}"/>
+              <Button Classes="standard primary row" Content="Save" Command="{Binding Server.SaveChangesCommand}" IsEnabled="{Binding !Server.IsBusy}"/>
+            </StackPanel>
+          </Grid>
+
+          <Border Classes="settingsNote warn" Margin="0,0,0,28" IsVisible="{Binding ShowsUnreachable}">
+            <TextBlock Classes="settingDetail" Text="The server can't be reached. Its settings can be changed once it is back."/>
+          </Border>
+          <Panel IsVisible="{Binding !ShowsUnreachable}">
+          <SelectableTextBlock Classes="settingDetail" Foreground="{DynamicResource AppErrorBrush}" Margin="0,0,0,20"
+                               Text="{Binding Current.ErrorMessage}" IsVisible="{Binding Current.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"/>
+          </Panel>
+          <TextBlock Classes="settingDetail" Text="Loading…" IsVisible="{Binding !Current.IsLoaded, FallbackValue=False}"/>
+
+          <ContentControl x:Name="SectionHost" HorizontalContentAlignment="Stretch"
+                          IsVisible="{Binding Current.IsLoaded, FallbackValue=False}" IsEnabled="{Binding !ShowsUnreachable}"/>
+        </StackPanel>
+        </controls:LeftColumn>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

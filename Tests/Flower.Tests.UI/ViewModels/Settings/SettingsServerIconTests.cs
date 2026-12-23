@@ -55,13 +55,17 @@ public class SettingsServerIconTests
         Assert.True(viewModel.PreviewsIconEmoji);
 
         await viewModel.SetIconPictureAsync(SyntheticPng.Build(800, 400));
+        Assert.Empty(backend.Sent);
+        Assert.True(viewModel.HasChanges);
+        Assert.Equal("", viewModel.IconEmoji);
+        Assert.True(viewModel.PreviewsIconPicture);
+
+        Assert.True(await viewModel.SaveAsync(TestContext.Current.CancellationToken));
 
         var sent = Assert.Single(backend.Sent);
         var size = AlbumArtLoader.MeasureArt(sent);
         Assert.Equal(ServerIcon.ImagePixels, size?.Width);
         Assert.Equal(ServerIcon.ImagePixels, size?.Height);
-        Assert.Equal("", viewModel.IconEmoji);
-        Assert.True(viewModel.PreviewsIconPicture);
     }
 
     [AvaloniaFact]

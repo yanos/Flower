@@ -288,7 +288,6 @@ public static class AdminEndpoints
                 IntegrateWithITunes = before.IntegrateWithITunes,
                 SyncPlayCountFromITunes = before.SyncPlayCountFromITunes,
                 SyncDateAddedFromITunes = before.SyncDateAddedFromITunes,
-                AiFeaturesEnabled = before.AiFeaturesEnabled,
                 VibeEnabled = before.VibeEnabled,
                 VibeClipsPerSong = before.VibeClipsPerSong,
                 EndlessPlayEnabled = before.EndlessPlayEnabled,
@@ -368,15 +367,10 @@ public static class AdminEndpoints
                 values[nameof(FlowerServerOptions.SyncDateAddedFromITunes)] = JsonValue.Create(syncDateAdded);
             }
 
-            // Applied to the engine below, at once: a feature turned on (its
-            // switch and the master) starts the download, the last one off
-            // stops the job and deletes the model and every analysis, and a
-            // new clip setting rebuilds the index.
-            if (update.AiFeaturesEnabled is { } aiFeatures && aiFeatures != before.AiFeaturesEnabled && Editable(nameof(FlowerServerOptions.AiFeaturesEnabled)))
-            {
-                after.AiFeaturesEnabled = aiFeatures;
-                values[nameof(FlowerServerOptions.AiFeaturesEnabled)] = JsonValue.Create(aiFeatures);
-            }
+            // Applied to the engine below, at once: the first feature turned
+            // on starts the download, the last one off stops the job and
+            // deletes the model and every analysis, and a new clip setting
+            // rebuilds the index.
             if (update.VibeEnabled is { } vibeEnabled && vibeEnabled != before.VibeEnabled && Editable(nameof(FlowerServerOptions.VibeEnabled)))
             {
                 after.VibeEnabled = vibeEnabled;
@@ -1261,7 +1255,6 @@ public static class AdminEndpoints
             PublicReachability: reachability?.Status.ToString(),
             IconEmoji: options.IconEmoji,
             IconToken: icons.Current?.Token,
-            AiFeaturesEnabled: options.AiFeaturesEnabled,
             VibeEnabled: options.VibeEnabled,
             VibeClipsPerSong: options.VibeClipsPerSong,
             EndlessPlayEnabled: options.EndlessPlayEnabled,

@@ -8,7 +8,7 @@
         Width="900" Height="600"
         WindowStartupLocation="CenterScreen">
   <!-- This device's own log and nothing else. The same viewer, pointed at
-       every device instead, is on the server's settings screen - see
-       SettingsPanel's Logs tab. -->
+       every device instead, is on the server's own page - see
+       ServerTabs.axaml. -->
   <views:LogViewer/>
 </Window>

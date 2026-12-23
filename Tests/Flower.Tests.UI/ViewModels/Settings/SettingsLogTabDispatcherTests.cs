@@ -32,7 +32,7 @@ namespace Flower.Tests.ViewModels.Settings;
 public class SettingsLogTabDispatcherTests : Flower.Tests.TestSupport.SettingsLogTabHarness
 {
     // Everything below is the tab following a live log rather than waiting to be
-    // asked. SettingsPanel ticks FollowLogAsync on a timer while the Logs tab is
+    // asked. The page ticks FollowLogAsync on a timer while the Logs tab is
     // the one on screen; these call the tick directly, since waiting out real
     // two-second intervals would be testing DispatcherTimer instead.
 

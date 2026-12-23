@@ -170,6 +170,7 @@
         <!-- Floating pills and round icon buttons, desktop and mobile both -
              see the file. -->
         <StyleInclude Source="avares://Flower/Styles/IconButtons.axaml"/>
+        <StyleInclude Source="avares://Flower/Styles/Settings.axaml"/>
 
         <!-- Every icon is drawn in the icon grey, rather than inheriting the
              text colour of whatever it sits in. The note Paths and the

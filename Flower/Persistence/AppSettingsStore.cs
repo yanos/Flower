@@ -242,12 +242,10 @@ namespace Flower.Persistence
         // paths on this device. See LibraryMirrorService.PutWhereServerFiled.
         public List<string> SongsAwaitingServerPath { get; set; } = [];
 
-        // This device's master switch over its AI features (Settings > AI
-        // Features): off, it uses neither Vibe Playlists nor Endless Play,
-        // whatever their own switches below and its server say - each keeps
-        // its own setting for when this comes back on. On by default, so the
-        // features' own defaults decide.
-        public bool UseAiFeatures { get; set; } = true;
+        // A switch over both features below, gone since each has its own. Read
+        // from an older settings.json so that a saved off carries over as both
+        // being off (AppSettingsStore.Load), and never written.
+        public bool? UseAiFeatures { get; set; }
 
         // Endless Play on this device: when the queue runs out, carry on with
         // songs that sound like the last few (docs/VIBE-PLAYLIST-PLAN.md,
@@ -373,16 +371,6 @@ namespace Flower.Persistence
         public bool          LogWordWrapEnabled { get; set; } = false;
         public bool          LogGroupRepeats    { get; set; } = false;
 
-        // Where the settings screen was left, so coming back to it comes back
-        // to the same place instead of to General every time - see
-        // SettingsViewModel.RememberedTab. Two of them rather than one: a
-        // device's own settings and a server's are different screens with
-        // different tabs, and a single shared key would land somebody on
-        // "Network" in a screen that has no network to configure. Empty until
-        // they have been somewhere other than the first tab.
-        public string SettingsTab       { get; set; } = "";
-        public string ServerSettingsTab { get; set; } = "";
-
         // Whose log that server's Logs tab was showing: the fingerprint of a
         // device on its roster, or empty for the server's own log. A remembered
         // device that is not on the roster of whatever server is being looked
@@ -481,6 +469,18 @@ namespace Flower.Persistence
             var stored = LoadFromDisk();
             var settings = stored ?? new AppSettings();
             var changed = false;
+
+            if (settings.UseAiFeatures is { } usesAiFeatures)
+            {
+                if (!usesAiFeatures)
+                {
+                    settings.UseVibePlaylists = false;
+                    settings.EndlessPlay = false;
+                }
+
+                settings.UseAiFeatures = null;
+                changed = true;
+            }
 
             // No settings file at all is a fresh install - which, when the
             // secure store still holds a pairing, means a reinstall. Put the

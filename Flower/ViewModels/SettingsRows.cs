@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+
+using Flower.Services;
+
+using Material.Icons;
 
 namespace Flower.ViewModels;
 
-// The row types the settings screens bind to. They live here rather than beside
-// the controls that render them (TrustedPeerRow used to sit in
-// TrustedDevicesView.axaml.cs, LibraryPathRow in SettingsWindow.axaml.cs) because
-// there are now two screens rendering them - the desktop Settings window and the
-// server's browser settings page - and two ISettingsBackend implementations
-// producing them.
+// The row types the Settings and server pages bind to, whichever
+// ISettingsBackend produced them.
 
 // One row in the library-folders list. SongCount is how many of the library's
 // current tracks live under Path, so a user can tell at a glance whether a folder
@@ -41,13 +44,14 @@ public sealed record RemovedFileRow(
 {
     public bool IsReplaced => ReplacedTitle != null;
 
-    private string What => IsReplaced ? $"Old file of “{ReplacedTitle}” ({ReplacedQuality}), replaced" : "Removed";
+    private string What => IsReplaced ? "Replaced" : "Removed";
+    private string ReplacedNote => IsReplaced ? $" · old file of “{ReplacedTitle}” ({ReplacedQuality})" : "";
 
     // The line under the path: when it went, which reads down the list as a
     // column of dates, and the note when the file is gone already.
     public string Detail => StillOnDisk
-        ? $"{What} {RemovedAt.LocalDateTime:g}"
-        : $"{What} {RemovedAt.LocalDateTime:g} · no longer on disk, restoring only clears it from this list";
+        ? $"{What} {RemovedAt.LocalDateTime:g}{ReplacedNote}"
+        : $"{What} {RemovedAt.LocalDateTime:g}{ReplacedNote} · no longer on disk, restoring only clears it from this list";
 }
 
 // Extends ViewModelBase (not a plain record) for IsConfirmingForget alone - the
@@ -62,25 +66,82 @@ public sealed class TrustedPeerRow : ViewModelBase
 
     public required DateTimeOffset ApprovedAt { get; init; }
 
-    // Only ever true against a server, where TrustedPeer.IsAdmin decides who may
-    // reach /api/admin at all. Always false for an app peer, which has no such
-    // distinction - see TrustedPeer's own doc comment.
-    public bool IsAdmin { get; init; }
+    public bool IsAdmin { get => _isAdmin; set => SetProperty(ref _isAdmin, value); }
+    private bool _isAdmin;
 
-    public string ApprovedAtDisplay =>
-        IsAdmin ? $"Administrator - approved {ApprovedAt.LocalDateTime:g}" : $"Approved {ApprovedAt.LocalDateTime:g}";
+    // This very device, which its server does not let forget itself.
+    public bool IsThisDevice { get; init; }
+    public bool CanForget => !IsThisDevice;
 
-    // When the server last let a request from this device in (see
-    // TrustedPeer.LastSeenAt). The one thing that tells two rows with the same
-    // name apart: a reinstalled app pairs again under a new key and the old row
-    // stays behind, still called "iPhone", and never seen again.
-    public DateTimeOffset? LastSeenAt { get; init; }
+    // When the server last let a request from this device in. What tells two
+    // rows with one name apart: a reinstalled app pairs again under a new key,
+    // and its old row stays behind.
+    public DateTimeOffset? LastSeenAt
+    {
+        get => _lastSeenAt;
+        set
+        {
+            _lastSeenAt = value;
+            OnPropertyChanged(nameof(LastSeenDisplay));
+        }
+    }
+    private DateTimeOffset? _lastSeenAt;
 
-    public string LastSeenDisplay => LastSeenAt is { } seen ? $"Last seen {seen.LocalDateTime:g}" : "Not seen yet";
+    public string LastSeenDisplay => IsThisDevice ? "Connected"
+        : LastSeenAt is { } seen ? $"Seen {SpokenTime.Ago(seen, DateTimeOffset.Now)}" : "Not seen yet";
 
-    // Whether this device has pushed a log to the server - which decides
-    // whether it gets a row in the Logs tab at all.
-    public bool HasLog { get; init; }
+    // Whether this device has pushed a log to the server, which decides
+    // whether it is listed on the Logs tab.
+    public bool HasLog { get; set; }
+
+    // What it last said it plays, while that holds.
+    public AdminNowPlayingDto? NowPlaying
+    {
+        get => _nowPlaying;
+        set
+        {
+            if (!SetProperty(ref _nowPlaying, value))
+                return;
+            OnPropertyChanged(nameof(IsPlaying));
+            OnPropertyChanged(nameof(IsPaused));
+            OnPropertyChanged(nameof(IsIdle));
+            OnPropertyChanged(nameof(SongDisplay));
+        }
+    }
+    private AdminNowPlayingDto? _nowPlaying;
+
+    public bool IsPlaying => NowPlaying?.State == NowPlayingStates.Playing;
+    public bool IsPaused => NowPlaying?.State == NowPlayingStates.Paused;
+    public bool IsIdle => !IsPlaying && !IsPaused;
+
+    public string? SongDisplay => NowPlaying is not { Title: { Length: > 0 } title } playing ? null
+        : playing.Artist is { Length: > 0 } artist ? $"{title} · {artist}" : title;
+
+    // The server knows a device's name and nothing else about it, so the name
+    // is what says which picture to draw.
+    public MaterialIconKind Icon
+    {
+        get
+        {
+            bool Says(params string[] words) => Array.Exists(words, w => Alias.Contains(w, StringComparison.OrdinalIgnoreCase));
+            return Says("iphone", "phone", "pixel", "galaxy") ? MaterialIconKind.Cellphone
+                : Says("ipad", "tablet") ? MaterialIconKind.Tablet
+                : Says("browser", "chrome", "safari", "firefox", "edge") ? MaterialIconKind.Web
+                : Says("mac", "laptop", "book", "thinkpad") ? MaterialIconKind.Laptop
+                : IsThisDevice ? MaterialIconKind.Laptop
+                : MaterialIconKind.Devices;
+        }
+    }
+
+    // Takes in what a later look at the same device found, so a poll does not
+    // replace the row under somebody answering its Forget.
+    public void Update(TrustedPeerRow fresh)
+    {
+        IsAdmin = fresh.IsAdmin;
+        LastSeenAt = fresh.LastSeenAt;
+        HasLog = fresh.HasLog;
+        NowPlaying = fresh.NowPlaying;
+    }
 
     // Set while this row is asking "forget this device?" in place. An inline
     // confirmation rather than a modal: this list is rendered both in a desktop
@@ -109,44 +170,95 @@ public sealed class TrustedPeerRow : ViewModelBase
 // a device's row needs one.
 public sealed record LogSourceRow(string Name, string? Fingerprint, string? Detail = null);
 
-// How an origin names the server, which is what the General tab groups the
-// address list by: an IPv6 literal and the IPv4 one beside it are the same
-// server reached two ways, and reading a flat list of them means checking each
-// string character by character to work out which is which.
+// Where an address reaches the server from.
 public enum ServerAddressKind
 {
-    IPv4,
-    IPv6,
-    Hostname,
+    LocalNetwork,
+    Tailscale,
+    Internet,
 }
 
-// One origin this server can be dialled at, as shown on the General tab. Address
-// is what the row displays and what a client types in, scheme and all
-// ("https://192.168.1.5:4534") - which of the two schemes a row is decides what
-// an operator hands out (see DiscoveryEndpoints.ReachableOrigins), so it is not
-// something to leave to an icon. The derived pieces group and decorate it.
+// What an address is written as, in the order they are listed.
+public enum ServerAddressForm
+{
+    Name,
+    IPv4,
+    IPv6,
+}
+
+// The server's addresses of one form, nearest network first.
+public sealed record ServerAddressGroup(ServerAddressForm Form, IReadOnlyList<ServerAddressRow> Rows)
+{
+    public string Title => Form switch
+    {
+        ServerAddressForm.Name => "Names",
+        ServerAddressForm.IPv4 => "IPv4",
+        _ => "IPv6",
+    };
+
+    public static IReadOnlyList<ServerAddressGroup> From(IEnumerable<string> addresses) =>
+        addresses.Select(a => new ServerAddressRow(a))
+            .GroupBy(r => r.Form)
+            .OrderBy(g => g.Key)
+            .Select(g => new ServerAddressGroup(g.Key, g.OrderBy(r => r.Kind).ToList()))
+            .ToList();
+}
+
+// One origin this server can be dialled at, scheme and all: which of the two
+// schemes it is decides what an operator hands out.
 public sealed record ServerAddressRow(string Address)
 {
     private Uri? Parsed => Uri.TryCreate(Address, UriKind.Absolute, out var uri) ? uri : null;
 
+    // Plain HTTP is what every one of them is unless it says otherwise.
+    public string Display => Parsed is { } uri && !IsSecure ? uri.Authority : Address;
+
     public bool IsSecure => Parsed?.Scheme == Uri.UriSchemeHttps;
 
-    // Anything that isn't a literal address - a .ts.net name, the operator's own
-    // AdvertisedHost, an origin that didn't parse at all - is a hostname as far as
-    // this list is concerned: none of them commit to a version.
-    public ServerAddressKind Kind => Parsed?.HostNameType switch
+    public ServerAddressKind Kind
     {
-        UriHostNameType.IPv4 => ServerAddressKind.IPv4,
-        UriHostNameType.IPv6 => ServerAddressKind.IPv6,
-        _ => ServerAddressKind.Hostname,
+        get
+        {
+            if (Parsed is not { } uri)
+                return ServerAddressKind.Internet;
+
+            var host = uri.IdnHost;
+            if (!IPAddress.TryParse(host, out var address))
+            {
+                return host.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase) ? ServerAddressKind.Tailscale
+                    : host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) || !host.Contains('.') ? ServerAddressKind.LocalNetwork
+                    : ServerAddressKind.Internet;
+            }
+
+            return TailscaleRanges.Any(r => r.Contains(address)) ? ServerAddressKind.Tailscale
+                : LocalRanges.Any(r => r.Contains(address)) ? ServerAddressKind.LocalNetwork
+                : ServerAddressKind.Internet;
+        }
+    }
+
+    public ServerAddressForm Form =>
+        Parsed is not { } uri || !IPAddress.TryParse(uri.IdnHost, out var address) ? ServerAddressForm.Name
+        : address.AddressFamily == AddressFamily.InterNetworkV6 ? ServerAddressForm.IPv6
+        : ServerAddressForm.IPv4;
+
+    private static readonly IPNetwork[] TailscaleRanges =
+        [IPNetwork.Parse("100.64.0.0/10"), IPNetwork.Parse("fd7a:115c:a1e0::/48")];
+
+    private static readonly IPNetwork[] LocalRanges =
+    [
+        IPNetwork.Parse("10.0.0.0/8"), IPNetwork.Parse("172.16.0.0/12"), IPNetwork.Parse("192.168.0.0/16"),
+        IPNetwork.Parse("169.254.0.0/16"), IPNetwork.Parse("127.0.0.0/8"),
+        IPNetwork.Parse("fc00::/7"), IPNetwork.Parse("fe80::/10"), IPNetwork.Parse("::1/128"),
+    ];
+
+    public string KindLabel => Kind switch
+    {
+        ServerAddressKind.LocalNetwork => "Local network",
+        ServerAddressKind.Tailscale => "Tailscale",
+        _ => "Internet",
     };
 
     // Null for anything that didn't parse - HyperlinkButton needs a real Uri, and
     // a dead link is worse than plain text.
     public Uri? NavigateUri => Parsed;
 }
-
-// One heading plus the origins under it - see SettingsViewModel.AddressGroups.
-// Only groups with something in them are built, so a server with no IPv6 never
-// shows an empty IPv6 heading.
-public sealed record ServerAddressGroup(string Title, IReadOnlyList<ServerAddressRow> Addresses);

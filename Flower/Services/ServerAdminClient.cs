@@ -52,7 +52,7 @@ public sealed class ServerAdminException(HttpStatusCode status, string message, 
 // proved itself.
 public sealed class ServerAdminClient(
     HttpClient http,
-    Uri baseAddress,
+    Func<Uri> baseAddress,
     Func<HttpRequestMessage, byte[], Task> authorize,
     Func<string?>? explainUnauthorized = null,
     ILogger? logger = null)
@@ -76,7 +76,18 @@ public sealed class ServerAdminClient(
     // options, and the context itself serves PascalCase local files too.
     private static JsonTypeInfo<T> TypeInfo<T>() => (JsonTypeInfo<T>)Json.GetTypeInfo(typeof(T));
 
-    public Uri BaseAddress { get; } = baseAddress;
+    public ServerAdminClient(
+        HttpClient http,
+        Uri baseAddress,
+        Func<HttpRequestMessage, byte[], Task> authorize,
+        Func<string?>? explainUnauthorized = null,
+        ILogger? logger = null) : this(http, () => baseAddress, authorize, explainUnauthorized, logger)
+    {
+    }
+
+    // Asked for each request: a server moves between addresses (home, tailnet)
+    // under a client that a page keeps.
+    public Uri BaseAddress => baseAddress();
 
     public Task<ServerSettingsDto> GetSettingsAsync(CancellationToken ct = default) =>
         SendAsync<ServerSettingsDto>(HttpMethod.Get, "/api/admin/settings", null, ct);

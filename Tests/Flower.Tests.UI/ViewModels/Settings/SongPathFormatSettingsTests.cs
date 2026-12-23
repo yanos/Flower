@@ -65,7 +65,7 @@ public class SongPathFormatSettingsTests : PinnedDataDirectory
         Assert.Equal("{Album}", panel.SongFolderFormat);
         Assert.True(panel.RenamesSongsFromTags);
         Assert.Equal("{Title}", panel.SongFileNameFormat);
-        Assert.Contains("Basement", panel.SongPathFormatNote);
+        Assert.Contains("The server decides", panel.SongPathFormatNote);
 
         await panel.SaveAsync(TestContext.Current.CancellationToken);
 

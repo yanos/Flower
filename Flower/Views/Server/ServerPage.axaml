@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Server.ServerPage"
+             x:DataType="vm:ServerPageViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="controls|LeftColumn#Body">
+      <Setter Property="Margin" Value="72,52,72,56"/>
+    </Style>
+    <Style Selector=":is(UserControl).narrow controls|LeftColumn#Body">
+      <Setter Property="Margin" Value="28,24"/>
+    </Style>
+    <Style Selector="TextBlock#NameText">
+      <Setter Property="FontSize" Value="56"/>
+    </Style>
+    <Style Selector=":is(UserControl).narrow TextBlock#NameText">
+      <Setter Property="FontSize" Value="38"/>
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The logs fill the height there is and scroll themselves; every other tab
+       is as tall as it is and scrolls with the page. -->
+  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+    <controls:LeftColumn x:Name="Body" MaxColumnWidth="1056">
+    <Grid RowDefinitions="Auto,Auto,*">
+      <StackPanel Spacing="12" Margin="0,0,0,28">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+          <Border Width="64" Height="64" CornerRadius="16" ClipToBounds="True" Background="{DynamicResource AppSubtleBrush}">
+            <Panel>
+              <TextBlock Text="{Binding IconEmoji}" IsVisible="{Binding ShowsEmoji}" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image Source="{Binding IconImage}" IsVisible="{Binding ShowsImage}" Stretch="UniformToFill"/>
+              <materialIcons:MaterialIcon Kind="ServerOutline" IsVisible="{Binding ShowsNoIcon}" Width="30" Height="30"/>
+            </Panel>
+          </Border>
+          <TextBlock Grid.Column="1" x:Name="NameText" Text="{Binding Name}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontWeight="SemiBold" LetterSpacing="-1.1"
+                     LineHeight="64" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="standard secondary row" Content="Settings" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding CanOpenSettings}"/>
+            <Button Classes="standard secondary row" Content="Open in browser…" Click="OpenInBrowser_Click" IsVisible="{Binding CanOpenInBrowser}"
+                    IsEnabled="{Binding Main.IsOpenSelectedServerSettingsEnabled}"
+                    ToolTip.Tip="Pairs a browser tab with this server as an administrator and opens its page there."/>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Grid.Row="1">
+        <Border Classes="settingsNote warn" Margin="0,0,0,28" IsVisible="{Binding IsUnreachable}">
+          <TextBlock Classes="settingDetail" Text="{Binding UnreachableText}"/>
+        </Border>
+        <SelectableTextBlock Classes="settingDetail" Margin="0,0,0,20" Foreground="{DynamicResource AppErrorBrush}" Text="{Binding Main.ServerAdmin.OpenError}"
+                             IsVisible="{Binding Main.ServerAdmin.OpenError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <SelectableTextBlock Classes="settingDetail" Margin="0,0,0,20" Foreground="{DynamicResource AppErrorBrush}" Text="{Binding PageError}"
+                             IsVisible="{Binding PageError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <Border Margin="0,0,0,32" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppBorderBrush}" IsVisible="{Binding ShowsTabs}">
+          <ItemsControl ItemsSource="{Binding Tabs}" Margin="0,0,0,-1">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ServerPageTabRow">
+                <Button Classes="pageTab" Classes.selected="{Binding IsSelected}" Content="{Binding Name}"
+                        Command="{Binding $parent[ItemsControl].((vm:ServerPageViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+
+      <!-- The administrator's tabs, there once the server has answered. -->
+      <ContentControl Grid.Row="2" x:Name="TabsHost" IsEnabled="{Binding IsServerSideEnabled}" IsVisible="{Binding ShowsTabs}"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+
+      <Panel Grid.Row="2">
+      <!-- A listener's device, or an administrator's with nothing from the
+           server yet. -->
+      <controls:LeftColumn MaxColumnWidth="736" IsVisible="{Binding ShowsPairingOnly}">
+      <StackPanel Classes="settingsSections">
+        <TextBlock Classes="settingDetail" Text="Loading…" IsVisible="{Binding ShowsLoading}"/>
+        <SelectableTextBlock Classes="settingDetail" Foreground="{DynamicResource AppErrorBrush}" Text="{Binding LoadError}" IsVisible="{Binding LoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <Border Classes="group">
+          <controls:SettingRows>
+            <controls:SettingRow Title="Status" Description="{Binding InternetText}" Classes.warn="{Binding IsInternetFailing}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Classes="online" IsVisible="{Binding IsConnected}"/>
+                <TextBlock Classes="settingValue" Classes.good="{Binding IsConnected}" Text="{Binding StatusText}"/>
+              </StackPanel>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Version" Description="{Binding UpToDateText}" IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Classes="settingValue" Text="{Binding VersionText}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="wide" Title="Server ID" Description="This device checks it on every connection." IsVisible="{Binding ServerId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Classes="mono" Text="{Binding ServerId}" MaxWidth="320" TextWrapping="Wrap"/>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Your access" Description="You can play everything and keep your own playlists. Ask the server's owner for more." IsVisible="{Binding IsListener}">
+              <Border Classes="tag"><TextBlock Text="Listener"/></Border>
+            </controls:SettingRow>
+            <controls:SettingRow Title="{Binding UnpairTitle}" Description="Downloaded songs stay in your library. Songs you only streamed leave it." IsVisible="{Binding CanUnpair}">
+              <Button Classes="standard secondary danger row" Content="Unpair…" Click="Unpair_Click"/>
+            </controls:SettingRow>
+          </controls:SettingRows>
+        </Border>
+        <settings:RemovedSongsList DataContext="{Binding Device}" x:DataType="vm:SettingsViewModel" Heading="Removed songs" Description="{Binding RemovedSongsNote}"
+                                   IsVisible="{Binding HasRemovedFiles, FallbackValue=False}"/>
+      </StackPanel>
+      </controls:LeftColumn>
+
+      <controls:LeftColumn MaxColumnWidth="736" IsVisible="{Binding IsUnpaired}">
+      <StackPanel Classes="settingsSection">
+        <TextBlock Classes="settingsHeading" Text="Pair with this server"/>
+        <TextBlock Classes="settingDetail" Text="Ask the server's owner for an invite."/>
+        <Border Classes="group">
+          <controls:SettingRows>
+            <controls:SettingRow Classes="wide" Title="Code or link" Description="{Binding Main.PairActionHint}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:TextInput Classes="setting" Text="{Binding Main.PairingCode, Mode=TwoWay}" MaxLength="400" PlaceholderText="Invite code or link" KeyDown="PairingCode_KeyDown"
+                                    AutomationProperties.Name="Invite code or link" IsEnabled="{Binding Main.IsPairActionEnabled}"/>
+                <Button Classes="standard primary row" Content="Pair" Click="Pair_Click" IsEnabled="{Binding CanPair}"/>
+              </StackPanel>
+            </controls:SettingRow>
+          </controls:SettingRows>
+        </Border>
+        <SelectableTextBlock Classes="settingDetail" Foreground="{DynamicResource AppErrorBrush}" Text="{Binding Main.PairingCodeError}"
+                             IsVisible="{Binding Main.PairingCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+      </controls:LeftColumn>
+      </Panel>
+    </Grid>
+    </controls:LeftColumn>
+  </ScrollViewer>
+</UserControl>

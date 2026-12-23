@@ -24,7 +24,7 @@ Docker VM's bridged ports directly to the internet.
 
 1. [Install Tailscale](https://tailscale.com/download) on the server and every
    listening device. Connect them to the same Tailscale network.
-2. Leave **Allow connections from the internet** off in Flower's server settings.
+2. Leave **Allow connections from the internet** off in the server's Network settings.
    Tailscale's address range is allowed by default.
 3. Pair using a Flower invite link. You can pair at home or remotely, provided
    the invite contains a reachable address.

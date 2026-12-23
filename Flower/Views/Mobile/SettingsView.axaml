@@ -491,24 +491,9 @@
               <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.UploadWhenAwayFromHome}" />
             </Grid>
             <TextBlock Classes="note" Margin="0,-8,0,0"
-                       Text="Off: song files are sent to the server, and replaced versions fetched from it, only on its own network. On: also over cellular or a remote connection. Edits to tags and covers always go." />
+                       Text="Songs also transfer over cellular or a remote connection. Changes to tags and covers always go." />
 
-            <!-- This phone's AI features as a whole (AppSettings.UseAiFeatures),
-                 on by default: off, neither of the two under it, each keeping
-                 its own setting - desktop's AI Features tab says the same. -->
-            <Border Classes="divider" Margin="58,0,0,0" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                <materialIcons:MaterialIcon Kind="AutoFix" />
-              </Border>
-              <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                         Text="Enable AI Features"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Center" />
-              <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.UseAiFeatures}" />
-            </Grid>
-
-            <StackPanel Spacing="12" IsEnabled="{Binding Main.UseAiFeatures}">
+            <StackPanel Spacing="12">
               <!-- On by default: whether this phone offers to make a Vibe
                    Playlist at all (AppSettings.UseVibePlaylists). The server's
                    own settings say how it makes them. -->
@@ -616,7 +601,7 @@
                a listener's playlists replace the server's - so both halves are
                stated rather than only the administrator one. -->
           <TextBlock Classes="note"
-                     Text="Paired devices can play everything and edit shared playlists. Administrators can also change server settings and manage devices." />
+                     Text="Paired devices can play everything and keep their own playlists. Administrators can also change server settings and manage devices." />
 
           <!-- Copying is the actual gesture on a phone - the code goes into a
                message to whoever is holding the other device, and a selection

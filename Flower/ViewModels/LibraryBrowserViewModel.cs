@@ -660,7 +660,7 @@ public sealed class LibraryBrowserViewModel : ViewModelBase
             // Search its results (SearchViewModel), and the Queue its rows
             // from the queue (QueueViewModel), so a row per track would be
             // built for nothing.
-            SidebarItemKind.Device or SidebarItemKind.Home or SidebarItemKind.Search or SidebarItemKind.Queue
+            SidebarItemKind.Device or SidebarItemKind.Settings or SidebarItemKind.Home or SidebarItemKind.Search or SidebarItemKind.Queue
                 => new List<Track>(),
             // Never-played tracks would otherwise just clutter the bottom/top of
             // a "newest played first" sort with a meaningless null - History only
@@ -694,6 +694,7 @@ public sealed class LibraryBrowserViewModel : ViewModelBase
         // own rows, and Songs came back empty.
         SidebarItemKind.Search        => "search",
         SidebarItemKind.Device        => "device",
+        SidebarItemKind.Settings      => "settings",
         _                             => "songs"
     };
 

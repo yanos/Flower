@@ -18,16 +18,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Flower.ViewModels;
 
-// Drives SettingsPanel, for either this device's settings or a remote Flower
-// server's - the difference is entirely which ISettingsBackend it was handed.
+// The settings of this device or of a remote Flower server, for the Settings
+// page and the server's page - the difference is entirely which
+// ISettingsBackend it was handed.
 //
-// What a server shares with a device - the name, the library folders, the
-// Music.app imports - and the server's own network settings are a *draft*:
-// edits live here until Save, and Cancel drops them. The remote case could not
-// work any other way - every write there is a request, and firing one per
-// keystroke is not an option. What only a device has is not drafted: the panel
-// binds it straight to Device, where it applies when touched, as on the phone
-// (see ISettingsBackend.Device).
+// A server's are a *draft*: edits live here until Save, and Revert drops them.
+// Every write there is a request, and one per keystroke is not an option. This
+// device's apply as they are changed, and what only a device has is bound
+// straight to Device (see ISettingsBackend.Device).
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly ISettingsBackend _backend;
@@ -60,12 +58,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         LogViewer = new LogViewerViewModel(_appSettings, appSettingsStore);
         AiFeatures = new AiFeaturesSettingsViewModel(backend);
         ServerUpdate = new ServerUpdateViewModel(backend);
+        PropertyChanged += (_, e) => OnEdited(e.PropertyName);
+        AiFeatures.PropertyChanged += (_, e) => OnEdited(e.PropertyName);
     }
 
     // The server's version, updates and restart (Capabilities.ServerUpdates).
     public ServerUpdateViewModel ServerUpdate { get; }
 
-    // The AI Features tab (Capabilities.AiFeatures).
+    // The Semantic audio section (Capabilities.AiFeatures).
     public AiFeaturesSettingsViewModel AiFeatures { get; }
 
     private readonly AppSettings _appSettings;
@@ -75,36 +75,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
     // developer's real settings.json.
     private readonly AppSettingsStore? _appSettingsStore;
 
-    // Which of the two remembered tabs is this screen's: a device configuring
-    // itself and a server being configured are different screens with
-    // different tabs, so they cannot share one. PairedServerPicker is the flag
-    // that only the local backend sets - it is the "this device pairs *to*
-    // something" screen.
+    // This device's settings rather than a server's: only the local backend
+    // pairs to anything.
     private bool IsOwnSettings => Capabilities.PairedServerPicker;
 
-    // The tab the reader was last on, by the name SettingsPanel gives its
-    // TabItems - that name is the contract between the two. Empty means they
-    // have never been anywhere but the first tab, and an unknown or currently
-    // invisible name is ignored by the panel rather than corrected here.
-    public string RememberedTab
-    {
-        get => IsOwnSettings ? _appSettings.SettingsTab : _appSettings.ServerSettingsTab;
-        set
-        {
-            if (RememberedTab == value)
-                return;
-
-            if (IsOwnSettings)
-                _appSettings.SettingsTab = value;
-            else
-                _appSettings.ServerSettingsTab = value;
-            PersistPlace();
-        }
-    }
-
-    // Deliberately not the panel's busy flag or its error line: where somebody
-    // left a screen is not worth a spinner, and failing to write it is not
-    // worth a sentence over the settings they came here to change.
     private void PersistPlace()
     {
         if (_appSettingsStore != null)
@@ -216,9 +190,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(PreviewsNoIcon));
     }
 
-    // A picture file's bytes, made into what the server is sent
-    // (ServerIconPicture) before they go. Choosing one clears the emoji here
-    // as the server clears it there.
+    // The picture as drafted: sent, or taken off the server, by Save.
+    private byte[]? _newIconPicture;
+    private bool _removesIconPicture;
+    private IImage? _savedIconPicture;
+
+    private bool IconPictureChanged => _newIconPicture != null || _removesIconPicture;
+
+    // Shrunk here, so what the server gets and what is shown are the same.
     public Task SetIconPictureAsync(byte[] picture) => RunAsync(async ct =>
     {
         if (await Task.Run(() => ServerIconPicture.Prepare(picture), ct) is not { } png)
@@ -227,17 +206,34 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
-        await _backend.SetServerIconAsync(png, ct);
+        _newIconPicture = png;
+        _removesIconPicture = false;
         IconPicture = ServerIconPicture.Decode(png);
         IconEmoji = "";
     });
 
     [RelayCommand]
-    private Task RemoveIconPictureAsync() => RunAsync(async ct =>
+    private void RemoveIconPicture()
     {
-        await _backend.RemoveServerIconAsync(ct);
+        _newIconPicture = null;
+        _removesIconPicture = _savedIconPicture != null;
         IconPicture = null;
-    });
+    }
+
+    private async Task SaveIconPictureAsync(CancellationToken ct)
+    {
+        if (_newIconPicture is { } png)
+            await _backend.SetServerIconAsync(png, ct);
+        else if (_removesIconPicture)
+            await _backend.RemoveServerIconAsync(ct);
+        else
+            return;
+
+        _newIconPicture = null;
+        _removesIconPicture = false;
+        _savedIconPicture = IconPicture;
+        RefreshChanges();
+    }
 
     // This device, when these are its own settings - see ISettingsBackend.
     // Device. Null for a server's.
@@ -269,6 +265,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
             OnPropertyChanged(nameof(CanSyncFromITunes));
             OnPropertyChanged(nameof(CanSyncPlayCountFromITunes));
+            OnPropertyChanged(nameof(CanEditPlayCountSwitch));
+            OnPropertyChanged(nameof(CanEditDateAddedSwitch));
             ApplyAppleMusicFolder();
         }
     }
@@ -353,8 +351,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         set => SetProperty(ref _syncDateAddedFromITunes, value);
     }
 
-    // This device's AI Features tab - its master switch, and Vibe Playlists'
-    // and Endless Play's under it - shown wherever there is a server to make
+    // This device's Semantic audio section, with Vibe Playlist's and Endless
+    // Play's switches - shown wherever there is a server to make
     // them: a paired device, or a browser tab, whose server is its origin.
     // Endless Play is greyed while that server doesn't offer it.
     public bool ShowsAiFeatures => Device != null && _snapshot.PairedServerEndlessPlay != null;
@@ -362,15 +360,72 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool CanEditEndlessPlay => _snapshot.PairedServerEndlessPlay == true;
 
     public string? EndlessPlayNote => _snapshot.PairedServerEndlessPlay == false
-        ? $"Endless Play is off on {ServerName}. Its owner can turn it on in its AI Features settings."
+        ? "Endless Play is off on the server. Its owner can turn it on in its settings."
         : null;
 
-    private string ServerName => string.IsNullOrEmpty(_snapshot.PairedServerName) ? "the server" : _snapshot.PairedServerName;
+    // ── Words that depend on who is paired ────────────────────────────────
+
+    private static readonly string[] WordedForWhoIsPaired =
+    [
+        nameof(NameDescription), nameof(CanEditFolders), nameof(ExampleNote), nameof(RemovedSongsNote),
+        nameof(ShowsRemovedSongsHere), nameof(ShowsOwnSongPathFormat), nameof(AdvertisedHostPlaceholder),
+        nameof(CanEditMusicAppSwitch), nameof(CanEditPlayCountSwitch), nameof(CanEditDateAddedSwitch),
+        nameof(ImportFolderFormatLock), nameof(RenameImportsFromTagsLock), nameof(ImportFileNameFormatLock),
+        nameof(ShowsMusicApp),
+    ];
+
+    public static string VersionTitle { get; } = $"Flower {AppVersion.Display}";
+
+    public string NameDescription => ShowsShareLogs
+        ? "The server shows this name in its device list."
+        : "A server you pair with shows this name in its device list.";
+
+    public static string PairedFoldersNote { get; } = $"Folders can be added or removed only while {ThisDevice.Name} is not paired.";
+    public static string PrivacyNote { get; } = $"Everything that leaves {ThisDevice.Name} is listed in";
+
+    public static string EmojiHint { get; } =
+        OperatingSystem.IsMacOS() ? "Press Control-Command-Space to pick one."
+        : OperatingSystem.IsWindows() ? "Press Windows-period to pick one."
+        : "Type or paste one emoji.";
+
+    public static string TransferDescription { get; } = $"Songs transfer even when {ThisDevice.Name} is not on the local network.";
+    public static string ShareNowPlayingDescription { get; } = $"Lets the server's administrators see the song playing on {ThisDevice.Name}.";
+    public string AdvertisedHostPlaceholder => PublicOrigin is { Length: > 0 } origin && Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        ? uri.Authority : "host:port";
+
+    // What is hidden, and from whom, for either side's list of removed songs.
+    public string RemovedSongsNote => IsOwnSettings
+        ? $"These songs are hidden from {ThisDevice.Name}. Their files stay here until you delete them."
+        : "These songs are hidden from every device. Their files stay on the server until you delete them.";
+
+    // Beside its server's on that server's page, once there is one.
+    public bool ShowsRemovedSongsHere => IsUnpaired && HasRemovedFiles;
+
+    public string ExampleNote => IsOwnSettings
+        ? "Songs already in the library stay where they are."
+        : "Songs already on the server stay where they are.";
+
+    public bool CanEditFolders => CanManageLibrary && LibraryPathsLock.IsEditable;
+
+    // A device that is neither its server's administrator nor on its own has
+    // no use for its Music.app library.
+    public bool ShowsMusicApp => HasAppleMusicFolder && (ShowsITunesSource || ShowsAddSongsFromMusicApp);
+
+    public bool CanEditMusicAppSwitch => CanIntegrateWithITunes && IntegrateWithITunesLock.IsEditable;
+    public bool CanEditPlayCountSwitch => CanSyncPlayCountFromITunes && SyncPlayCountFromITunesLock.IsEditable;
+    public bool CanEditDateAddedSwitch => CanSyncFromITunes && SyncDateAddedFromITunesLock.IsEditable;
+
+    public SettingLock ImportFolderFormatLock => LockFor("ImportFolderFormat");
+    public SettingLock RenameImportsFromTagsLock => LockFor("RenameImportsFromTags");
+    public SettingLock ImportFileNameFormatLock => LockFor("ImportFileNameFormat");
 
     // ── Where added songs go (SongPathFormat) ──────────────────────────────
 
     // A server's always; this device's only where songs can be added to it.
     public bool ShowsSongPathFormat => Device == null || Device.AcceptsDroppedSongs;
+
+    // This device's own format, which a paired one leaves to its server.
+    public bool ShowsOwnSongPathFormat => ShowsSongPathFormat && !(Device != null && _snapshot.IsPairedToServer);
 
     // Not on a paired device, which files by its server's format; nor where
     // the server's configuration sets it (LockFor).
@@ -383,8 +438,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool CanEditSongFileNameFormat => CanEditSongPathFormat && RenamesSongsFromTags;
 
     public string? SongPathFormatNote => Device != null && _snapshot.IsPairedToServer
-        ? $"Set by {ServerName}. Songs added here go where {ServerName} files them."
-          + (Device.AdministersPairedServer ? $" Change it in {ServerName}'s settings: select {ServerName} in the sidebar." : "")
+        ? "The server decides where added songs are filed."
         : null;
 
     private string _songFolderFormat = "";
@@ -502,36 +556,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool HasFingerprint => !string.IsNullOrEmpty(_snapshot.Fingerprint);
     public string ITunesLibraryDescription => _snapshot.ITunesLibraryDescription;
 
-    // Read-only, one row per origin. An operator deciding whether to open this
-    // server to the internet, or what to type into a client that cannot discover
-    // it, needs the address in front of them - it is not knowable from a browser
-    // tab that reached the server through a proxy, or from a phone that has never
-    // been on this LAN. A list rather than one newline-joined block because each
-    // address is its own thing to click, copy and read (see SettingsPanel's
-    // General tab), and a wrapped block of them all ran together.
-    // Grouped by how the origin names the server (see ServerAddressKind), in a
-    // fixed order rather than the order the server happened to report them: a
-    // hostname works from anywhere and is the one to hand out, IPv4 is what the
-    // rest of the house understands, IPv6 last. Empty groups are dropped.
-    public IReadOnlyList<ServerAddressGroup> AddressGroups =>
-        _snapshot.Addresses
-            .Select(a => new ServerAddressRow(a))
-            .GroupBy(r => r.Kind)
-            .OrderBy(g => g.Key switch
-            {
-                ServerAddressKind.Hostname => 0,
-                ServerAddressKind.IPv4 => 1,
-                _ => 2,
-            })
-            .Select(g => new ServerAddressGroup(
-                g.Key switch
-                {
-                    ServerAddressKind.Hostname => "By name",
-                    ServerAddressKind.IPv4 => "IPv4",
-                    _ => "IPv6",
-                },
-                g.ToList()))
-            .ToList();
+    // Read-only, one row per origin, by form. An operator deciding what to type into a
+    // client that cannot discover the server needs them in front of them.
+    public IReadOnlyList<ServerAddressGroup> AddressGroups => ServerAddressGroup.From(_snapshot.Addresses);
     public bool HasAddresses => _snapshot.Addresses.Count > 0;
 
     // Sits under the switch that opens this server to the internet, because it
@@ -579,17 +606,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public bool IsPubliclyUnreachable => HasPublicReachability && !IsPubliclyReachable;
 
+    public string? PublicOrigin => _snapshot.PublicOrigin;
+
+    // Whether the server, as saved, answers the internet.
+    public bool AcceptsInternet => _snapshot.AllowPublicAccess;
+
     public string PublicReachabilityMessage => _snapshot.PublicReachability switch
     {
-        "Reachable" =>
-            $"Reachable from the internet at {_snapshot.PublicOrigin}. Paired devices are told to use it when they are away from this network.",
+        "Reachable" => $"{_snapshot.PublicOrigin} led back to the server.",
         "OtherServerAnswered" =>
-            $"Something other than this server answered at {_snapshot.PublicOrigin}. Check that your router forwards that port to this machine.",
+            $"Something other than the server answered at {_snapshot.PublicOrigin}. Check that your router forwards that port to it.",
         _ =>
-            $"Could not reach this server at {_snapshot.PublicOrigin}. Check that your router forwards that port to this machine. Some routers cannot connect back to themselves, so this can be a false alarm: try from a phone off WiFi.",
+            $"Nothing answered at {_snapshot.PublicOrigin}. Check that your router forwards that port to the server. Some routers cannot connect back to themselves, so try from a phone off Wi-Fi.",
     };
 
-    public string VersionDisplay => _snapshot.Version is { Length: > 0 } version ? $"Version {version}" : "";
+    public string? Version => _snapshot.Version;
+
+    // This device with no server, whose Settings then offer one to pair with.
+    public bool IsUnpaired => IsOwnSettings && !_snapshot.IsPairedToServer;
 
     // See SettingsSnapshot.IsPairedToServer. A server always manages its own
     // library; a device that pairs to one stops managing its own the moment it
@@ -602,38 +636,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public bool HasDevices => Devices.Count > 0;
 
-    // Raised when the Devices tab's content should be rebuilt.
-    public event EventHandler? DeviceListChanged;
-
     public async Task LoadAsync(CancellationToken ct = default)
     {
         IsBusy = true;
         try
         {
-            _snapshot = await _backend.LoadAsync(ct);
+            var snapshot = await _backend.LoadAsync(ct);
+            if (!HasChanges)
+                _snapshot = snapshot;
 
-            Alias = _snapshot.Alias;
-            IconEmoji = _snapshot.IconEmoji;
-            if (Capabilities.ServerIconPicker)
-                IconPicture = _snapshot.HasIconPicture ? ServerIconPicture.Decode(await _backend.LoadServerIconAsync(ct)) : null;
-            _integrateWithITunes = _snapshot.IntegrateWithITunes;
-            OnPropertyChanged(nameof(IntegrateWithITunes));
-            SyncPlayCountFromITunes = _snapshot.SyncPlayCountFromITunes;
-            SyncDateAddedFromITunes = _snapshot.SyncDateAddedFromITunes;
-            AdvertisedHost = _snapshot.AdvertisedHost;
-            AdvertiseOnLan = _snapshot.AdvertiseOnLan;
-            TrustTailscaleRange = _snapshot.TrustTailscaleRange;
-            AllowPublicAccess = _snapshot.AllowPublicAccess;
-            AiFeatures.Load(_snapshot);
-            AllowedCidrsText = string.Join(Environment.NewLine, _snapshot.AllowedCidrs);
-            SongFolderFormat = _snapshot.ImportFolderFormat;
-            RenamesSongsFromTags = _snapshot.RenameImportsFromTags;
-            SongFileNameFormat = _snapshot.ImportFileNameFormat;
-
-            _paths.Clear();
-            _paths.AddRange(_snapshot.LibraryPaths);
-            _originalPaths = _snapshot.LibraryPaths.ToList();
-            RefreshPathRows();
+            // Something changed and not saved outlives a refresh of the rest.
+            if (!HasChanges)
+            {
+                if (Capabilities.ServerIconPicker)
+                    _savedIconPicture = _snapshot.HasIconPicture ? ServerIconPicture.Decode(await _backend.LoadServerIconAsync(ct)) : null;
+                ShowSaved();
+            }
 
             OnPropertyChanged(nameof(DataDirectory));
             OnPropertyChanged(nameof(AddressGroups));
@@ -651,17 +669,21 @@ public sealed partial class SettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(SyncPlayCountFromITunesLock));
             OnPropertyChanged(nameof(SyncDateAddedFromITunesLock));
             OnPropertyChanged(nameof(AllowPublicAccessLock));
+            OnPropertyChanged(nameof(Fingerprint));
+            OnPropertyChanged(nameof(Version));
+            OnPropertyChanged(nameof(IsUnpaired));
             OnPropertyChanged(nameof(ShowsAiFeatures));
             OnPropertyChanged(nameof(CanEditEndlessPlay));
             OnPropertyChanged(nameof(EndlessPlayNote));
             OnPropertyChanged(nameof(HasAdvertisedAs));
             OnPropertyChanged(nameof(AdvertisedAsMessage));
             OnPropertyChanged(nameof(HasPublicReachability));
+            OnPropertyChanged(nameof(PublicOrigin));
+            OnPropertyChanged(nameof(AcceptsInternet));
             OnPropertyChanged(nameof(IsPubliclyReachable));
             OnPropertyChanged(nameof(IsPubliclyUnreachable));
             OnPropertyChanged(nameof(PublicReachabilityMessage));
             OnPropertyChanged(nameof(ITunesLibraryDescription));
-            OnPropertyChanged(nameof(VersionDisplay));
             OnPropertyChanged(nameof(CanManageLibrary));
             OnPropertyChanged(nameof(ShowsShareLogs));
             OnPropertyChanged(nameof(HasAppleMusicFolder));
@@ -678,6 +700,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(CanEditSongPathFormat));
             OnPropertyChanged(nameof(CanEditSongFileNameFormat));
             OnPropertyChanged(nameof(SongPathFormatNote));
+            foreach (var worded in WordedForWhoIsPaired)
+                OnPropertyChanged(worded);
 
             // Only ask a backend that actually has a roster. LocalSettingsBackend
             // throws NotSupportedException from LoadDevicesAsync (a client
@@ -690,10 +714,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
             await RefreshRemovedFilesAsync(ct);
             await AiFeatures.RefreshAsync(ct);
+            await RefreshLibraryStatusAsync(ct);
             _ = ServerUpdate.LoadAsync(ct);
 
             IsLoaded = true;
-            DeviceListChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
@@ -705,44 +729,277 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    // ── The server's library, as it stands ────────────────────────────────
+
+    private AdminLibraryStatusDto? _libraryStatus;
+
+    public bool HasLibraryStatus => _libraryStatus != null;
+
+    public string SongCountText => _libraryStatus switch
+    {
+        null => "",
+        { TrackCount: 1 } => "1 song",
+        { TrackCount: var count } => $"{count:N0} songs",
+    };
+
+    // For the footer of the server's folders.
+    public string LibraryStatusText => $"{SongCountText} · {LastScanText}";
+
+    public string LastScanText => _libraryStatus switch
+    {
+        { Rescanning: true, SongsScanned: { } done, SongsToScan: > 0 and { } total } => $"Scanning: {done:N0} of {total:N0}",
+        { Rescanning: true } => "Scanning now",
+        { LastError: { Length: > 0 } } => "The last scan failed",
+        { LastCompletedAt: { } at } => $"Scanned {SpokenTime.On(at, DateTimeOffset.Now)}",
+        _ => "Not scanned yet",
+    };
+
+    // Best effort: these lines are left out rather than the page failed.
+    private async Task RefreshLibraryStatusAsync(CancellationToken ct = default)
+    {
+        if (!Capabilities.ServerNetwork)
+            return;
+
+        try
+        {
+            _libraryStatus = await _backend.GetLibraryStatusAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogDebug(ex, "Could not read how the server's library stands");
+        }
+
+        OnPropertyChanged(nameof(HasLibraryStatus));
+        OnPropertyChanged(nameof(SongCountText));
+        OnPropertyChanged(nameof(LastScanText));
+        OnPropertyChanged(nameof(LibraryStatusText));
+    }
+
+    // What changes by itself on the server's page while it is looked at: its
+    // devices, what they play, and its library. Says nothing of a failure,
+    // which on a timer is one dropped request.
+    public async Task RefreshLiveAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            if (Capabilities.TrustedDevices)
+                await RefreshDevicesAsync(ct);
+            await RefreshLibraryStatusAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogDebug(ex, "Could not refresh the server's page");
+        }
+    }
+
+    private void ShowSaved()
+    {
+        _isShowingSaved = true;
+        try
+        {
+            Alias = _snapshot.Alias;
+            IconEmoji = _snapshot.IconEmoji;
+            _newIconPicture = null;
+            _removesIconPicture = false;
+            IconPicture = _savedIconPicture;
+            IntegrateWithITunes = _snapshot.IntegrateWithITunes;
+            SyncPlayCountFromITunes = _snapshot.SyncPlayCountFromITunes;
+            SyncDateAddedFromITunes = _snapshot.SyncDateAddedFromITunes;
+            AdvertisedHost = _snapshot.AdvertisedHost;
+            AdvertiseOnLan = _snapshot.AdvertiseOnLan;
+            TrustTailscaleRange = _snapshot.TrustTailscaleRange;
+            AllowPublicAccess = _snapshot.AllowPublicAccess;
+            AiFeatures.Load(_snapshot);
+            AllowedCidrsText = string.Join(Environment.NewLine, _snapshot.AllowedCidrs);
+            SongFolderFormat = _snapshot.ImportFolderFormat;
+            RenamesSongsFromTags = _snapshot.RenameImportsFromTags;
+            SongFileNameFormat = _snapshot.ImportFileNameFormat;
+
+            _paths.Clear();
+            _paths.AddRange(_snapshot.LibraryPaths);
+            _originalPaths = _snapshot.LibraryPaths.ToList();
+            RefreshPathRows();
+        }
+        finally
+        {
+            _isShowingSaved = false;
+        }
+
+        _saved = BuildDraft();
+        RefreshChanges();
+    }
+
+    // ── What is changed and not saved ─────────────────────────────────────
+    //
+    // This device's settings apply as they are changed (ApplySoon). A server's
+    // are a draft, compared here with what it last said, for the page to say
+    // how many differ and offer Revert and Save.
+
+    private SettingsDraft? _saved;
+    private bool _isShowingSaved;
+    private IReadOnlyList<string> _changes = [];
+
+    // By SettingsDraft's own names.
+    private static readonly Dictionary<string, Func<SettingsDraft, object>> DraftedSettings = new()
+    {
+        [nameof(SettingsDraft.Alias)] = d => d.Alias.Trim(),
+        [nameof(SettingsDraft.IconEmoji)] = d => d.IconEmoji,
+        [nameof(SettingsDraft.LibraryPaths)] = d => string.Join('\n', d.LibraryPaths),
+        [nameof(SettingsDraft.IntegrateWithITunes)] = d => d.IntegrateWithITunes,
+        [nameof(SettingsDraft.SyncPlayCountFromITunes)] = d => d.SyncPlayCountFromITunes,
+        [nameof(SettingsDraft.SyncDateAddedFromITunes)] = d => d.SyncDateAddedFromITunes,
+        [nameof(SettingsDraft.AdvertisedHost)] = d => d.AdvertisedHost.Trim(),
+        [nameof(SettingsDraft.AdvertiseOnLan)] = d => d.AdvertiseOnLan,
+        [nameof(SettingsDraft.TrustTailscaleRange)] = d => d.TrustTailscaleRange,
+        [nameof(SettingsDraft.AllowedCidrs)] = d => string.Join('\n', d.AllowedCidrs),
+        [nameof(SettingsDraft.AllowPublicAccess)] = d => d.AllowPublicAccess,
+        [nameof(SettingsDraft.VibeEnabled)] = d => d.VibeEnabled,
+        [nameof(SettingsDraft.EndlessPlayEnabled)] = d => d.EndlessPlayEnabled,
+        [nameof(SettingsDraft.VibeClipsPerSong)] = d => d.VibeClipsPerSong,
+        [nameof(SettingsDraft.ImportFolderFormat)] = d => d.ImportFolderFormat,
+        [nameof(SettingsDraft.RenameImportsFromTags)] = d => d.RenameImportsFromTags,
+        [nameof(SettingsDraft.ImportFileNameFormat)] = d => d.ImportFileNameFormat,
+    };
+
+    // The properties here and on AiFeatures that hold one of those.
+    private static readonly HashSet<string> EditedProperties =
+    [
+        nameof(Alias), nameof(IconEmoji), nameof(IconPicture), nameof(IntegrateWithITunes), nameof(SyncPlayCountFromITunes),
+        nameof(SyncDateAddedFromITunes), nameof(AdvertisedHost), nameof(AdvertiseOnLan), nameof(TrustTailscaleRange),
+        nameof(AllowPublicAccess), nameof(AllowedCidrsText), nameof(SongFolderFormat), nameof(RenamesSongsFromTags),
+        nameof(SongFileNameFormat), nameof(AiFeaturesSettingsViewModel.VibeEnabled),
+        nameof(AiFeaturesSettingsViewModel.EndlessPlayEnabled), nameof(AiFeaturesSettingsViewModel.ClipsPerSong),
+    ];
+
+    // Typed rather than picked, so applied once the typing pauses.
+    private static readonly HashSet<string> TypedProperties =
+        [nameof(Alias), nameof(SongFolderFormat), nameof(SongFileNameFormat)];
+
+    public bool HasChanges => _changes.Count > 0;
+
+    public string ChangesText => _changes.Count == 1 ? "1 change not saved" : $"{_changes.Count} changes not saved";
+
+    // For a text box to mark itself with, where a switch shows its own state.
+    public bool IsAliasChanged => _changes.Contains(nameof(SettingsDraft.Alias));
+    public bool IsAdvertisedHostChanged => _changes.Contains(nameof(SettingsDraft.AdvertisedHost));
+    public bool AreAllowedCidrsChanged => _changes.Contains(nameof(SettingsDraft.AllowedCidrs));
+    public bool IsSongFolderFormatChanged => _changes.Contains(nameof(SettingsDraft.ImportFolderFormat));
+    public bool IsSongFileNameFormatChanged => _changes.Contains(nameof(SettingsDraft.ImportFileNameFormat));
+
+    private void OnEdited(string? property)
+    {
+        if (_isShowingSaved || _saved == null || property == null || !EditedProperties.Contains(property))
+            return;
+
+        if (IsOwnSettings)
+            ApplySoon(TypedProperties.Contains(property));
+        else
+            RefreshChanges();
+    }
+
+    private void RefreshChanges()
+    {
+        if (IsOwnSettings || _saved == null)
+            return;
+
+        var draft = BuildDraft();
+        var changes = DraftedSettings.Where(s => !s.Value(draft).Equals(s.Value(_saved))).Select(s => s.Key).ToList();
+        if (IconPictureChanged && !changes.Contains(nameof(SettingsDraft.IconEmoji)))
+            changes.Add(nameof(SettingsDraft.IconEmoji));
+        if (changes.SequenceEqual(_changes))
+            return;
+
+        _changes = changes;
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(ChangesText));
+        OnPropertyChanged(nameof(IsAliasChanged));
+        OnPropertyChanged(nameof(IsAdvertisedHostChanged));
+        OnPropertyChanged(nameof(AreAllowedCidrsChanged));
+        OnPropertyChanged(nameof(IsSongFolderFormatChanged));
+        OnPropertyChanged(nameof(IsSongFileNameFormatChanged));
+    }
+
+    [RelayCommand]
+    private void Revert()
+    {
+        ErrorMessage = null;
+        ShowSaved();
+    }
+
+    [RelayCommand]
+    private Task SaveChangesAsync() => SaveAsync();
+
+    // How long typing has to pause before it is applied.
+    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(700);
+
+    private int _applyRequest;
+    private bool _applyPending;
+
+    private async void ApplySoon(bool typed)
+    {
+        var request = ++_applyRequest;
+        _applyPending = true;
+        if (typed)
+            await Task.Delay(TypingPause);
+        if (request == _applyRequest)
+            await ApplyPendingAsync();
+    }
+
+    // Applies what was typed without waiting for the pause: the page is going.
+    public Task ApplyPendingAsync()
+    {
+        if (!_applyPending)
+            return Task.CompletedTask;
+
+        _applyPending = false;
+        return SaveAsync();
+    }
+
+    private SettingsDraft BuildDraft() => new()
+    {
+        Alias = Alias,
+        IconEmoji = ServerIcon.CleanEmoji(IconEmoji),
+        LibraryPaths = _paths.ToList(),
+        LibraryPathsChanged = !_paths.ToHashSet(PathsFor(_paths).RootComparer).SetEquals(_originalPaths),
+        IntegrateWithITunes = IntegrateWithITunes,
+        SyncPlayCountFromITunes = SyncPlayCountFromITunes,
+        SyncDateAddedFromITunes = SyncDateAddedFromITunes,
+        AdvertisedHost = AdvertisedHost,
+        AdvertiseOnLan = AdvertiseOnLan,
+        TrustTailscaleRange = TrustTailscaleRange,
+        AllowPublicAccess = AllowPublicAccess,
+        VibeEnabled = AiFeatures.VibeEnabled,
+        EndlessPlayEnabled = AiFeatures.EndlessPlayEnabled,
+        VibeClipsPerSong = AiFeatures.ClipsPerSong,
+        ImportFolderFormat = SongFolderFormat,
+        RenameImportsFromTags = RenamesSongsFromTags,
+        ImportFileNameFormat = SongFileNameFormat,
+        AllowedCidrs = ParseCidrs(),
+    };
+
+    // One save at a time: two switches flicked in a row are two of them.
+    private readonly SemaphoreSlim _saving = new(1, 1);
+
     public async Task<bool> SaveAsync(CancellationToken ct = default)
     {
+        await _saving.WaitAsync(ct);
         IsBusy = true;
         ErrorMessage = null;
         try
         {
-            // Reordering never happens (Add always appends, Remove just removes),
-            // so a set comparison against what this screen opened with is enough
-            // to answer "does this need a rescan".
-            var pathsChanged = !_paths.ToHashSet(PathsFor(_paths).RootComparer)
-                .SetEquals(_originalPaths);
-
-            StatusMessage = await _backend.SaveAsync(new SettingsDraft
-            {
-                Alias = Alias,
-                IconEmoji = ServerIcon.CleanEmoji(IconEmoji),
-                LibraryPaths = _paths.ToList(),
-                LibraryPathsChanged = pathsChanged,
-                IntegrateWithITunes = IntegrateWithITunes,
-                SyncPlayCountFromITunes = SyncPlayCountFromITunes,
-                SyncDateAddedFromITunes = SyncDateAddedFromITunes,
-                AdvertisedHost = AdvertisedHost,
-                AdvertiseOnLan = AdvertiseOnLan,
-                TrustTailscaleRange = TrustTailscaleRange,
-                AllowPublicAccess = AllowPublicAccess,
-                AiFeaturesEnabled = AiFeatures.Enabled,
-                VibeEnabled = AiFeatures.VibeEnabled,
-                EndlessPlayEnabled = AiFeatures.EndlessPlayEnabled,
-                VibeClipsPerSong = AiFeatures.ClipsPerSong,
-                ImportFolderFormat = SongFolderFormat,
-                RenameImportsFromTags = RenamesSongsFromTags,
-                ImportFileNameFormat = SongFileNameFormat,
-                AllowedCidrs = ParseCidrs(),
-            }, ct);
-
-            _originalPaths = _paths.ToList();
+            var draft = BuildDraft();
+            StatusMessage = await _backend.SaveAsync(draft, ct);
+            _saved = draft;
+            _originalPaths = draft.LibraryPaths;
+            await SaveIconPictureAsync(ct);
+            RefreshChanges();
             AiFeatures.Saved();
             await AiFeatures.RefreshAsync(ct);
+
+            // What the server makes of it: an address opened to the internet
+            // is only checked once the setting is in.
+            if (!IsOwnSettings && !HasChanges)
+                await LoadAsync(ct);
             return true;
         }
         catch (Exception ex)
@@ -753,8 +1010,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+            _saving.Release();
         }
     }
+
 
     private PathRules PathsFor(IEnumerable<string> paths) =>
         IsOwnSettings ? PathRules.For(paths) : _snapshot.Paths;
@@ -765,7 +1024,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
 
         _paths.Add(path);
+        OnPathsEdited();
+    }
+
+    private void OnPathsEdited()
+    {
         RefreshPathRows();
+        if (IsOwnSettings)
+            ApplySoon(typed: false);
+        else
+            RefreshChanges();
     }
 
     [RelayCommand]
@@ -775,7 +1043,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
 
         _paths.RemoveAll(p => PathsFor(_paths).RootComparer.Equals(p, row.Path));
-        RefreshPathRows();
+        OnPathsEdited();
     }
 
     [RelayCommand]
@@ -785,10 +1053,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             await _backend.RescanAsync(ct);
             StatusMessage = "Scanning the library folders.";
+            await RefreshLibraryStatusAsync(ct);
         });
     }
 
-    // Straight away rather than on Save, like Forget on the Devices tab: it is
+    // Straight away rather than on Save, like Forget: it is
     // an action on the library, not a setting waiting to be committed.
     [RelayCommand]
     private Task RestoreRemovedFileAsync(RemovedFileRow? row) =>
@@ -824,7 +1093,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private bool _deleteRemovedFilesArmed;
 
     public string DeleteRemovedFilesLabel => !_deleteRemovedFilesArmed
-        ? "Delete Files…"
+        ? "Delete files…"
         : RemovedFiles.Count == 1 ? "Delete 1 file for good?" : $"Delete {RemovedFiles.Count} files for good?";
 
     private void DisarmDeleteRemovedFiles()
@@ -858,6 +1127,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         foreach (var row in await _backend.LoadRemovedFilesAsync(ct))
             RemovedFiles.Add(row);
         OnPropertyChanged(nameof(HasRemovedFiles));
+        OnPropertyChanged(nameof(ShowsRemovedSongsHere));
         OnPropertyChanged(nameof(CanRestoreAllRemovedFiles));
         DisarmDeleteRemovedFiles();
     }
@@ -871,7 +1141,27 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool PairingCodeGrantsAdmin
     {
         get => _pairingCodeGrantsAdmin;
-        set => SetProperty(ref _pairingCodeGrantsAdmin, value);
+        set
+        {
+            if (!SetProperty(ref _pairingCodeGrantsAdmin, value))
+                return;
+            OnPropertyChanged(nameof(InviteGrantsText));
+            OnPropertyChanged(nameof(InviteGrantsActionText));
+        }
+    }
+
+    public string InviteGrantsText => PairingCodeGrantsAdmin
+        ? "Can also change settings and manage devices"
+        : "Can listen and keep its own playlists";
+
+    public string InviteGrantsActionText => PairingCodeGrantsAdmin ? "Make listener" : "Make administrator";
+
+    // A code already made grants what it was made for, so another replaces it.
+    [RelayCommand]
+    private Task ToggleInviteGrantsAsync()
+    {
+        PairingCodeGrantsAdmin = !PairingCodeGrantsAdmin;
+        return PairingCode.Length > 0 ? IssuePairingCodeAsync() : Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -879,7 +1169,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var grantsAdmin = PairingCodeGrantsAdmin;
         (PairingCode, PairingInvite) = await _backend.IssuePairingCodeAsync(grantsAdmin, ct);
-        StatusMessage = "Enter this code on the new device.";
     });
 
     [RelayCommand]
@@ -976,8 +1265,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     // appending its first line underneath it.
     private bool _logHasContent;
 
-    // Called by SettingsPanel as the Logs tab comes and goes (including the
-    // panel itself being unloaded). Polling a server every two seconds for a
+    // Called by ServerPageViewModel as the Logs tab comes and goes (including
+    // the page itself being left). Polling a server every two seconds for a
     // pane nobody is looking at would be pure waste, and on a browser tab
     // administering a remote server it would also be the only traffic left once
     // the reader moved on.
@@ -1152,9 +1441,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public async Task RefreshDevicesAsync(CancellationToken ct = default)
     {
-        Devices.Clear();
-        foreach (var device in await _backend.LoadDevicesAsync(ct))
-            Devices.Add(device);
+        MergeDevices(await _backend.LoadDevicesAsync(ct));
 
         // Keep the Logs tab's list in step with the roster it names - but only
         // when that roster has actually changed. This runs on every load,
@@ -1168,10 +1455,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
         // row - and a picker listing each of them, to open onto "nothing has
         // arrived from this device", is mostly noise. The Devices tab still
         // lists everyone, which is where forgetting them happens.
-        var sources = new List<LogSourceRow> { new("This server", null) };
+        var sources = new List<LogSourceRow> { new("Server", null, "Its own log") };
         sources.AddRange(Devices
             .Where(device => device.HasLog)
-            .Select(device => new LogSourceRow(device.Alias, device.Fingerprint, device.LastSeenDisplay)));
+            .Select(device => new LogSourceRow(
+                device.Alias, device.Fingerprint,
+                Devices.Count(d => d.HasLog && d.Alias == device.Alias) > 1 ? $"Shared, paired {device.ApprovedAt.LocalDateTime:d}" : "Shared")));
         if (!LogSources.SequenceEqual(sources))
         {
             LogSources.Clear();
@@ -1190,6 +1479,36 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SelectedLogSource = LogSources.FirstOrDefault(s => (s.Fingerprint ?? "") == wanted) ?? LogSources[0];
 
         OnPropertyChanged(nameof(HasDevices));
+        OnPropertyChanged(nameof(DeviceCountText));
+        OnPropertyChanged(nameof(SharesNoLogs));
+    }
+
+    public string DeviceCountText => Devices.Count == 1 ? "1 device" : $"{Devices.Count} devices";
+    public bool SharesNoLogs => LogSources.Count <= 1;
+
+    // Keeps the row of a device that is still there.
+    private void MergeDevices(IReadOnlyList<TrustedPeerRow> loaded)
+    {
+        var ordered = loaded.OrderByDescending(d => d.IsThisDevice).ToList();
+        for (var i = Devices.Count - 1; i >= 0; i--)
+        {
+            if (ordered.All(d => d.Fingerprint != Devices[i].Fingerprint || d.Alias != Devices[i].Alias))
+                Devices.RemoveAt(i);
+        }
+
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var at = Devices.ToList().FindIndex(d => d.Fingerprint == ordered[i].Fingerprint);
+            if (at < 0)
+            {
+                Devices.Insert(i, ordered[i]);
+                continue;
+            }
+
+            Devices[at].Update(ordered[i]);
+            if (at != i)
+                Devices.Move(at, i);
+        }
     }
 
     // Turning the iTunes integration on - a server's switch; the app has none,
@@ -1212,15 +1531,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
     // which re-adopts the folder on every scan for as long as this is on.
     private void ApplyAppleMusicFolder()
     {
-        if (!IsLoaded || !IntegrateWithITunes || _snapshot.AppleMusicFolder is not { } folder)
+        if (_isShowingSaved || !IsLoaded || !IntegrateWithITunes || _snapshot.AppleMusicFolder is not { } folder)
             return;
 
         if (_paths.Contains(folder, PathsFor(_paths.Append(folder)).RootComparer))
             return;
 
         _paths.Add(folder);
-        RefreshPathRows();
+        OnPathsEdited();
     }
+
+    public bool HasLibraryPaths => LibraryPaths.Count > 0;
 
     private void RefreshPathRows()
     {
@@ -1229,6 +1550,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             LibraryPaths.Add(new LibraryPathRow(path, _backend.CountSongsUnder(path)));
         foreach (var path in _snapshot.FlowersOwnFolders)
             LibraryPaths.Add(new LibraryPathRow(path, _backend.CountSongsUnder(path), IsFlowers: true));
+        OnPropertyChanged(nameof(HasLibraryPaths));
     }
 
     private List<string> ParseCidrs() =>

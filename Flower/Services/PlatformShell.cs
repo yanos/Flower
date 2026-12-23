@@ -41,7 +41,7 @@ public static class PlatformShell
     public static string RevealLabel =>
         OperatingSystem.IsMacOS() ? "Show in Finder"
         : OperatingSystem.IsWindows() ? "Show in Explorer"
-        : "Show in File Manager";
+        : "Show in file manager";
 
     // Opens a folder itself, rather than selecting it within its parent.
     public static bool OpenFolder(string path)

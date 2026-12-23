@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.GeneralSection"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Resources>
+    <conv:EnumIndexConverter x:Key="EnumIndex"/>
+  </UserControl.Resources>
+
+  <StackPanel Classes="settingsSections">
+    <StackPanel Classes="settingsSection">
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="wide" Title="Name" Description="{Binding NameDescription}">
+            <controls:TextInput Classes="setting" Text="{Binding Alias, Mode=TwoWay}" ShowsClearButton="False" AutomationProperties.Name="Name"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="wide" Title="App data" IsVisible="{Binding Capabilities.RevealInFileManager}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <SelectableTextBlock Classes="mono" Text="{Binding DataDirectory}" MaxWidth="300" TextWrapping="NoWrap" TextTrimming="PrefixCharacterEllipsis"
+                                   ToolTip.Tip="{Binding DataDirectory}"
+                                   Foreground="{DynamicResource AppTextValueBrush}" VerticalAlignment="Center"/>
+              <Button Classes="standard secondary row" Content="{x:Static services:PlatformShell.RevealLabel}" Command="{Binding Device.OpenAppDataLocationCommand}"/>
+            </StackPanel>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" DataContext="{Binding Device.Updates}" x:DataType="vm:AppUpdatesViewModel"
+                IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Device.Updates, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+      <TextBlock Classes="settingsHeading" Text="Updates"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).VersionTitle}" Description="{Binding Status}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="standard secondary row" Content="Check now" Command="{Binding CheckNowCommand}"/>
+              <Button Classes="standard primary row" Content="Install" Command="{Binding InstallCommand}"
+                      IsVisible="{Binding Available, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            </StackPanel>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Check automatically">
+            <ToggleButton Classes="switch" IsChecked="{Binding CheckAutomatically, Mode=TwoWay}" AutomationProperties.Name="Check automatically"/>
+          </controls:SettingRow>
+
+          <controls:SettingRow Classes="wide" Title="Channel" Description="{Binding ChannelNote}" IsEnabled="{Binding !IsInstalling}">
+            <ListBox Classes="segmented" AutomationProperties.Name="Update channel"
+                     SelectedIndex="{Binding Channel, Mode=TwoWay, Converter={StaticResource EnumIndex}}">
+              <ListBoxItem>Stable</ListBoxItem>
+              <ListBoxItem>Beta</ListBoxItem>
+              <ListBoxItem>Dev</ListBoxItem>
+            </ListBox>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection" IsVisible="{Binding Device.Updates, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}">
+      <TextBlock Classes="settingsHeading" Text="Updates"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="{Binding VersionTitle}" Description="Updates come from where Flower was installed."/>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Diagnostics"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Log">
+            <Button Classes="standard secondary row" Content="Show log…" Command="{Binding Device.OpenLogWindowCommand}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Title="Resources" Description="{Binding Device.Resources.SummaryText, FallbackValue=''}"
+                               ToolTip.Tip="{Binding Device.Resources.DetailText, FallbackValue=''}"/>
+          <controls:SettingRow Title="Show frame timing"
+                               Description="Draws redraw timing over the window until Flower quits.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.ShowsFrameMeter, Mode=TwoWay}" AutomationProperties.Name="Show frame timing"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

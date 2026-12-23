@@ -58,25 +58,19 @@ public class MusicLibrarySettings
     // meant the useful half of the integration was the half nobody had on.
     public bool SyncDateAddedFromITunes { get; set; } = true;
 
-    // The master switch over every AI feature - a model this host runs on
-    // its own songs, for now only Vibe Playlists (SemanticAudioEngine,
-    // docs/VIBE-PLAYLIST-PLAN.md). Off by default: turning it on downloads a
-    // 330 MB model and has this host listen to every song it owns, which is
-    // hours of a CPU, so it is the owner's to ask for. Turning it off deletes
-    // every model and everything they worked out. On a server it covers every
-    // device paired to it, and a paired device's own value is never consulted.
-    public bool AiFeaturesEnabled { get; set; }
-
-    // Each AI feature's own switch, which counts only while AiFeaturesEnabled
-    // is on. On by default, so the master switch turned on is every feature
-    // on; turning one off deletes what only it used, as the master does.
-    public bool VibeEnabled { get; set; } = true;
+    // Vibe Playlists, made by a model this host runs on its own songs
+    // (SemanticAudioEngine, docs/VIBE-PLAYLIST-PLAN.md). Off by default:
+    // turning on this or Endless Play downloads a 330 MB model and has this
+    // host listen to every song it owns, which is hours of a CPU, so it is the
+    // owner's to ask for. Turning both off deletes the model and everything it
+    // worked out. On a server it covers every device paired to it, and a
+    // paired device's own value is never consulted.
+    public bool VibeEnabled { get; set; }
 
     // Endless Play: a queue that runs out is carried on with songs that sound
     // like the last few played (docs/VIBE-PLAYLIST-PLAN.md, "Endless Play").
     // The host's switch, which offers it; each device has its own switch for
-    // whether it wants it (AppSettings.EndlessPlay). Off by default, unlike
-    // VibeEnabled: it changes what plays without anyone asking.
+    // whether it wants it (AppSettings.EndlessPlay).
     public bool EndlessPlayEnabled { get; set; }
 
     // The owner's pause on the listening (SemanticAudioEngine.SetPaused):
@@ -84,18 +78,11 @@ public class MusicLibrarySettings
     // Pause button rather than its Save.
     public bool SemanticAudioPaused { get; set; }
 
-    // Whether each feature runs here: its switch and the master. Not
-    // settings, so not in settings.json either.
-    [JsonIgnore]
-    public bool RunsVibePlaylists => AiFeaturesEnabled && VibeEnabled;
-
-    [JsonIgnore]
-    public bool RunsEndlessPlay => AiFeaturesEnabled && EndlessPlayEnabled;
-
     // Whether the songs are listened to at all: while any feature needs them.
-    // Off, the model and every analysis are deleted.
+    // Off, the model and every analysis are deleted. Not a setting, so not in
+    // settings.json either.
     [JsonIgnore]
-    public bool RunsSemanticAudio => RunsVibePlaylists || RunsEndlessPlay;
+    public bool RunsSemanticAudio => VibeEnabled || EndlessPlayEnabled;
 
     // How many 10 s clips of each song are listened to: a count spread evenly
     // over the song, or 0 for all of it (ClipGrid.WholeSong). See

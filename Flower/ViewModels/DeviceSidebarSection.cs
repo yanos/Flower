@@ -188,7 +188,7 @@ public sealed class DeviceSidebarSection
     public void SyncPairedServerRow()
     {
         var pinnedItem = _items.FirstOrDefault(i => i.Kind == SidebarItemKind.Device && i.IsPairedServer);
-        if (pinnedItem != null)
+        if (pinnedItem is { IsOrigin: false })
             pinnedItem.IsReachable = _reachability?.IsReachable ?? false;
     }
 
@@ -204,7 +204,7 @@ public sealed class DeviceSidebarSection
     public void UnpinPairedServerRow()
     {
         var pinnedItem = _items.FirstOrDefault(i => i.Kind == SidebarItemKind.Device && i.IsPairedServer);
-        if (pinnedItem == null)
+        if (pinnedItem is null or { IsOrigin: true })
             return;
 
         if (pinnedItem.Device == null)
@@ -268,13 +268,16 @@ public sealed class DeviceSidebarSection
 
         if (headerIndex < 0)
         {
-            _items.Add(new SidebarItem(SidebarItemKind.Header, headerName));
-            _items.Add(item);
+            // Above Settings, which ends the column.
+            var settings = _items.FirstOrDefault(i => i.Kind == SidebarItemKind.Settings);
+            var at = settings == null ? _items.Count : _items.IndexOf(settings);
+            _items.Insert(at, new SidebarItem(SidebarItemKind.Header, headerName));
+            _items.Insert(at + 1, item);
             return;
         }
 
         var insertAt = headerIndex + 1;
-        while (insertAt < _items.Count && _items[insertAt].Kind != SidebarItemKind.Header)
+        while (insertAt < _items.Count && _items[insertAt].Kind == SidebarItemKind.Device)
             insertAt++;
         _items.Insert(insertAt, item);
     }
@@ -302,7 +305,7 @@ public sealed class DeviceSidebarSection
         var index = _items.IndexOf(header);
         if (index < 0)
             return;
-        var stillHasMembers = index + 1 < _items.Count && _items[index + 1].Kind != SidebarItemKind.Header;
+        var stillHasMembers = index + 1 < _items.Count && _items[index + 1].Kind == SidebarItemKind.Device;
         if (!stillHasMembers)
             _items.Remove(header);
     }

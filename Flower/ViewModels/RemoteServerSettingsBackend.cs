@@ -26,7 +26,10 @@ namespace Flower.ViewModels;
 //
 // rescans follows a scan this screen started - a rescan, a save, a restore -
 // into the app's status bar (ServerRescanWatch). Unfollowed when null.
-public sealed class RemoteServerSettingsBackend(ServerAdminClient client, ServerRescanWatch? rescans = null) : ISettingsBackend
+// ownFingerprint picks this device out of the server's list; a browser tab knows
+// its own only once it has a key.
+public sealed class RemoteServerSettingsBackend(
+    ServerAdminClient client, ServerRescanWatch? rescans = null, Func<Task<string?>>? ownFingerprint = null) : ISettingsBackend
 {
     private ServerSettingsDto? _lastLoaded;
 
@@ -79,7 +82,6 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
             DataDirectory = settings.DataDirectory,
             Version = settings.Version,
             Fingerprint = settings.Fingerprint,
-            AiFeaturesEnabled = settings.AiFeaturesEnabled,
             VibeEnabled = settings.VibeEnabled,
             EndlessPlayEnabled = settings.EndlessPlayEnabled,
             VibeClipsPerSong = settings.VibeClipsPerSong,
@@ -108,7 +110,6 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
                 draft.SyncDateAddedFromITunes,
                 draft.AllowPublicAccess,
                 draft.IconEmoji,
-                draft.AiFeaturesEnabled,
                 draft.VibeEnabled,
                 draft.VibeClipsPerSong,
                 draft.EndlessPlayEnabled,
@@ -149,8 +150,10 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
     // would mean pulling the whole thing over the wire just to render a subtitle.
     public int CountSongsUnder(string folder) => -1;
 
-    public async Task<IReadOnlyList<TrustedPeerRow>> LoadDevicesAsync(CancellationToken ct = default) =>
-        (await client.GetDevicesAsync(ct))
+    public async Task<IReadOnlyList<TrustedPeerRow>> LoadDevicesAsync(CancellationToken ct = default)
+    {
+        var own = ownFingerprint == null ? null : await ownFingerprint();
+        return (await client.GetDevicesAsync(ct))
             .OrderByDescending(d => d.ApprovedAt)
             .Select(d => new TrustedPeerRow
             {
@@ -158,10 +161,13 @@ public sealed class RemoteServerSettingsBackend(ServerAdminClient client, Server
                 Alias = d.Alias,
                 ApprovedAt = d.ApprovedAt,
                 IsAdmin = d.IsAdmin,
+                IsThisDevice = d.Fingerprint == own,
                 LastSeenAt = d.LastSeenAt,
                 HasLog = d.HasLog,
+                NowPlaying = d.NowPlaying,
             })
             .ToList();
+    }
 
     public Task ForgetDeviceAsync(TrustedPeerRow device, CancellationToken ct = default) =>
         client.ForgetDeviceAsync(device.Fingerprint, ct);

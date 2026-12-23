@@ -156,10 +156,7 @@ public partial class App : Application
     private void AboutMenuItem_OnClick(object? sender, System.EventArgs e) =>
         new AboutWindow(Ioc.Default.GetRequiredService<MainViewModel>().Updates).Show();
 
-    // OpenSettingsCommand just raises MainViewModel.SettingsRequested, which
-    // MainView.axaml.cs is already subscribed to (the same path Cmd/Ctrl+,
-    // uses) - reusing it here rather than constructing a SettingsWindow
-    // directly keeps there being exactly one place that knows how to open it.
+    // The same command as Cmd/Ctrl+, - one place knows how to open Settings.
     private void SettingsMenuItem_OnClick(object? sender, System.EventArgs e) =>
         Ioc.Default.GetRequiredService<MainViewModel>().OpenSettingsCommand?.Execute(null);
 
@@ -1101,7 +1098,7 @@ public partial class App : Application
                 singleView = browserRoot;
 
                 WireBrowserPairing(mainViewModel);
-                OpenServerSettingsFromUrl(mainViewModel, logger);
+                OpenSettingsFromUrl(mainViewModel, logger);
             }
             else
             {
@@ -1168,7 +1165,7 @@ public partial class App : Application
             mainViewModel.EndlessPlayOffered = originImporter != null
                 ? () => originImporter.OriginEndlessPlay
                 : () => string.IsNullOrEmpty(settingsForVibes.PairedServerFingerprint) ? null : settingsForVibes.PairedServerEndlessPlay;
-            playbackControls.EndlessPlays = () => mainViewModel.UsesEndlessPlay && mainViewModel.EndlessPlayOffered() == true;
+            playbackControls.EndlessPlays = () => mainViewModel.EndlessPlay && mainViewModel.EndlessPlayOffered() == true;
         }
 
         // Constructed eagerly, for the same reason as NowPlayingIntegrationService
@@ -1180,8 +1177,12 @@ public partial class App : Application
 
         if (mainView is Window mainWindowForShutdown)
         {
-            mainWindowForShutdown.Closing += (_, _) =>
+            mainWindowForShutdown.Closing += (_, e) =>
             {
+                // Settings is asking about unsaved changes first (MainWindow).
+                if (e.Cancel)
+                    return;
+
                 playbackControls.SavePlaybackState();
 
                 // Two things the paired server is told before the process
@@ -1481,11 +1482,11 @@ public partial class App : Application
     // RemoteServerSettingsBackend over the origin the page was served from, which
     // is the server itself.
     //
-    // It lands the reader on the sidebar's Server Settings row rather than
+    // It lands the reader on the sidebar's Settings row rather than
     // opening a screen of its own, so arriving from that button and finding the
     // page yourself are the same place - and so the top bar's transport stays
     // on screen either way.
-    private static void OpenServerSettingsFromUrl(MainViewModel mainViewModel, Microsoft.Extensions.Logging.ILogger logger)
+    private static void OpenSettingsFromUrl(MainViewModel mainViewModel, Microsoft.Extensions.Logging.ILogger logger)
     {
         try
         {
@@ -1497,11 +1498,11 @@ public partial class App : Application
                 return;
 
             // Posted rather than called inline: the view is not attached to a
-            // visual tree yet at this point in OnFrameworkInitializationCompleted,
-            // and SettingsPanel's own load path expects to be. A request rather
+            // visual tree yet at this point in OnFrameworkInitializationCompleted.
+            // A request rather
             // than a selection, because the row only exists once the server has
             // said this tab is an administrator - which it has not yet.
-            Dispatcher.UIThread.Post(mainViewModel.RequestServerSettingsPage);
+            Dispatcher.UIThread.Post(mainViewModel.RequestSettingsPage);
         }
         catch (Exception ex)
         {
@@ -1516,10 +1517,8 @@ public partial class App : Application
     // service it resolves is registered on RegisterBrowserServices' branch and
     // nowhere else.
     //
-    // Built by MainView's Server Settings page (UpdateServerSettingsPage),
-    // however the reader got to it - the sidebar row, Cmd/Ctrl+, or the desktop
-    // client's "Server Settings..." handoff above. One screen per tab rather
-    // than one per route in.
+    // Asked for once per tab, by ServerAdministrationViewModel.ShowOrigin, and
+    // shared by the Settings page and the server's own.
     //
     // The settings shown are the server's, never the tab's own. MainView's
     // no-Window branch used to build a LocalSettingsBackend, and a WASM tab's
@@ -1542,12 +1541,14 @@ public partial class App : Application
         var unpaired = origin.OriginTrustsThisClient == false;
         var admin = origin.OriginCallerIsAdmin == true;
         var originFingerprint = origin.OriginFingerprint;
+        var originName = origin.OriginAlias ?? "";
 
         Dispatcher.UIThread.Post(() =>
         {
             mainViewModel.BrowserOriginFingerprint = originFingerprint;
             mainViewModel.BrowserPairing.CannotPairReason = cannotPair;
             mainViewModel.BrowserPairing.IsUnpaired = unpaired;
+            mainViewModel.BrowserOriginName = originName;
             mainViewModel.IsBrowserAdmin = admin;
             mainViewModel.BrowserPairing.IsChecking = false;
         });
@@ -1585,6 +1586,7 @@ public partial class App : Application
         mainViewModel.BrowserPairing.IsChecking = true;
         mainViewModel.BrowserPairing.Pairer = credentials.PairAsync;
         mainViewModel.BrowserPairing.AfterPaired = BrowserLocation.Reload;
+        mainViewModel.OriginServerSettings = () => CreateOriginServerSettings(mainViewModel.BeginBusyScope);
     }
 
     // beginBusyScope is the tab's own status bar, where a rescan the page
@@ -1595,7 +1597,8 @@ public partial class App : Application
         var rescans = new ServerRescanWatch(client.GetLibraryStatusAsync, beginBusyScope, "Scanning the server",
             logger: AppLogging.CreateLogger("Flower.Browser"));
         return new(
-            new RemoteServerSettingsBackend(client, rescans),
+            new RemoteServerSettingsBackend(client, rescans,
+                async () => (await Ioc.Default.GetRequiredService<BrowserPeerCredentials>().IdentityAsync())?.Fingerprint),
             Ioc.Default.GetRequiredService<AppSettings>(),
             Ioc.Default.GetRequiredService<AppSettingsStore>(),
             AppLogging.CreateTypedLogger<SettingsViewModel>());

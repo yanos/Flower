@@ -46,8 +46,8 @@ public partial class AboutWindow : Window
     private void LicencesButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
         new OpenSourceLicencesWindow().Show();
 
-    // No button here to hang IsCancel="True" off of (unlike SettingsWindow/
-    // ColumnSelectorWindow/etc.) - this is a pure info popup, so Escape just
+    // No button here to hang IsCancel="True" off of (unlike
+    // ColumnSelectorWindow and others) - this is a pure info popup, so Escape just
     // closes it directly instead.
     protected override void OnKeyDown(KeyEventArgs e)
     {

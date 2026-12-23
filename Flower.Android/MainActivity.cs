@@ -69,6 +69,9 @@ public class FlowerApplication(nint javaReference, JniHandleOwnership transfer)
 
         PlatformCrashInfo.PendingAndroidExitReasons = CollectCrashExitReasons();
 
+        // 600dp is where Android itself starts calling a screen a tablet's.
+        ThisDevice.IsTablet = Resources?.Configuration?.SmallestScreenWidthDp >= 600;
+
         return base.CustomizeAppBuilder(builder)
             .WithFlowerFonts();
     }

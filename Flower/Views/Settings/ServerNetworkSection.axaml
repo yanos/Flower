@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:conv="clr-namespace:Flower.Converters"
+             xmlns:services="clr-namespace:Flower.Services"
+             xmlns:views="clr-namespace:Flower.Views"
+             xmlns:settings="clr-namespace:Flower.Views.Settings"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Settings.ServerNetworkSection"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="settingsSections">
+    <Border Classes="settingsNote ok" IsVisible="{Binding IsPubliclyReachable}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <materialIcons:MaterialIcon Classes="noteIcon" Kind="CheckCircleOutline"/>
+        <StackPanel Grid.Column="1" Spacing="1">
+          <TextBlock Classes="noteTitle" Text="Reachable from the internet"/>
+          <SelectableTextBlock Classes="settingDetail" Text="{Binding PublicReachabilityMessage}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border Classes="settingsNote warn" IsVisible="{Binding IsPubliclyUnreachable}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <materialIcons:MaterialIcon Classes="noteIcon" Kind="AlertOutline"/>
+        <StackPanel Grid.Column="1" Spacing="1">
+          <TextBlock Classes="noteTitle" Text="Not reachable from the internet"/>
+          <SelectableTextBlock Classes="settingDetail" Text="{Binding PublicReachabilityMessage}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Local network"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Show on the local network"
+                               Description="Flower apps on the same Wi-Fi find the server without an address."
+                               Lock="{Binding AdvertiseOnLanLock.Message}"
+                               IsEnabled="{Binding AdvertiseOnLanLock.IsEditable}">
+            <ToggleButton Classes="switch" IsChecked="{Binding AdvertiseOnLan, Mode=TwoWay}" AutomationProperties.Name="Show on the local network"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Internet"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Title="Allow connections from the internet"
+                               Description="This is needed for a forwarded port, tunnel or proxy. Devices still need an invite."
+                               Lock="{Binding AllowPublicAccessLock.Message}"
+                               IsEnabled="{Binding AllowPublicAccessLock.IsEditable}">
+            <ToggleButton Classes="switch" IsChecked="{Binding AllowPublicAccess, Mode=TwoWay}" AutomationProperties.Name="Allow connections from the internet"/>
+          </controls:SettingRow>
+
+          <controls:SettingRow Classes="wide" Title="Address in invite links" Lock="{Binding AdvertisedHostLock.Message}" IsEnabled="{Binding AdvertisedHostLock.IsEditable}"
+                               Description="This is needed only behind a proxy or a container that changes the port.">
+            <controls:TextInput Classes="setting mono" Classes.changed="{Binding IsAdvertisedHostChanged}" Text="{Binding AdvertisedHost, Mode=TwoWay}" ShowsClearButton="False"
+                                PlaceholderText="{Binding AdvertisedHostPlaceholder}" AutomationProperties.Name="Address in invite links"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+    <StackPanel Classes="settingsSection">
+      <TextBlock Classes="settingsHeading" Text="Other networks"/>
+      <Border Classes="group">
+        <controls:SettingRows>
+          <controls:SettingRow Classes="monoDetail" Title="Allow Tailscale"
+                               Description="100.64.0.0/10"
+                               Lock="{Binding TrustTailscaleRangeLock.Message}"
+                               IsEnabled="{Binding TrustTailscaleRangeLock.IsEditable}">
+            <ToggleButton Classes="switch" IsChecked="{Binding TrustTailscaleRange, Mode=TwoWay}" AutomationProperties.Name="Allow Tailscale"/>
+          </controls:SettingRow>
+
+          <controls:SettingRow Classes="wide" Title="Allowed address ranges" Lock="{Binding AllowedCidrsLock.Message}" IsEnabled="{Binding AllowedCidrsLock.IsEditable}"
+                               Description="Enter one range per line. The local network is always allowed.">
+            <controls:TextInput Classes="setting mono" Classes.changed="{Binding AreAllowedCidrsChanged}" Text="{Binding AllowedCidrsText, Mode=TwoWay}" ShowsClearButton="False"
+                                AcceptsReturn="True" Height="76" VerticalContentAlignment="Top" PlaceholderText="10.8.0.0/24" AutomationProperties.Name="Allowed address ranges"/>
+          </controls:SettingRow>
+        </controls:SettingRows>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

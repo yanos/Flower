@@ -15,7 +15,7 @@ namespace Flower.Tests.ViewModels.Settings;
 // on either backend: they are only usable when the machine being configured
 // actually has a Music.app library to integrate with. With none found
 // the switches are disabled and the screen says why instead - see
-// SettingsViewModel.HasAppleMusicFolder and SettingsPanel.axaml's Library tab.
+// SettingsViewModel.HasAppleMusicFolder and the Library sections.
 //
 // Worth its own tests because the two failure shapes are silent ones: switches
 // that look available but can never do anything (a Linux server), and switches
@@ -29,7 +29,8 @@ public class SettingsITunesGatingTests
     {
         public SettingsCapabilities Capabilities { get; } = capabilities;
 
-        public Task<SettingsSnapshot> LoadAsync(CancellationToken ct = default) => Task.FromResult(snapshot);
+        public Task<SettingsSnapshot> LoadAsync(CancellationToken ct = default) =>
+            Task.FromResult(Saved is { } saved ? snapshot with { LibraryPaths = saved.LibraryPaths } : snapshot);
 
         public SettingsDraft? Saved { get; private set; }
         public Task<string?> SaveAsync(SettingsDraft draft, CancellationToken ct = default)

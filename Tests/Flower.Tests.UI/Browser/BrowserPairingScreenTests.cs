@@ -111,11 +111,11 @@ public class BrowserPairingScreenTests : PinnedDataDirectory
 
     // A listener's tab plays music; only an administrator's gets the settings.
     [AvaloniaFact]
-    public void Server_Settings_is_in_the_sidebar_only_for_an_administrators_tab()
+    public void Settings_is_in_the_sidebar_only_for_an_administrators_tab()
     {
         var vm = Build();
-        vm.HostsServerSettingsPage = true;
-        bool HasSettingsRow() => vm.SidebarItems.Any(i => i.Kind == SidebarItemKind.ServerSettings);
+        vm.HostsOriginServer = true;
+        bool HasSettingsRow() => vm.SidebarItems.Any(i => i.Kind == SidebarItemKind.Settings);
 
         Assert.False(HasSettingsRow());
 
@@ -133,23 +133,23 @@ public class BrowserPairingScreenTests : PinnedDataDirectory
     public void A_settings_link_opened_before_the_server_answered_lands_on_the_page_once_it_does()
     {
         var vm = Build();
-        vm.HostsServerSettingsPage = true;
+        vm.HostsOriginServer = true;
 
-        vm.RequestServerSettingsPage();
-        Assert.NotEqual(SidebarItemKind.ServerSettings, vm.SelectedSidebarItem?.Kind);
+        vm.RequestSettingsPage();
+        Assert.NotEqual(SidebarItemKind.Settings, vm.SelectedSidebarItem?.Kind);
 
         vm.IsBrowserAdmin = true;
 
-        Assert.Equal(SidebarItemKind.ServerSettings, vm.SelectedSidebarItem?.Kind);
+        Assert.Equal(SidebarItemKind.Settings, vm.SelectedSidebarItem?.Kind);
     }
 
     [AvaloniaFact]
     public void Losing_administrator_while_on_the_settings_page_goes_back_to_the_library()
     {
         var vm = Build();
-        vm.HostsServerSettingsPage = true;
+        vm.HostsOriginServer = true;
         vm.IsBrowserAdmin = true;
-        vm.RequestServerSettingsPage();
+        vm.RequestSettingsPage();
 
         vm.IsBrowserAdmin = false;
 
