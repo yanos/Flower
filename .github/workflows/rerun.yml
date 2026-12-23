@@ -1,0 +1,28 @@
+name: Rerun jobs without a machine
+
+# GitHub cancels a job it finds no machine for within 15 minutes, mostly on
+# xcode-27, and nothing publishes until that job runs. Trying again hourly
+# gives the shortage time to pass.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+
+concurrency: rerun
+
+jobs:
+  rerun:
+    name: Rerun
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rerun the jobs that had no machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/rerun-jobs-without-machine.py

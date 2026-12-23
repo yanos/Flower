@@ -194,6 +194,15 @@ pushing; installers can be tried with `scripts/package-desktop.sh dmg|appimage|s
 A tag is not a private act: MinVer reads it, and every installed desktop is
 offered it as an update.
 
+### No machine available
+
+When GitHub finds no machine for a job within 15 minutes, it cancels it, which
+happens mostly to macOS on `xcode-27`. `rerun.yml` looks every hour and reruns
+those jobs in the newest run of each branch or tag, for a day after the push.
+It leaves a run alone if anything in it failed for another reason. To try right
+away, use `gh run rerun <id> --failed`;
+`scripts/rerun-jobs-without-machine.py --dry-run` prints what it would rerun.
+
 ### iOS
 
 No push or tag builds or tests iOS. GitHub often had no `xcode-27` machine for

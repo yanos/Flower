@@ -125,6 +125,9 @@ Wait on it with `gh run watch <id> --exit-status` in the background (a run
 takes the better part of an hour; you are re-invoked when it exits, so don't
 poll).
 
+A job cancelled with "not acquired by Runner" had no machine and is not a
+failure to fix: `rerun.yml` retries it hourly for a day, on the same run id.
+
 On red: `gh run view <id> --log-failed`, find the cause, fix, commit, push,
 repeat. A **flaky** test is one that passes on `gh run rerun <id> --failed`
 with no change: the rerun proves the flake, it does not close it. Find why it
