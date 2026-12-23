@@ -1,8 +1,12 @@
 # Flower's app icon: a tulip, one flat shape on one flat colour.
 # export.py draws it in every size and place the heads use.
+import pathlib, re
 import skia
 
-TILE, INK = '#D4405A', '#F5F4F4'
+REPO = pathlib.Path(__file__).resolve().parents[2]
+# the tile is the app's accent, which is the same in both themes
+TILE = re.search(r'x:Key="PaletteAccent">(#[0-9A-Fa-f]{6})<', (REPO/'Flower/Theme.axaml').read_text()).group(1)
+INK = '#F5F4F4'
 CORNER = 0.2237   # tile corner radius / tile side, Apple's ratio
 
 # On a 100 grid. Stroked as well as filled, in the same colour: the stroke is what rounds the tips.
@@ -46,6 +50,13 @@ def mac(px):
                     MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, max(0.5, px*10/1024)))
     c.drawRoundRect(skia.Rect(o, o + px*10/1024, o + t, o + t + px*10/1024), r, r, sh)
     draw(c, o, o, t, r)
+    return surf.makeImageSnapshot()
+
+def tulip(px):
+    # the tulip alone, in the tile's colour, for a launch screen
+    surf, c = canvas(px); c.scale(px/100, px/100)
+    c.drawPath(tulip_path(), skia.Paint(Color=colour(TILE), AntiAlias=True, Style=skia.Paint.kStrokeAndFill_Style,
+                                        StrokeWidth=STROKE, StrokeJoin=skia.Paint.kRound_Join))
     return surf.makeImageSnapshot()
 
 def android_vector(size, scale, fill):

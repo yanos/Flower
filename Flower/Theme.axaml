@@ -81,9 +81,10 @@
       <!-- A switch's knob, on either side. -->
       <Color x:Key="PaletteSwitchKnob">#FFFFFF</Color>
 
-      <!-- Playback only. Hover is also pressed. -->
-      <Color x:Key="PaletteAccent">#A3203A</Color>
-      <Color x:Key="PaletteAccentHover">#7E1529</Color>
+      <!-- Playback only, and the app icon's tile: docs/tab-icons/export.py
+           reads it from here. Hover is also pressed. -->
+      <Color x:Key="PaletteAccent">#D4405A</Color>
+      <Color x:Key="PaletteAccentHover">#B8304B</Color>
       <!-- What cannot be undone (Unpair, a delete), in words only. -->
       <Color x:Key="PaletteDanger">#8E1C30</Color>
 
@@ -126,7 +127,7 @@
            is on is filled with. -->
       <Color x:Key="PaletteSwitchKnob">#1C1918</Color>
 
-      <Color x:Key="PaletteAccent">#D13B57</Color>
+      <Color x:Key="PaletteAccent">#D4405A</Color>
       <Color x:Key="PaletteAccentHover">#B8304B</Color>
       <Color x:Key="PaletteDanger">#F2909F</Color>
 

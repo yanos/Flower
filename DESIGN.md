@@ -2,8 +2,8 @@
 name: Flower
 description: A warm, quiet music player where the covers bring the colour.
 colors:
-  velvet: "#A3203A"
-  velvet-deep: "#7E1529"
+  velvet: "#D4405A"
+  velvet-deep: "#B8304B"
   ink: "#1D1A19"
   ink-soft: "#4A4240"
   muted: "#645B58"
@@ -23,7 +23,7 @@ colors:
   warning-text: "#7A4A0B"
   warning-background: "#FBEBD3"
   on-art: "#FFFFFF"
-  velvet-dark: "#D13B57"
+  velvet-dark: "#D4405A"
   velvet-deep-dark: "#B8304B"
   ink-dark: "#F2ECE8"
   ink-soft-dark: "#D2C8C3"
@@ -192,7 +192,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Flower
-Colors: primary: velvet #A3203A; neutral: ink #1D1A19; state: danger #8E1C30; neutral: paper #FBF8F6; state: success #2F8A55; state: warning-text #7A4A0B
+Colors: primary: velvet #D4405A; neutral: ink #1D1A19; state: danger #8E1C30; neutral: paper #FBF8F6; state: success #2F8A55; state: warning-text #7A4A0B
 Fonts: Newsreader 72pt (display, headline); Newsreader 16pt (title); Geist (body, body-small, button, label, caption); JetBrains Mono (mono)
 Type sizes: display 56px, headline 38px, title 26px, body 14px, body-small 13px, button 13px, label 12px, caption 11px, mono 12px
 Spacing: hair 2px, xs 4px, sm 6px, md 8px, lg 10px, xl 12px, 2xl 14px, 3xl 16px, sheet 20px

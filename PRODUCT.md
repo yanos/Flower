@@ -46,7 +46,7 @@ A free music player for files you already own. It plays music stored on the devi
 
 ## Brand Commitments
 
-- **Name:** Flower. The app icon is a flat off-white tulip on a rose red tile (`#D4405A`, used only there). The navigation icons are a separate set of outline drawings. Both are drawn in `docs/tab-icons/`.
+- **Name:** Flower. The app icon is a flat off-white tulip on a rose red tile (`#D4405A`, the app's accent). The navigation icons are a separate set of outline drawings. Both are drawn in `docs/tab-icons/`.
 - **Voice:** plain and factual, short sentences, no slogans; says what happened and what to do. Empty states and first-run screens may be a little warmer, never cute.
 - Free and open source (Apache 2.0).
 

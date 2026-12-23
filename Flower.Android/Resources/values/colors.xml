@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="splash_background">#FFFFFF</color>
-  <!-- TILE in docs/tab-icons/appicon.py -->
+  <!-- Written by docs/tab-icons/export.py: the accent in Theme.axaml. -->
   <color name="icon_background">#D4405A</color>
 </resources>

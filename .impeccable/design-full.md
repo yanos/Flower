@@ -2,8 +2,8 @@
 name: Flower
 description: A warm, quiet music player where the covers bring the colour.
 colors:
-  velvet: "#A3203A"
-  velvet-deep: "#7E1529"
+  velvet: "#D4405A"
+  velvet-deep: "#B8304B"
   ink: "#1D1A19"
   ink-soft: "#4A4240"
   muted: "#645B58"
@@ -23,7 +23,7 @@ colors:
   warning-text: "#7A4A0B"
   warning-background: "#FBEBD3"
   on-art: "#FFFFFF"
-  velvet-dark: "#D13B57"
+  velvet-dark: "#D4405A"
   velvet-deep-dark: "#B8304B"
   ink-dark: "#F2ECE8"
   ink-soft-dark: "#D2C8C3"
@@ -213,7 +213,7 @@ Rejected: glossy gradients, glass and marketing gloss everywhere, and the skinne
 Warm paper and ink in two variants (light and dark), with one red and a few state colours that always appear next to words. `Flower/Theme.axaml` is the only file that holds a colour value; views name brushes (`App*Brush`), never colours.
 
 ### Primary
-- **Velvet** (#A3203A light, #D13B57 dark): the room's lamp. It fills the Play button on an album or playlist page (`Button.play`) and colours the icon of an active pill (such as Search on the phone). It also draws an album's listening progress (`AlbumCard`), the line where a dragged row will land, and a row being dragged in the phone's settings. Pressed and hover state: **Velvet Deep** (#7E1529 light, #B8304B dark).
+- **Velvet** (#D4405A, both themes, and the app icon's tile): the room's lamp. It fills the Play button on an album or playlist page (`Button.play`) and colours the icon of an active pill (such as Search on the phone). It also draws an album's listening progress (`AlbumCard`), the line where a dragged row will land, and a row being dragged in the phone's settings. Pressed and hover state: **Velvet Deep** (#B8304B).
 
 ### Neutral
 - **Ink** (#1D1A19 / #F2ECE8): every primary text, page titles, the frame's icons (floating ovals, the tab showing, the A-Z bar), and the fill of a button that is not playback (Done, Save, OK). A switch that is on and a ticked box are ink too: Fluent's accent is set to ink, not to Velvet.
@@ -345,7 +345,7 @@ Track rows are 34px high, with no dividers. The cover column sits outside the ro
 
 ### Do:
 - **Do** take every colour from a palette colour in `Theme.axaml` through an `App*Brush`, and give any new colour a light and a dark value under one name.
-- **Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, the Search pill while it is on, progress, a drop line.
+- **Do** keep Velvet (#D4405A) for listening: the Play button, the Search pill while it is on, progress, a drop line.
 - **Do** fill a non-playback main action with ink (#1D1A19) and pair it with a secondary outlined in Control Border (#D9CDC8).
 - **Do** separate surfaces by tone (Paper #FBF8F6, Linen #F3EEEB, Surface #FFFFFF) before reaching for a border or shadow.
 - **Do** set page and section names in Newsreader SemiBold (56px desktop page, 38px phone screen, 24px to 28px section), and everything else in Geist.

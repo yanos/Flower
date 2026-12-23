@@ -7,7 +7,7 @@
       "velvet": {
         "role": "primary",
         "displayName": "Velvet",
-        "canonical": "oklch(47.1% 0.165 16.0)",
+        "canonical": "oklch(59.2% 0.184 14.8)",
         "tonalRamp": [
           "#1e0104",
           "#4d0314",
@@ -205,7 +205,7 @@
       "refersTo": "button-play",
       "description": "Starts listening from an album or playlist page; the only filled red control.",
       "html": "<button class=\"ds-btn-play\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z\" fill=\"currentColor\"/></svg>Play</button>",
-      "css": ".ds-btn-play{font-family: Geist, Inter, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 22px 0 18px;border:none;border-radius:22px;background:#A3203A;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer}.ds-btn-play:hover,.ds-btn-play:active{background:#7E1529}.ds-btn-play:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}"
+      "css": ".ds-btn-play{font-family: Geist, Inter, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 22px 0 18px;border:none;border-radius:22px;background:#D4405A;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer}.ds-btn-play:hover,.ds-btn-play:active{background:#B8304B}.ds-btn-play:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}"
     },
     {
       "name": "Pill Icon Button",
@@ -213,7 +213,7 @@
       "refersTo": "button-pill",
       "description": "An icon in a transparent circle; turns Velvet while it is on (Search). Repeat and shuffle show on in ink, not Velvet.",
       "html": "<button class=\"ds-pill\" aria-label=\"Shuffle\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><button class=\"ds-pill ds-pill-selected\" aria-label=\"Search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"m20 20-3.5-3.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg></button>",
-      "css": ".ds-pill{display:inline-flex;padding:8px;border:none;border-radius:9999px;background:transparent;color:#3B3432;cursor:pointer}.ds-pill:hover{background:#EFE9E6;color:#1D1A19}.ds-pill:active{color:#1D1A19}.ds-pill:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-pill-selected{color:#A3203A}.ds-pill-selected:hover{color:#A3203A}"
+      "css": ".ds-pill{display:inline-flex;padding:8px;border:none;border-radius:9999px;background:transparent;color:#3B3432;cursor:pointer}.ds-pill:hover{background:#EFE9E6;color:#1D1A19}.ds-pill:active{color:#1D1A19}.ds-pill:focus-visible{outline:2px solid #1D1A19;outline-offset:2px}.ds-pill-selected{color:#D4405A}.ds-pill-selected:hover{color:#D4405A}"
     },
     {
       "name": "Floating Oval",
@@ -301,7 +301,7 @@
     ],
     "dos": [
       "**Do** take every colour from a palette colour in `Theme.axaml` through an `App*Brush`, and give any new colour a light and a dark value under one name.",
-      "**Do** keep Velvet (#A3203A / #D13B57) for listening: the Play button, the Search pill while it is on, progress, a drop line.",
+      "**Do** keep Velvet (#D4405A) for listening: the Play button, the Search pill while it is on, progress, a drop line.",
       "**Do** fill a non-playback main action with ink (#1D1A19) and pair it with a secondary outlined in Control Border (#D9CDC8).",
       "**Do** separate surfaces by tone (Paper #FBF8F6, Linen #F3EEEB, Surface #FFFFFF) before reaching for a border or shadow.",
       "**Do** set page and section names in Newsreader SemiBold (56px desktop page, 38px phone screen, 24px to 28px section), and everything else in Geist.",
