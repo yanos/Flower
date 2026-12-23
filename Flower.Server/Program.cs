@@ -355,6 +355,7 @@ builder.Services.AddSingleton(services =>
         services.GetRequiredService<ILogger<OnlineMetadataEngine>>());
 });
 builder.Services.AddSingleton<PlayReportService>();
+builder.Services.AddSingleton<NowPlayingStore>();
 // Updating and restarting this server from an administrator's app.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IServerProcess>(serverProcess);

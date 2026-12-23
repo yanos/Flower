@@ -188,18 +188,19 @@ public static class AdminEndpoints
                 new AdminPairingCodeDto(code, expiresAt, grantsAdmin, invite.ToString(), browserUrl), jsonOptions);
         });
 
-        authenticated.MapGet("/devices", (TrustedPeerStore store, ClientLogStore logs) =>
+        authenticated.MapGet("/devices", (TrustedPeerStore store, ClientLogStore logs, NowPlayingStore nowPlaying) =>
         {
             var devices = store.Load()
                 .Select(p => new AdminDeviceDto(
-                    p.Fingerprint, p.Alias, p.ApprovedAt, p.IsAdmin, p.LastSeenAt, logs.Has(p.Fingerprint)))
+                    p.Fingerprint, p.Alias, p.ApprovedAt, p.IsAdmin, p.LastSeenAt, logs.Has(p.Fingerprint),
+                    nowPlaying.Get(p.Fingerprint)))
                 .ToList();
             return Results.Json(devices, jsonOptions);
         });
 
         authenticated.MapDelete("/devices/{fingerprint}", async (
             string fingerprint, HttpContext context, TrustedPeerStore store,
-            StreamTicketService tickets) =>
+            StreamTicketService tickets, NowPlayingStore nowPlaying) =>
         {
             // Revoking the key this very request was signed with would lock the
             // caller out mid-session, and is far more likely a misclick on the
@@ -212,6 +213,7 @@ public static class AdminEndpoints
             // Otherwise "revoke this device" would leave its already-minted
             // stream URLs playable for the rest of their lifetime.
             tickets.RevokeFor(fingerprint);
+            nowPlaying.Forget(fingerprint);
 
             // The counterpart to the pairing line above: access granted and
             // access taken away should both be recoverable from the log, not

@@ -213,6 +213,7 @@ public static class SyncEndpoints
         sync.MapPost("/album-progress",
             (HttpContext context, AlbumProgressLedger ledger, TrustedPeerStore trustedPeers) =>
                 ExchangeAlbumProgress(context, ledger, trustedPeers, logger));
+        sync.MapPost("/now-playing", ReportNowPlaying);
         sync.MapPost("/log/report",
             (HttpContext context, ClientLogStore logs) => ReportLog(context, logs, logger));
         // What this server already holds for the caller, so a client that has
@@ -635,6 +636,26 @@ public static class SyncEndpoints
             applied, report.Plays.Count, context.Items[AuthenticatedFingerprintKey]);
 
         return Results.NoContent();
+    }
+
+    // Filed under the fingerprint the signature proved, as ReportLog is. Not
+    // logged: what somebody listens to is not the log's business.
+    private static IResult ReportNowPlaying(HttpContext context, NowPlayingStore nowPlaying)
+    {
+        if (context.Items[AuthenticatedFingerprintKey] is not string { Length: > 0 } fingerprint)
+            return Problems.Of(StatusCodes.Status401Unauthorized, ProblemCodes.SignatureInvalid);
+
+        NowPlayingReportDto? report;
+        try
+        {
+            report = JsonSerializer.Deserialize<NowPlayingReportDto>(RequestGate.BodyOf(context), JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return Problems.BadRequest();
+        }
+
+        return report?.State != null && nowPlaying.Report(fingerprint, report) ? Results.NoContent() : Problems.BadRequest();
     }
 
     // The durable-device half of the route above - see PlayCountReportDto for

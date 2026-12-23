@@ -462,6 +462,20 @@
             <TextBlock Classes="note" Margin="0,-8,0,0"
                        Text="Helps the server owner fix problems. Includes file names." />
 
+            <!-- On by default. See AppSettings.ShareNowPlaying. -->
+            <Border Classes="divider" Margin="58,0,0,0" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
+              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
+                <materialIcons:MaterialIcon Kind="MusicNote" />
+              </Border>
+              <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
+                         Text="Share what is playing"
+                         VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.ShareNowPlaying}" />
+            </Grid>
+            <TextBlock Classes="note" Margin="0,-8,0,0"
+                       Text="Lets the server's administrators see the song playing on this device." />
+
             <!-- Off by default: songs added on this phone go up to the server
                  on its own network and wait otherwise, rather than spending a
                  data plan unasked. See AppSettings.UploadWhenAwayFromHome. -->

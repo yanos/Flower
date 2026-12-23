@@ -307,7 +307,13 @@ public sealed record DeleteRemovedFilesRequestDto(List<string> Paths);
 public sealed record DeleteRemovedFilesResponseDto(int Deleted, int NotDeleted);
 
 public sealed record AdminDeviceDto(
-    string Fingerprint, string Alias, DateTimeOffset ApprovedAt, bool IsAdmin, DateTimeOffset? LastSeenAt, bool HasLog);
+    string Fingerprint, string Alias, DateTimeOffset ApprovedAt, bool IsAdmin, DateTimeOffset? LastSeenAt, bool HasLog,
+    // What it last said it is playing (NowPlayingReportDto), while that holds.
+    AdminNowPlayingDto? NowPlaying = null);
+
+// State is Playing or Paused (NowPlayingStates).
+public sealed record AdminNowPlayingDto(string State, string? Title, string? Artist);
+
 public sealed record AdminPairingCodeDto(string Code, DateTimeOffset ExpiresAt, bool GrantsAdmin, string Invite, string BrowserUrl);
 // UnwritableFolders: the library folders the server found it cannot write to at
 // its last scan (LibraryWriteAccess).

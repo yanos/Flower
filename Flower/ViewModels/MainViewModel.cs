@@ -418,6 +418,22 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         }
     }
 
+    // Whether this device tells its server what it is playing
+    // (AppSettings.ShareNowPlaying). Turning it off takes back what the server
+    // was last told.
+    public bool ShareNowPlaying
+    {
+        get => _appSettings.ShareNowPlaying;
+        set
+        {
+            if (_appSettings.ShareNowPlaying == value)
+                return;
+            _appSettings.ShareNowPlaying = value;
+            OnPropertyChanged();
+            SaveSettings();
+        }
+    }
+
     // Whether this device sends its crashes, anonymised, to Flower's
     // developer (AppSettings.SendCrashReports). Live: CrashReporting reads the
     // switch on every event, so off means nothing more leaves from now on.

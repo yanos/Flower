@@ -365,6 +365,7 @@ PascalCase JSON.
 | POST | `/plays` | Play events from a client without durable counters, such as a browser |
 | POST | `/track-state` | Play totals, stars and options from a client with storage |
 | POST | `/album-progress` | Exchange the Continue Playing shelf |
+| POST | `/now-playing` | What this device is playing, for administrators |
 | POST | `/log/report` | Push this device's recent log lines |
 | GET | `/log/watermark` | What the server already holds of them |
 | GET | `/cover-art?id=[&size=thumbnail]` | One picture |
@@ -577,6 +578,16 @@ Which shelf is decided by the signature, never the body: every admin device
 shares the owner's, every other device has its own. `400` for more than 500
 entries, an empty or over-long id, or a negative or non-finite position.
 
+### `POST /now-playing`
+
+What the device is playing, for administrators to see as `nowPlaying` in
+`GET /api/admin/devices`: `{"state": "Playing", "title": "…", "artist": "…"}`,
+camelCase, answered `204`. `state` is `Playing`, `Paused` or `Stopped`; any
+other is `400`. Sent when a song starts, pauses or stops, and again every
+minute while one plays. The latest is kept in memory only, and dropped after
+three minutes unrepeated, or 30 minutes for `Paused`. Contract:
+`NowPlayingContracts.cs`.
+
 ### `POST /log/report` and `GET /log/watermark`
 
 Report: `{"DeviceFingerprint", "Alias", "CapturedAt", "Entries": [{"Timestamp",
@@ -746,7 +757,7 @@ the server's own sentence in `detail`. A paired device that is not an admin gets
 | Method | Path | Answers |
 |---|---|---|
 | POST | `/pairing-codes?grantsAdmin=false` | `{code, expiresAt, grantsAdmin, invite, browserUrl}` |
-| GET | `/devices` | `[{fingerprint, alias, approvedAt, isAdmin, lastSeenAt, hasLog}]` |
+| GET | `/devices` | `[{fingerprint, alias, approvedAt, isAdmin, lastSeenAt, hasLog, nowPlaying}]`; `nowPlaying` is `{state, title, artist}`, or null |
 | DELETE | `/devices/{fingerprint}` | `204`. Also revokes that device's stream tickets. `400` if it is the caller's own |
 | GET | `/devices/{fingerprint}/logs?limit=500` | `{fingerprint, alias, receivedAt, entries}`, or `404` if the device has pushed nothing |
 | GET | `/logs?limit=500&after=` | `{lastSequence, entries}` — the server's own log; pass the previous `lastSequence` as `after` for a delta |

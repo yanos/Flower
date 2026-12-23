@@ -785,6 +785,31 @@ public class AdminEndpointTests(FlowerServerFixture server) : IClassFixture<Flow
         }
     }
 
+    // Filed under whoever signed the report, and gone with the device.
+    [Fact]
+    public async Task The_device_list_says_what_a_device_is_playing()
+    {
+        using var admin = await NewAdminAsync();
+        var peers = server.Services.GetRequiredService<TrustedPeerStore>();
+        try
+        {
+            var report = await SignedAsync(admin, "POST", NowPlayingReportDto.Path,
+                body: """{"state":"Playing","title":"Teardrop","artist":"Massive Attack"}""");
+            Assert.Equal(StatusCodes.Status204NoContent, report.Response.StatusCode);
+
+            var devices = await ReadAsync<List<AdminDeviceDto>>(await SignedAsync(admin, "GET", "/api/admin/devices"));
+            Assert.Equal(new AdminNowPlayingDto("Playing", "Teardrop", "Massive Attack"),
+                devices.Single(d => d.Fingerprint == admin.Fingerprint).NowPlaying);
+
+            var nonsense = await SignedAsync(admin, "POST", NowPlayingReportDto.Path, body: """{"state":"Dancing"}""");
+            Assert.Equal(StatusCodes.Status400BadRequest, nonsense.Response.StatusCode);
+        }
+        finally
+        {
+            await peers.RevokeAsync(admin.Fingerprint);
+        }
+    }
+
     // 404 rather than an empty list: "nothing has arrived from this device" and
     // "this device logged nothing" are different answers, and only the first is
     // worth telling the reader to wait about.

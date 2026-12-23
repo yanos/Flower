@@ -10,6 +10,7 @@ Some features connect to external services. Release builds also send crash repor
 |---|---|---|
 | Crash and performance reporting | Developer's Sentry account | On by default in release builds; can be disabled |
 | Device diagnostics | Your own Flower server | On by default when paired; can be disabled |
+| Song playing now | Your own Flower server | On by default when paired; can be disabled |
 | Artist photos | Deezer | Automatically, when looking up artist images |
 | Online artwork search | Apple iTunes Search, MusicBrainz / Cover Art Archive, Deezer | Only when you select **Find online** |
 | Pasted artwork link | The site the link names | Only when you select **Paste** with an image's web link copied |
@@ -110,6 +111,19 @@ separately.
 
 Turn the switch off in Settings to stop future uploads. The server retains
 uploaded logs for up to seven days, capped at 128 MB per device.
+
+## The song playing, sent to your server
+
+A paired device tells its server the title and artist of a song when it starts,
+pauses or stops, and once a minute while it plays. The server's administrators
+see it beside the device in the server's device list. Listeners don't.
+
+The server keeps only the latest report, in memory. It drops one that is not
+repeated for three minutes, or 30 minutes for a paused song. Play counts are
+separate and don't depend on this.
+
+Turn off **Share what is playing** in Settings (on a computer, **Privacy**) to
+stop it. The browser player doesn't report.
 
 ## Reporting an issue on GitHub
 

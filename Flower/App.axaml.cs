@@ -566,6 +566,14 @@ public partial class App : Application
                     closesConnection: true,
                     sp.GetRequiredService<ILogger<VibePlaylistClient>>());
             })
+            .AddSingleton(sp =>
+            {
+                var reachability = sp.GetRequiredService<PairedServerReachability>();
+                return CreateNowPlayingReporter(
+                    sp, PeerHttpClient.Create(TimeSpan.FromSeconds(15)),
+                    () => reachability.IsReachable && reachability.PairedServerDevice is { } server ? server.Url("/") : null,
+                    closesConnection: true);
+            })
             .AddSingleton<IVibeSkipStore>(sp => new VibeSkipRepository(sp.GetRequiredService<FlowerDb>()))
             // Continue Playing, kept in step with the listener's other devices
             // through the paired server, while there is one to reach.
@@ -580,6 +588,17 @@ public partial class App : Application
                     () => reachability.IsReachable && reachability.PairedServerDevice is { } server ? server.Url("/") : null,
                     sp.GetRequiredService<ILogger<AlbumProgressSyncService>>());
             });
+    }
+
+    private static NowPlayingReporter CreateNowPlayingReporter(
+        IServiceProvider services, HttpClient http, Func<Uri?> server, bool closesConnection)
+    {
+        var settings = services.GetRequiredService<AppSettings>();
+        var playback = services.GetRequiredService<PlaylistControlViewModel>();
+        return new NowPlayingReporter(
+            () => NowPlayingReporter.Describe(playback), () => settings.ShareNowPlaying, server,
+            services.GetRequiredService<IPeerCredentials>(), http, closesConnection,
+            services.GetRequiredService<ILogger<NowPlayingReporter>>());
     }
 
     // Everything the browser head has instead of the peer-to-peer stack above.
@@ -1195,6 +1214,18 @@ public partial class App : Application
         // immediately rather than lazily on first use - see
         // NowPlayingIntegrationService.cs / docs/MEDIA-KEYS-PLAN.md.
         Ioc.Default.GetRequiredService<NowPlayingIntegrationService>();
+
+        // What this device plays, told to its server (docs/PRIVACY.md). Not
+        // from a browser tab, which has no switch to turn it off with.
+        if (provider.GetService<NowPlayingReporter>() is { } nowPlaying)
+        {
+            nowPlaying.Follow(playbackControls);
+            mainViewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.ShareNowPlaying))
+                    nowPlaying.ReportSoon();
+            };
+        }
 
         base.OnFrameworkInitializationCompleted();
 

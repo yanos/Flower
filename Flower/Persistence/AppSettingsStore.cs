@@ -305,6 +305,10 @@ namespace Flower.Persistence
         // not hand that over, even to their own server, can say so.
         public bool ShareLogsWithPairedServer { get; set; } = true;
 
+        // Whether this device tells its server what it is playing, for that
+        // server's administrators to see (NowPlayingReporter). On by default.
+        public bool ShareNowPlaying { get; set; } = true;
+
         // Whether this device sends its crashes, anonymised, to Flower's
         // developer (CrashReporting, docs/PRIVACY.md). On by
         // default: nothing in a report names a person, a song or a server,
