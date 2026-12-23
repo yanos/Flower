@@ -662,12 +662,11 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             Assert.Equal(HttpStatusCode.NoContent, reported);
 
             var (_, body, _) = await SendAsync(device, "GET", "/api/flower/v1/listening", "10.0.2.8", query: Since(since));
-            var song = Assert.Single(JsonSerializer.Deserialize<ListeningChangesDto>(body)!.Songs);
+            var song = SongIn(body, track);
 
             // Under this server's own fingerprint - a client files it as this
             // device's tally, not as its own. See Track.RemotePlayCounts.
             var fingerprint = server.Services.GetRequiredService<DeviceSigningKey>().Fingerprint;
-            Assert.Equal(track.Id.ToKey(), song.Id);
             Assert.Equal(countBefore + 1, song.PlayCounts![fingerprint]);
             Assert.NotNull(song.LastPlayed);
         }
@@ -1003,6 +1002,11 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
     private static IReadOnlyList<(string Key, string Value)> Since(string token) => [("since", token)];
 
+    // One song out of an answer counted from a catalog's token. A cached
+    // catalog may predate other tests' plays, so theirs can be in it too.
+    private static TrackListeningDto SongIn(string listeningBody, Track track) =>
+        Assert.Single(JsonSerializer.Deserialize<ListeningChangesDto>(listeningBody)!.Songs, s => s.Id == track.Id.ToKey());
+
     [Fact]
     public async Task A_play_leaves_the_catalog_unchanged_and_GET_listening_names_the_song()
     {
@@ -1014,8 +1018,10 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
         try
         {
-            var (_, catalogBody, etag) = await SendAsync(owner, "GET", "/api/flower/v1/library", "10.0.4.1");
-            var since = JsonSerializer.Deserialize<LibrarySyncManifestDto>(catalogBody)!.ListeningToken!;
+            var (_, _, etag) = await SendAsync(owner, "GET", "/api/flower/v1/library", "10.0.4.1");
+            // Not the catalog's own token: a cached catalog may predate other
+            // tests' plays, and this answer should name this one alone.
+            var since = library.ListeningToken;
 
             await SendAsync(phone, "POST", "/api/flower/v1/track-state", "10.0.4.2",
                 body: JsonSerializer.Serialize(new TrackStateReportDto([new TrackStateDto(track.Id.ToKey(), 4)])));
@@ -1068,7 +1074,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
 
             var since = JsonSerializer.Deserialize<LibrarySyncManifestDto>(after)!.ListeningToken!;
             var (_, body, _) = await SendAsync(owner, "GET", "/api/flower/v1/listening", "10.0.4.5", query: Since(since));
-            var song = Assert.Single(JsonSerializer.Deserialize<ListeningChangesDto>(body)!.Songs);
+            var song = SongIn(body, track);
             Assert.Equal(3, song.PlayCounts![phone.Fingerprint]);
         }
         finally

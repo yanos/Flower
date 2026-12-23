@@ -39,6 +39,11 @@ public class LibrarySyncLogPushTests : IDisposable
 
     private readonly string _tempHome;
 
+    // This test's own ring, not InMemoryLogStore.Instance: every class in the
+    // process logs into that one, and a line arriving between two pushes is
+    // something new to send.
+    private readonly InMemoryLogStore _live = new();
+
     public LibrarySyncLogPushTests()
     {
         _tempHome = Path.Combine(Path.GetTempPath(), "flower-logpush-" + Guid.NewGuid());
@@ -60,44 +65,32 @@ public class LibrarySyncLogPushTests : IDisposable
         MakeService(key, NullLogger<LibrarySyncService>.Instance);
 
     private LibrarySyncService MakeService(DeviceSigningKey key, ILogger<LibrarySyncService> logger) =>
-        MakeService(key, logger, InMemoryLogStore.Instance);
-
-    // live is the ring the archive drains. The process-wide one by default, the
-    // way the app's own sink feeds it; a test that floods it takes a ring of
-    // its own instead, or every test after it in the process inherits the
-    // flood as backlog - which is how the iOS simulator, whose order differs,
-    // counted five posts in a test that expects two.
-    private LibrarySyncService MakeService(DeviceSigningKey key, ILogger<LibrarySyncService> logger, InMemoryLogStore live) =>
         new(new Library([]),
             new DeviceIdentity { Fingerprint = key.Fingerprint, Alias = "Client" },
             key,
             new AppSettings { ShareLogsWithPairedServer = true },
             new ServerStarBaselineStore(NullLogger<ServerStarBaselineStore>.Instance),
-            new DeviceLogArchive(new ClientLogStore(Path.Combine(_tempHome, "logs", "devices")), live),
+            new DeviceLogArchive(new ClientLogStore(Path.Combine(_tempHome, "logs", "devices")), _live),
             logger,
             NullLogger<RemoteLibraryImporter>.Instance, NullLogger<Flower.Importer.Importer>.Instance);
 
-    // Writes into the live ring the way the app's Serilog sink does, so the
+    // Writes into the test's ring the way the app's Serilog sink does, so the
     // service's own failure lines are there to be mistaken for news.
-    private sealed class RingLogger : ILogger<LibrarySyncService>
+    private sealed class RingLogger(InMemoryLogStore live) : ILogger<LibrarySyncService>
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter) =>
-            InMemoryLogStore.Instance.Add(new InMemoryLogEntry(
+            live.Add(new InMemoryLogEntry(
                 DateTimeOffset.Now, logLevel.ToString(), nameof(LibrarySyncService), formatter(state, exception), null));
     }
 
-    // InMemoryLogStore.Instance is a process-wide singleton shared with every
-    // other test in the run, so a report's entry list contains far more than
-    // what this test logged. Counting a unique marker is the only stable
-    // assertion available - see InMemoryLogStoreTests' own comment.
-    private static string LogMarker()
+    private string LogMarker()
     {
         var marker = Guid.NewGuid().ToString();
-        InMemoryLogStore.Instance.Add(new InMemoryLogEntry(
+        _live.Add(new InMemoryLogEntry(
             DateTimeOffset.Now, "Information", "Test", marker, null));
         return marker;
     }
@@ -255,14 +248,13 @@ public class LibrarySyncLogPushTests : IDisposable
     {
         using var peer = StartPeer(_ => HttpStatusCode.OK);
         using var key = TestSigningKey.Create();
-        var live = new InMemoryLogStore();
-        var service = MakeService(key, NullLogger<LibrarySyncService>.Instance, live);
+        var service = MakeService(key);
         var device = DeviceFor(peer.Server);
 
         var padding = new string('x', 2000);
         var markers = Enumerable.Range(0, 1500).Select(_ => Guid.NewGuid().ToString()).ToList();
         foreach (var marker in markers)
-            live.Add(new InMemoryLogEntry(DateTimeOffset.Now, "Information", "Test", marker + padding, null));
+            _live.Add(new InMemoryLogEntry(DateTimeOffset.Now, "Information", "Test", marker + padding, null));
 
         Assert.True(await PushAsync(service, device));
 
@@ -329,7 +321,7 @@ public class LibrarySyncLogPushTests : IDisposable
             return request == 0 ? HttpStatusCode.InternalServerError : HttpStatusCode.OK;
         });
         using var key = TestSigningKey.Create();
-        var service = MakeService(key, new RingLogger());
+        var service = MakeService(key, new RingLogger(_live));
         var device = DeviceFor(peer.Server);
 
         var pending = LogMarker();
@@ -384,7 +376,7 @@ public class LibrarySyncLogPushTests : IDisposable
 
         var known = LogMarker();
         await service.ArchiveOwnLogsAsync();
-        peer.Preload(InMemoryLogStore.Instance.Snapshot().Select(LogEntryDto.FromEntry));
+        peer.Preload(_live.Snapshot().Select(LogEntryDto.FromEntry));
 
         var fresh = LogMarker();
         Assert.True(await PushAsync(service, device));
