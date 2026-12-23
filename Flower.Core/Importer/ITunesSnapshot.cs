@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Claunia.PropertyList;
@@ -29,7 +28,8 @@ public sealed class ITunesSnapshot
         var export = ExportPath(Guid.NewGuid().ToString("N"));
         try
         {
-            var live = TryExport(export, logger);
+            Directory.CreateDirectory(AppDataDirectory.Path);
+            var live = new MusicAppExporter(logger).TryExport(export);
             var path = live ? export : ITunesPlayCountImporter.ResolveLibraryXmlPath();
             if (path == null)
             {
@@ -133,33 +133,6 @@ public sealed class ITunesSnapshot
 
     private static DateTimeOffset Utc(DateTime raw) =>
         new(raw.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(raw, DateTimeKind.Utc) : raw.ToUniversalTime());
-
-    private static bool TryExport(string path, ILogger logger)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppDataDirectory.Path);
-            var script = $"tell application \"Music\" to export source 1 as XML to (POSIX file \"{path}\")";
-            using var process = Process.Start(new ProcessStartInfo
-            {
-                FileName = "osascript", ArgumentList = { "-e", script }, UseShellExecute = false,
-            });
-            if (process == null)
-                return false;
-            if (!process.WaitForExit(60_000))
-            {
-                process.Kill(entireProcessTree: true);
-                process.WaitForExit();
-                return false;
-            }
-            return process.ExitCode == 0 && File.Exists(path);
-        }
-        catch (Exception ex)
-        {
-            logger.LogDebug(ex, "Live Music.app export failed; using a static export if available");
-            return false;
-        }
-    }
 }
 
 internal sealed class ITunesMatchIndex<T>(Func<T, T, T> combine) where T : struct
