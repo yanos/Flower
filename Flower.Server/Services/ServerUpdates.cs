@@ -100,7 +100,8 @@ public sealed class ServerUpdates(
                 restart.CanRestart,
                 restart.InstanceId,
                 _checked is { } last && last.Channel == channel ? last.At : null,
-                channelOverriddenBy);
+                channelOverriddenBy,
+                restart.StartedAt);
         }
     }
 

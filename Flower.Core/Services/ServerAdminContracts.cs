@@ -137,7 +137,10 @@ public sealed record ServerUpdateDto(
     bool CanRestart,
     string InstanceId,
     DateTimeOffset? CheckedAt = null,
-    string? ChannelOverriddenBy = null);
+    string? ChannelOverriddenBy = null,
+    // When this server started, for "Up for 3 days". Null from one too old to
+    // say.
+    DateTimeOffset? StartedAt = null);
 
 public static class ServerUpdateStates
 {

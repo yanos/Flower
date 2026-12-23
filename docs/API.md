@@ -771,7 +771,7 @@ reports to a paired device — the public one among them when public access is o
 
 All answer with `ServerUpdateDto` (`ServerAdminContracts.cs`): `version`, `channel`,
 `available`, `canInstall`, `cannotInstallReason`, `state`, `progress`, `error`,
-`canRestart`, `instanceId`, `checkedAt`, `channelOverriddenBy`.
+`canRestart`, `instanceId`, `checkedAt`, `channelOverriddenBy`, `startedAt`.
 
 | Method | Path | Does |
 |---|---|---|

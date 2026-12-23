@@ -3,7 +3,7 @@ namespace Flower.Server.Services;
 // Asked for by an administrator (AdminEndpoints) or by an update that has been
 // put in place (ServerUpdates). Only stops the host; Program.cs, once it has
 // stopped and everything is closed, replaces the process (IServerProcess).
-public sealed class ServerRestart(IHostApplicationLifetime lifetime, IServerProcess process)
+public sealed class ServerRestart(IHostApplicationLifetime lifetime, IServerProcess process, TimeProvider time)
 {
     // So the answer to the request that asked for it is sent first.
     private static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(500);
@@ -12,6 +12,8 @@ public sealed class ServerRestart(IHostApplicationLifetime lifetime, IServerProc
 
     // Tells a client that polls across a restart which side of it answered.
     public string InstanceId { get; } = Guid.NewGuid().ToString("N");
+
+    public DateTimeOffset StartedAt { get; } = time.GetUtcNow();
 
     public bool CanRestart => process.CanRelaunch;
 
