@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by docs/tab-icons/export.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="120dp"
+        android:height="120dp"
+        android:viewportWidth="120"
+        android:viewportHeight="120">
+  <group android:scaleX="1.2" android:scaleY="1.2"
+         android:translateX="0" android:translateY="0">
+    <path android:pathData="M19,30 C28,31 35,36 39,43 C41,34 45,26 50,20 C55,26 59,34 61,43 C65,36 72,31 81,30 C79,37 81,48 77,60 C73,73 63,80 50,80 C37,80 27,73 23,60 C19,48 21,37 19,30 Z"
+          android:fillColor="#D4405A"
+          android:strokeColor="#D4405A"
+          android:strokeWidth="7"
+          android:strokeLineJoin="round" />
+  </group>
+</vector>

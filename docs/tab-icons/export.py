@@ -1,21 +1,29 @@
-# Flower app icon in every size each head uses.
-# pip install skia-python pillow; python3 export.py [light|dark] [outdir]
-import sys, io
-exec(open('appicon.py').read())
+# Writes the app icon into every head, in every size each one uses.
+# pip install skia-python pillow; python3 docs/tab-icons/export.py
+import io, pathlib
 from PIL import Image
-theme = sys.argv[1] if len(sys.argv) > 1 else 'light'
-out = sys.argv[2] if len(sys.argv) > 2 else 'appicon-out'
-import os; os.makedirs(out, exist_ok=True)
+from appicon import INK, TILE, android_vector, mac, square
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
 def pil(img): return Image.open(io.BytesIO(bytes(img.encodeToData())))
-pil(square(1024, theme)).convert('RGB').save(f'{out}/icon-1024.png')                 # iOS: full bleed, no alpha
-for n, px in [(16,16),(16,32),(32,32),(32,64),(128,128),(128,256),(256,256),(256,512),(512,512),(512,1024)]:
-    name = f'icon_{n}x{n}' + ('@2x' if px != n else '') + '.png'
-    pil(mac(px, theme)).save(f'{out}/{name}')
-pil(square(512, theme, rounded=True, alpha=True)).save(f'{out}/flower-icon.png')     # window icon, Dock source
-ico = [pil(square(s, theme, rounded=True, alpha=True)) for s in [256,128,64,48,32,24,16]]
-ico[0].save(f'{out}/flower-icon.ico', sizes=[(i.width, i.height) for i in ico], append_images=ico[1:])
-# Android drawable: the flower alone, as before
-surf = skia.Surface(432, 432); c = surf.getCanvas(); c.clear(skia.ColorTRANSPARENT)
-draw_flower(c, 216, 216, 432*0.80, CRIMSON, weight(432)[0]); pil(surf.makeImageSnapshot()).save(f'{out}/Icon.png')
-pil(square(256, theme)).convert('RGB').save(f'{out}/favicon.png')
-print(sorted(os.listdir(out)))
+def out(path):
+    p = REPO/path; p.parent.mkdir(parents=True, exist_ok=True); return p
+
+# iOS rounds the corners itself, and refuses an alpha channel
+pil(square(1024, rounded=False)).convert('RGB').save(out('Flower.iOS/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png'))
+
+for n in (16, 32, 128, 256, 512):
+    for px, suffix in ((n, ''), (2*n, '@2x')):
+        pil(mac(px)).save(out(f'Flower.MacOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_{n}x{n}{suffix}.png'))
+
+# window icon, and what MacDockIcon starts from
+pil(square(512)).save(out('Flower/Assets/flower-icon.png'))
+ico = [pil(square(s)) for s in (256, 128, 64, 48, 32, 24, 16)]
+ico[0].save(out('Flower/Assets/flower-icon.ico'), sizes=[i.size for i in ico], append_images=ico[1:])
+pil(square(256)).save(out('Flower.Web/wwwroot/favicon.png'))
+
+# Android: a whole tile for 7.x, the adaptive icon's layer from 8.0, and the splash screen's tulip
+RES = 'Flower.Android/Resources'
+pil(square(192)).save(out(f'{RES}/mipmap-xxxhdpi/icon.png'))
+out(f'{RES}/drawable/icon_foreground.xml').write_text(android_vector(108, 0.68, INK))
+out(f'{RES}/drawable/splash_tulip.xml').write_text(android_vector(120, 1.2, TILE))
