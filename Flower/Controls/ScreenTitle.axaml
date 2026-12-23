@@ -107,7 +107,7 @@
                  here and not in the add-to-playlist sheet. -->
             <Button Classes="newMenuRow" IsVisible="{Binding CanCreateSmartPlaylist}" Tag="smart" Click="NewMenuRow_Click">
               <StackPanel Orientation="Horizontal" Spacing="12">
-                <materialIcons:MaterialIcon Kind="PlaylistStar" Width="20" Height="20" VerticalAlignment="Center" />
+                <materialIcons:MaterialIcon Kind="LightningBoltOutline" Width="20" Height="20" VerticalAlignment="Center" />
                 <TextBlock Text="Smart playlist" FontSize="16" VerticalAlignment="Center" />
               </StackPanel>
             </Button>

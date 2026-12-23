@@ -307,7 +307,7 @@ public class SidebarItem : ViewModelBase
     // until the user tries to drag a track onto it and nothing happens.
     public static MaterialIconKind IconFor(Playlist playlist) =>
         playlist.IsFolder ? MaterialIconKind.FolderOutline
-        : playlist.IsSmart ? MaterialIconKind.PlaylistStar
+        : playlist.IsSmart ? MaterialIconKind.LightningBoltOutline
         : playlist.IsVibe ? MaterialIconKind.CreationOutline
         : MaterialIconKind.PlaylistPlay;
 

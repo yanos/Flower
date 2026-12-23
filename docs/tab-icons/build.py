@@ -3,10 +3,11 @@
 
 import re, skia, json, sys
 SW = 2.0      # stroke width on the 24 grid, before scaling
+MARK_SW = 1.4 # a playlist's filled mark: only enough to round its corners
 S = 1.08      # scale about the centre so glyphs reach ~1..23
 
 def parse(d):
-    p = skia.Path(); toks = re.findall(r'[MLHVACZ]|-?\d*\.?\d+', d); i = 0; cx = cy = 0
+    p = skia.Path(); toks = re.findall(r'[MLHVACQZ]|-?\d*\.?\d+', d); i = 0; cx = cy = 0
     def n():
         nonlocal i; i += 1; return float(toks[i-1])
     cmd = None
@@ -17,6 +18,7 @@ def parse(d):
         elif cmd == 'H': cx = n(); p.lineTo(cx, cy)
         elif cmd == 'V': cy = n(); p.lineTo(cx, cy)
         elif cmd == 'C': a=[n() for _ in range(6)]; p.cubicTo(*a); cx, cy = a[4], a[5]
+        elif cmd == 'Q': a=[n() for _ in range(4)]; p.quadTo(*a); cx, cy = a[2], a[3]
         elif cmd == 'A':
             rx, ry, rot, la, sw, x, y = [n() for _ in range(7)]
             p.arcTo(rx, ry, rot, skia.Path.kLarge_ArcSize if la else skia.Path.kSmall_ArcSize,
@@ -31,8 +33,8 @@ def arc(r, a0, a1, cx=12, cy=12):
     p = skia.Path(); p.addArc(skia.Rect(cx-r, cy-r, cx+r, cy+r), a0, a1-a0); return p
 def ring(x, y, ro, ri): return skia.Op(circle(x, y, ro), circle(x, y, ri), skia.kDifference_PathOp)
 
-def stroked(p, fill=False, butt=False):
-    paint = skia.Paint(Style=skia.Paint.kStrokeAndFill_Style if fill else skia.Paint.kStroke_Style, StrokeWidth=SW,
+def stroked(p, fill=False, butt=False, width=SW):
+    paint = skia.Paint(Style=skia.Paint.kStrokeAndFill_Style if fill else skia.Paint.kStroke_Style, StrokeWidth=width,
                        StrokeCap=skia.Paint.kButt_Cap if butt else skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join)
     out = skia.Path(); paint.getFillPath(p, out, None, 16); return out
 
@@ -50,15 +52,6 @@ ICONS = {
 }
 
 import math
-def star(cx, cy, ro, ri, n=5, rot=-90):
-    p = skia.Path()
-    for k in range(2*n):
-        r = ro if k % 2 == 0 else ri; a = math.radians(rot + k*180/n)
-        (p.moveTo if k == 0 else p.lineTo)(cx + r*math.cos(a), cy + r*math.sin(a))
-    p.close(); return p
-def sparkle(cx, cy, r, w):
-    # four-point star with concave sides
-    return parse(f'M{cx},{cy-r} C{cx+w*0.25},{cy-w} {cx+w},{cy-w*0.25} {cx+r},{cy} C{cx+w},{cy+w*0.25} {cx+w*0.25},{cy+w} {cx},{cy+r} C{cx-w*0.25},{cy+w} {cx-w},{cy+w*0.25} {cx-r},{cy} C{cx-w},{cy-w*0.25} {cx-w*0.25},{cy-w} {cx},{cy-r} Z')
 def gear(cx, cy, ro, ri, teeth=8, tw=0.42):
     p = skia.Path(); step = 2*math.pi/teeth; pts = []
     for k in range(teeth):
@@ -68,11 +61,12 @@ def gear(cx, cy, ro, ri, teeth=8, tw=0.42):
     p.moveTo(*pts[0])
     for q in pts[1:]: p.lineTo(*q)
     p.close(); return p
-NOTE = [('f', circle(9.9, 15.6, 2.3)), ('s', parse('M12.2,15.6 V8 L15.8,9.1'))]
+# Playlists: the same short list, with a mark for what fills it.
+LIST = ('s', parse('M3.5,5 H20.5 M3.5,12 H10.5 M3.5,19 H9'))
 EXTRA = {
- 'Playlist': [('s', rrect(3.5, 3.5, 20.5, 20.5, 3.4))] + NOTE,
- 'SmartPlaylist': [('s', rrect(3.5, 3.5, 20.5, 20.5, 3.4)), ('sf', star(12, 12.4, 5.4, 2.5))],
- 'VibePlaylist': [('s', sparkle(10.4, 13.4, 7.6, 2.6)), ('sf', sparkle(18.6, 5.4, 3.0, 1.0))],
+ 'Playlist': [LIST, ('s', parse('M17.4,18.2 V10.6 L20.8,11.8')), ('f', circle(15, 18.2, 2.5))],
+ 'SmartPlaylist': [LIST, ('m', parse('M18.2,10.6 L13.8,16.4 H17 L16.2,21 L20.6,15.2 H17.4 Z'))],
+ 'VibePlaylist': [LIST, ('m', parse('M16.6,10.8 Q17.4,15 21.6,15.8 Q17.4,16.6 16.6,20.8 Q15.8,16.6 11.6,15.8 Q15.8,15 16.6,10.8 Z'))],
  'Folder': [('s', parse('M3.2,7.2 A2.2,2.2 0 0 1 5.4,5 H9.3 L11.5,7.3 H18.6 A2.2,2.2 0 0 1 20.8,9.5 V17.8 A2.2,2.2 0 0 1 18.6,20 H5.4 A2.2,2.2 0 0 1 3.2,17.8 Z'))],
  'Duplicates': [('s', rrect(3.5, 8, 16, 20.5, 2.6)), ('s', parse('M8,5.4 A2.4,2.4 0 0 1 10.4,3 H18.1 A2.4,2.4 0 0 1 20.5,5.4 V13.1 A2.4,2.4 0 0 1 18.1,15.5'))],
  'Settings': [('s', gear(12, 12, 9.6, 7.0)), ('s', circle(12, 12, 2.9))],
@@ -84,7 +78,7 @@ ICONS.update(EXTRA)
 def build(parts):
     b = skia.OpBuilder()
     for kind, p in parts:
-        q = stroked(p, butt=True) if kind == 'b' else stroked(p, True) if kind == 'sf' else stroked(p) if kind == 's' else skia.Path(p)
+        q = stroked(p, butt=True) if kind == 'b' else stroked(p, True) if kind == 'sf' else stroked(p, True, width=MARK_SW) if kind == 'm' else stroked(p) if kind == 's' else skia.Path(p)
         b.add(q, skia.kUnion_PathOp)
     r = b.resolve()
     m = skia.Matrix(); m.setScaleTranslate(S, S, 12 - 12*S, 12 - 12*S); r.transform(m)

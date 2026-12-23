@@ -1392,7 +1392,7 @@ public partial class MainView : UserControl
 
         if (vm.SmartPlaylists != null)
         {
-            var newSmartItem = new MenuItem { Header = "New Smart Playlist…" }.WithIcon(MaterialIconKind.PlaylistStar);
+            var newSmartItem = new MenuItem { Header = "New Smart Playlist…" }.WithIcon(MaterialIconKind.LightningBoltOutline);
             newSmartItem.Click += (_, _) => vm.NewSmartPlaylist();
             menu.Items.Add(newSmartItem);
         }
