@@ -1034,12 +1034,12 @@ public partial class App : Application
             {
                 var store = provider.GetRequiredService<AppSettingsStore>();
                 mirror.SaveSettings = () => store.SaveAsync(appSettings);
-                mirror.AskToSendFolder = (folder, server) => Dispatcher.UIThread.InvokeAsync(() => ConfirmDialogWindow.ShowAsync(
+                mirror.AskToSendFolder = folder => Dispatcher.UIThread.InvokeAsync(() => ConfirmDialogWindow.ShowAsync(
                     window,
-                    $"Send \"{folder}\" to {server}?",
+                    $"Copy \"{folder}\" to the server?",
                     $"This computer keeps the songs it had from \"{folder}\", a server it was paired with before. "
-                    + $"Sending them adds the ones {server} doesn't have to its library, for everyone who uses it.",
-                    "Send Them",
+                    + "Copying them adds the ones the new server doesn't have to its library, for everyone who uses it.",
+                    "Copy Them",
                     "Keep Them Here"));
             }
 

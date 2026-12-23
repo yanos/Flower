@@ -23,10 +23,10 @@ public sealed record PlaylistConflictText(
                 ? "This device still has it, and cannot tell whether it was changed here. Nothing is deleted until you choose."
                 : "This device and the other one both changed it since they last synced. Nothing is overwritten until you choose.",
             LocalSummary: Summary(local.Name, local.Tracks.Count, local.UpdatedAt),
-            RemoteName: conflict.RemoteAlias,
+            RemoteName: "Server",
             RemoteSummary: conflict.Remote is { } remote ? Summary(remote.Name, remote.Tracks.Count, remote.UpdatedAt) : "Deleted",
             KeepLocal: deleted ? "Keep It" : "Keep This Device's Version",
-            KeepRemote: deleted ? "Delete It" : $"Keep {conflict.RemoteAlias}'s Version");
+            KeepRemote: deleted ? "Delete It" : "Keep the Server's Version");
     }
 
     private static string Summary(string name, int trackCount, DateTimeOffset updatedAt) =>

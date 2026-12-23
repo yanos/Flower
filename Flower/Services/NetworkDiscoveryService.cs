@@ -973,7 +973,7 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
             // so from outside the server's network a closed door and a missing
             // port forward look the same as a server that is switched off.
             OperationCanceledException or TimeoutException =>
-                $"Nothing answered at {at} in time. From outside the server's network, check that it allows "
+                $"Nothing answered at {at} in time. From outside the local network, check that it allows "
                 + "connections from the internet and that the router forwards this port to it.",
             SocketException or HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError }
                 or HttpRequestException { InnerException: SocketException } =>

@@ -2413,7 +2413,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
                 // The new scope before the old one goes, so the indicator does
                 // not blink off between two songs (see BusyState on nesting).
                 var next = total > 0
-                    ? _busy.BeginScope($"Uploading song {done + 1} of {total} to {PairedServerAlias ?? "your server"}")
+                    ? _busy.BeginScope($"Uploading song {done + 1} of {total} to the server")
                     : null;
                 uploadBusy?.Dispose();
                 uploadBusy = next;

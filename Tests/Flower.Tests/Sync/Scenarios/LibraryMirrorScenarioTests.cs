@@ -189,7 +189,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
 
         // The question asked before another server's folder goes up to this
         // one, as the desktop asks it (App.axaml.cs).
-        public Func<string, string, Task<bool>>? AskToSendFolder
+        public Func<string, Task<bool>>? AskToSendFolder
         {
             set => Mirror.AskToSendFolder = value;
         }
@@ -1198,7 +1198,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         await phone.SyncAsync(server);
 
         Assert.Equal("Teh Song", server.Library.Tracks.Single().Title);
-        Assert.Equal(new UnwrittenChanges(server.Fingerprint, server.Device.Alias, EditedSongs: 1, WaitingFiles: 0), phone.Unwritten);
+        Assert.Equal(new UnwrittenChanges(server.Fingerprint, EditedSongs: 1, WaitingFiles: 0), phone.Unwritten);
 
         await phone.SyncAsync(server);
         Assert.Equal(1, phone.Unwritten?.EditedSongs);
@@ -1227,7 +1227,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         var summary = await desktop.SyncAsync(server);
 
         Assert.Equal(0, summary.Uploaded);
-        Assert.Equal(new UnwrittenChanges(server.Fingerprint, server.Device.Alias, EditedSongs: 0, WaitingFiles: 2), desktop.Unwritten);
+        Assert.Equal(new UnwrittenChanges(server.Fingerprint, EditedSongs: 0, WaitingFiles: 2), desktop.Unwritten);
 
         Directory.CreateDirectory(server.MusicFolder!);
         summary = await desktop.SyncAsync(server);
@@ -2138,7 +2138,7 @@ public class LibraryMirrorScenarioTests : PinnedDataDirectory
         Assert.Equal(0, (await mac.SyncAsync(kappa)).Uploaded);
 
         var asked = 0;
-        mac.AskToSendFolder = (_, _) =>
+        mac.AskToSendFolder = _ =>
         {
             asked++;
             return Task.FromResult(yes);

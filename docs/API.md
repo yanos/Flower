@@ -330,7 +330,7 @@ A code reaches a device in one of three renderings:
   what lets the device check which server it is about to trust — a bare code
   cannot — and, before pairing, it is also the only thing that can vouch for the
   server's self-signed https certificate, so it is what makes pairing from
-  outside the server's network possible at all;
+  outside the local network possible at all;
 - a browser link, `<origin>/#pair=<code>&page=settings`.
 
 ### `POST /api/flower/v1/pair-redeem`

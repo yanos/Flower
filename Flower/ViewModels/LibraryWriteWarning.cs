@@ -47,13 +47,13 @@ public static class LibraryWriteWarning
         if (u.WaitingFiles > 0)
             missing.Add($"{Count(u.WaitingFiles, "file")} from this device");
 
-        return $"{u.ServerAlias} cannot write to its music folder - it may be read-only - so it is missing {string.Join(" and ", missing)}. "
+        return $"The server cannot write to its music folder - it may be read-only - so it is missing {string.Join(" and ", missing)}. "
                + "They are kept here and sent again at each sync.";
     }
 
     // Files here that the server would not take in place of its own because
     // they look cut short (LibraryMirrorService.CutShortTitles).
-    public static string? ForCutShort(string serverAlias, IReadOnlyList<string> titles)
+    public static string? ForCutShort(IReadOnlyList<string> titles)
     {
         if (titles.Count == 0)
             return null;
@@ -62,27 +62,27 @@ public static class LibraryWriteWarning
             ? string.Join(", ", titles.Select(t => $"“{t}”"))
             : $"{string.Join(", ", titles.Take(3).Select(t => $"“{t}”"))} and {titles.Count - 3} more";
         return $"{(titles.Count == 1 ? "A changed file on this device looks" : "Changed files on this device look")} damaged: {named}. "
-               + $"{serverAlias} kept its own {(titles.Count == 1 ? "copy" : "copies")}.";
+               + $"The server kept its own {(titles.Count == 1 ? "copy" : "copies")}.";
     }
 
     // Files here the server would not take, for a reason about the file - a
     // name taken there by a different file, most often (UF-44). They are on
     // this device alone until renamed or moved, which offers them again.
-    public static string? ForRefused(string serverAlias, IReadOnlyList<(string Title, string Reason)> refused)
+    public static string? ForRefused(IReadOnlyList<(string Title, string Reason)> refused)
     {
         if (refused.Count == 0)
             return null;
 
         if (refused.Count == 1)
         {
-            return $"{serverAlias} would not take “{refused[0].Title}” from this device: {refused[0].Reason.TrimEnd('.')}. "
+            return $"The server would not take “{refused[0].Title}” from this device: {refused[0].Reason.TrimEnd('.')}. "
                    + "It is only on this device. Rename or move the file to send it again.";
         }
 
         var named = refused.Count <= 3
             ? string.Join(", ", refused.Select(r => $"“{r.Title}”"))
             : $"{string.Join(", ", refused.Take(3).Select(r => $"“{r.Title}”"))} and {refused.Count - 3} more";
-        return $"{serverAlias} would not take {refused.Count} files from this device: {named}. "
+        return $"The server would not take {refused.Count} files from this device: {named}. "
                + "They are only on this device. Rename or move a file to send it again; the log says why each was refused.";
     }
 

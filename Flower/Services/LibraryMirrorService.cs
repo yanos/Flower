@@ -37,7 +37,7 @@ public sealed record LibraryUploadSummary(
 // this device sent it: songs whose edits (tags, artwork or both) it took and
 // could not write, and files - new, changed or moved - it would not take
 // because it had nowhere to put them. See LibraryMirrorService.Unwritten.
-public sealed record UnwrittenChanges(string ServerFingerprint, string ServerAlias, int EditedSongs, int WaitingFiles);
+public sealed record UnwrittenChanges(string ServerFingerprint, int EditedSongs, int WaitingFiles);
 
 // Keeps the paired server's files in step with this device's own - the half of
 // sync that moves audio *towards* the server, where everything before it moved
@@ -237,10 +237,10 @@ public class LibraryMirrorService
     }
 
     // Asks whether the songs kept from one server may go up to another: the
-    // folder's name, the server asked for, and the answer. Set by a head that
-    // can ask (the desktop's main window); with nothing to ask, they are held
-    // back. SaveSettings writes the answer down, so it is asked once.
-    public Func<string, string, Task<bool>>? AskToSendFolder { get; set; }
+    // folder's name, and the answer. Set by a head that can ask (the desktop's
+    // main window); with nothing to ask, they are held back. SaveSettings
+    // writes the answer down, so it is asked once.
+    public Func<string, Task<bool>>? AskToSendFolder { get; set; }
     public Func<Task>? SaveSettings { get; set; }
 
     // Another server's folder with songs this server lacks, not asked about
@@ -259,7 +259,7 @@ public class LibraryMirrorService
                 continue;
             }
 
-            var yes = await ask(record.Name, device.Alias);
+            var yes = await ask(record.Name);
             record.SendTo[device.Fingerprint] = yes;
             if (SaveSettings != null)
                 await SaveSettings();
@@ -651,7 +651,7 @@ public class LibraryMirrorService
             return null;
 
         var songs = _unwrittenTags.Count + _unwrittenArt.Count(id => !_unwrittenTags.Contains(id));
-        return songs == 0 && _waitingFiles == 0 ? null : new UnwrittenChanges(server.Fingerprint, server.Alias, songs, _waitingFiles);
+        return songs == 0 && _waitingFiles == 0 ? null : new UnwrittenChanges(server.Fingerprint, songs, _waitingFiles);
     }
 
     // ── Files the server does not have ────────────────────────────────────
@@ -715,7 +715,7 @@ public class LibraryMirrorService
                 {
                     _saidWaitingForHome = true;
                     _logger.LogInformation(
-                        "{Count} song(s) are waiting to be sent to {Server}; this device is not on its network, and uploading away from home is off",
+                        "{Count} song(s) are waiting to be sent to {Server}; this device is not on the local network, and uploading away from home is off",
                         waiting, device.Alias);
                 }
 
@@ -723,7 +723,7 @@ public class LibraryMirrorService
                 // the moves, which go over any connection.
                 if (movesCannotWrite > 0 || moved > 0)
                     SettleWaitingFiles(device, movesCannotWrite);
-                return new LibraryUploadSummary(0, 0, waiting, "not on the server's network", moved);
+                return new LibraryUploadSummary(0, 0, waiting, "not on the local network", moved);
             }
 
             _saidWaitingForHome = false;

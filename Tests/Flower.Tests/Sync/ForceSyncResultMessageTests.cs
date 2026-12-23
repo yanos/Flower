@@ -13,9 +13,9 @@ public class ForceSyncResultMessageTests
     {
         var result = new LibrarySyncResult(Success: true, FetchedCount: 40, AddedCount: 3);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
-        Assert.Equal("Added 3 new track(s) from Living Room", message);
+        Assert.Equal("Added 3 new track(s) from the server", message);
     }
 
     // A 304 from the server: its catalog is exactly what was merged last time,
@@ -25,9 +25,9 @@ public class ForceSyncResultMessageTests
     {
         var result = new LibrarySyncResult(Success: true, FetchedCount: 0, AddedCount: 0, Unchanged: true);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
-        Assert.Equal("Already up to date with Living Room", message);
+        Assert.Equal("Already up to date with the server", message);
     }
 
     [Fact]
@@ -35,22 +35,22 @@ public class ForceSyncResultMessageTests
     {
         var result = new LibrarySyncResult(Success: true, FetchedCount: 40, AddedCount: 0);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
-        Assert.Equal("Already up to date with Living Room (40 track(s) checked)", message);
+        Assert.Equal("Already up to date with the server (40 track(s) checked)", message);
     }
 
     // Distinguish a peer that stopped answering from one that answered with
     // an unusable catalog. The legacy bare failure still means unreachable.
     [Theory]
-    [InlineData(SyncFailure.None, "Could not reach Living Room - check it's still on the network and paired")]
-    [InlineData(SyncFailure.Unreachable, "Could not reach Living Room - check it's still on the network and paired")]
-    [InlineData(SyncFailure.Refused, "Living Room answered, but not with a catalog - see the log for what it said")]
+    [InlineData(SyncFailure.None, "Could not reach the server - check it's still on the network and paired")]
+    [InlineData(SyncFailure.Unreachable, "Could not reach the server - check it's still on the network and paired")]
+    [InlineData(SyncFailure.Refused, "The server answered, but not with a catalog - see the log for what it said")]
     public void A_failed_sync_explains_what_to_do_next(SyncFailure failure, string expected)
     {
         var result = new LibrarySyncResult(Success: false, FetchedCount: 0, AddedCount: 0, Failure: failure);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
         Assert.Equal(expected, message);
     }
@@ -67,9 +67,9 @@ public class ForceSyncResultMessageTests
         var result = new LibrarySyncResult(
             Success: false, FetchedCount: 0, AddedCount: 0, Failure: SyncFailure.Throttled);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
-        Assert.Equal("Living Room is asking for fewer requests just now - it should catch up on its own in a minute",
+        Assert.Equal("The server is asking for fewer requests just now - it should catch up on its own in a minute",
             message);
     }
 
@@ -82,9 +82,9 @@ public class ForceSyncResultMessageTests
         var result = new LibrarySyncResult(
             Success: false, FetchedCount: 0, AddedCount: 0, Failure: SyncFailure.NotTrusted);
 
-        var message = ForceSyncResultMessage.Format(result, "Living Room");
+        var message = ForceSyncResultMessage.Format(result);
 
-        Assert.Equal("Living Room refused this device - it may need pairing again",
+        Assert.Equal("The server refused this device - it may need pairing again",
             message);
     }
 }

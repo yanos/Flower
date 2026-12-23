@@ -114,7 +114,7 @@ public class ForceSyncNowTests : PinnedDataDirectory
         await parts.Main.Sync.ForceSyncNowAsync();
 
         Assert.True(parts.Main.IsPairedServerTrustConfirmed);
-        Assert.Equal("Added 3 new track(s) from Living Room", parts.Main.LastForceSyncResult);
+        Assert.Equal("Added 3 new track(s) from the server", parts.Main.LastForceSyncResult);
     }
 
     [AvaloniaFact]
@@ -126,7 +126,7 @@ public class ForceSyncNowTests : PinnedDataDirectory
         await parts.Main.Sync.ForceSyncNowAsync();
 
         Assert.False(parts.Main.IsPairedServerTrustConfirmed);
-        Assert.Equal("Could not reach Living Room - check it's still on the network and paired",
+        Assert.Equal("Could not reach the server - check it's still on the network and paired",
             parts.Main.LastForceSyncResult);
     }
 

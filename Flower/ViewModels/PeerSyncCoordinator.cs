@@ -173,10 +173,10 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
                 ? LibraryWriteWarning.ForUnwritten(unwritten)
                 : null,
             PairedServerFingerprint is { Length: > 0 } && _libraryMirrorService is { } mirror
-                ? LibraryWriteWarning.ForCutShort(_reachability?.PairedServerDevice?.Alias ?? "Your server", mirror.CutShortTitles)
+                ? LibraryWriteWarning.ForCutShort(mirror.CutShortTitles)
                 : null,
             PairedServerFingerprint is { Length: > 0 } && _libraryMirrorService is { } refusing
-                ? LibraryWriteWarning.ForRefused(_reachability?.PairedServerDevice?.Alias ?? "Your server", refusing.RefusedFiles)
+                ? LibraryWriteWarning.ForRefused(refusing.RefusedFiles)
                 : null,
         }.Where(text => text != null)) is { Length: > 0 } warning ? warning : null;
 
@@ -1303,7 +1303,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         {
             _logger.LogInformation("Force sync requested with {Alias} ({Fingerprint}) while it is rate limiting this device; not sending",
                 device.Alias, device.Fingerprint);
-            LastForceSyncResult = ForceSyncResultMessage.DescribeFailure(SyncFailure.Throttled, device.Alias);
+            LastForceSyncResult = ForceSyncResultMessage.DescribeFailure(SyncFailure.Throttled);
             return;
         }
 
@@ -1331,7 +1331,7 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
             await PushTagEdits(device, libraryResult);
             StartUploads(device, libraryResult);
 
-            LastForceSyncResult = ForceSyncResultMessage.Format(libraryResult, device.Alias);
+            LastForceSyncResult = ForceSyncResultMessage.Format(libraryResult);
             _logger.LogInformation("Force sync result: {Result}", LastForceSyncResult);
         }
         finally

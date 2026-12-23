@@ -682,7 +682,7 @@ public class LibrarySyncService
 
         if (!LibraryMirrorService.IsOnLocalNetwork(device) && !_appSettings.UploadWhenAwayFromHome)
         {
-            _logger.LogDebug("{Count} song(s) have a new version on {Alias}; waiting for its network to fetch them", pending.Count, device.Alias);
+            _logger.LogDebug("{Count} song(s) have a new version on {Alias}; waiting for the local network to fetch them", pending.Count, device.Alias);
             return;
         }
 

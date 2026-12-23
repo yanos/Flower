@@ -1185,7 +1185,7 @@ This fixed something worse than the feature it was built for. A server whose mus
 - A device that has never synced a copy cannot be told from one that was just given the song: a second admin device holding a file the first one deleted *before the second ever synced it* will upload it, and the server will take it back as the song it was.
 - Phones have no Removed Songs screen. A phone's *own* imported file that is set aside stays on its disk with no way to delete or restore it from the phone.
 - The clean-up is all-or-nothing per machine, and it deletes rather than trashes.
-- "Not on the server's network" is judged by the address the server is reached at, not by whether the link is metered: a phone on home Wi-Fi reaching the server through its public address counts as away.
+- "Not on the local network" is judged by the address the server is reached at, not by whether the link is metered: a phone on home Wi-Fi reaching the server through its public address counts as away.
 
 ## Music.app history from an admin device — done (October 2026)
 
