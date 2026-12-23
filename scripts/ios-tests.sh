@@ -13,7 +13,7 @@
 #
 # FLOWER_TEST_ARGS is passed to xunit as extra command-line arguments.
 # FLOWER_TEST_SHARD picks the classes whose names hash to one shard of several
-# (AppDelegate.ShardArguments); CI runs each shard on its own runner.
+# (AppDelegate.ShardArguments); ios.yml runs each on its own runner.
 #
 # The app always reports verbosely - every test's start and finish - so that a
 # run which hangs can name the test that never came back. What is printed here

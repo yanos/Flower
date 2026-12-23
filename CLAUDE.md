@@ -153,6 +153,8 @@ release to everyone, a `-beta.N` tag only to the beta and dev channels, and any
 other pre-release label to no one (`UpdateChannel`, `scripts/image-channels.py`).
 A push to `master` publishes to the dev channel the same way: the fixed `dev`
 release and the `dev` image (`docs/UPDATES-PLAN.md`).
+iOS is not in it: `ios.yml` is started by hand, and the iOS suites are run
+locally, before each release at least.
 Details: Tests/README.md, "CI".
 
 ## Git & Style

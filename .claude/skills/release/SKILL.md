@@ -58,8 +58,8 @@ inline checks:
   that is a P0 (definition in REVIEW.md).
 - **Dependencies**: `dotnet list Flower.sln package --vulnerable --include-transitive`.
 - **Build warnings**: read them from CI, not a local build, since only CI
-  builds every head (the NativeAOT iOS job, Android, Windows, the browser
-  UI). Take the newest green run on `master`, which, after step 1, is the
+  builds Android, Windows and the browser UI together. iOS is the exception:
+  read its warnings from the local NativeAOT build in step 4. Take the newest green run on `master`, which, after step 1, is the
   run for HEAD or close to it, and fold the same warning from every job and
   OS into one line:
 
@@ -132,7 +132,13 @@ is nondeterministic (a race, wall-clock timing, shared state, ordering) and
 fix that, so it cannot fail again; a longer timeout or a retry is a fix only
 when the timing itself was the bug.
 
-Done when every job of the run for the exact head sha is `success`.
+CI does not cover iOS, so run the three commands in `Tests/README.md`, "iOS",
+on this Mac, one after another, at the same head. A failure is handled like a
+red run. A later commit that touches nothing the iOS app or its tests build
+does not need them again.
+
+Done when every job of the run for the exact head sha is `success` and the
+three iOS commands have passed.
 
 ## 5. Gate, then tag
 

@@ -39,7 +39,7 @@ full, only the files below that the range could make stale.
 - Every `docs/*-PLAN.md`: the status and "what is left" sections against
   what `$PREV..HEAD` built; `docs/todo.txt`.
 - `CLAUDE.md`, `AGENTS.md` (and drift between the two), `Tests/README.md`
-  (job names and counts against `.github/workflows/tests.yml`).
+  (job names and counts against `.github/workflows/tests.yml` and `ios.yml`).
 
 Done when every file above has been read and checked; report per file, "no
 drift" included.

@@ -145,11 +145,8 @@ The test build skips publishing the browser bundle (`IncludeWebUi=false`); the
 browser has its own CI build and release-image bundle validation. Building before
 running tests also avoids running timing-sensitive tests alongside compilation.
 
-CI has seven explicitly named jobs: **Linux**, **Windows**, **macOS**,
-**iOS tests (Mono)**, **iOS build and decoding (NativeAOT)**, **Android**, and
-**Web**. The two iOS jobs remain separate temporarily so their long builds run
-in parallel; the Mono runtime and runner settings are unchanged. **iOS tests
-(Mono)** runs as two shards, **1/2** and **2/2**, each on its own runner.
+CI has five explicitly named jobs: **Linux**, **Windows**, **macOS**,
+**Android** and **Web**. iOS is not among them; see [iOS](#ios).
 
 The Linux job first checks that the checked-in bridge binaries were built from
 the bridge source in the tree: `native/miniaudio/{desktop,android,ios}/build.sh`
@@ -170,21 +167,13 @@ Only Linux runs the CLAP reference tests: it downloads the Vibe Playlists model
 from the repo's release (cached on `SemanticAudioModelManifest.cs`) and sets
 `FLOWER_REQUIRE_CLAP_MODEL`; the other desktops skip them.
 
-The iOS jobs pin the workload (`--version 10.0.402`) and `Xcode_27.0`, because
-a newer workload set can demand a newer Xcode (`NETSDK1140`); move workload,
-TFMs and Xcode together. **iOS tests (Mono)** runs `scripts/ios-tests.sh`
-with `FLOWER_TEST_SHARD` set, which splits the test classes by a hash of their
-names: the run is mostly one serial chain, the headless UI tests sharing a
-dispatcher, so a shard takes about half as long;
-**iOS build and decoding (NativeAOT)** builds `Flower.iOS` as it ships
-(`FlowerNativeAot`, `_IsPublishing`, ad hoc signing) and runs
-`scripts/ios-decoding-tests.sh`. **Android** builds the head, then runs the
+**Android** builds the head, then runs the
 decoding runner on an x86_64 emulator; **Web** builds `Flower.Web` with
 `wasm-tools`.
 
 Tags and `master` additionally package and upload the desktop installer in each
 desktop job, and the server in the web job.
-Release, dev-channel and image publication wait for all seven platform jobs, so a failed
+Release, dev-channel and image publication wait for all five platform jobs, so a failed
 build, test, or installer prevents publication. There is no skipped installer
 matrix with an unresolved name on ordinary branch pushes.
 
@@ -205,6 +194,27 @@ pushing; installers can be tried with `scripts/package-desktop.sh dmg|appimage|s
 A tag is not a private act: MinVer reads it, and every installed desktop is
 offered it as an update.
 
+### iOS
+
+No push or tag builds or tests iOS. GitHub often had no `xcode-27` machine for
+those jobs and cancelled them, which also held back publishing. Run them on a
+Mac now and then, and before every release:
+
+```sh
+scripts/ios-tests.sh
+scripts/ios-decoding-tests.sh
+dotnet build Flower.iOS/Flower.iOS.csproj -c Release -p:RuntimeIdentifier=iossimulator-arm64 -p:CodesignKey=- -p:FlowerNativeAot=true -p:_IsPublishing=true
+```
+
+The last one builds the app as it ships, on NativeAOT.
+
+`.github/workflows/ios.yml` runs the same things on GitHub when started by hand
+(`gh workflow run ios.yml`). It splits the Mono suite into two shards with
+`FLOWER_TEST_SHARD`, by a hash of the class names. It pins the workload
+(`--version 10.0.402`) and `Xcode_27.0`, as the macOS job does, because a newer
+workload set can demand a newer Xcode (`NETSDK1140`); move workload, TFMs and
+Xcode together.
+
 ## Why the runners are built this way
 
 ### The Mono iOS suite (`Flower.Tests.iOS`)
@@ -216,8 +226,7 @@ offered it as an update.
   was nine tenths of what remained. `MtouchInterpreter=all` interprets
   everything but CoreLib, which took a CI shard's build from 12–24 minutes to
   6–11 with the tests no slower. It stays until the suite can run on NativeAOT
-  (below). The app ships on NativeAOT, not this, and its own job builds it
-  that way.
+  (below). The app ships on NativeAOT, not this.
 - **Load-bearing exclusions.** xunit's `buildTransitive` targets (they demand an
   app host and generate their own `Main`); the VSTest packages
   (`Microsoft.VisualStudio.TestPlatform.Common` does not AOT-compile). The runner
