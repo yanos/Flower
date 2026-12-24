@@ -56,7 +56,7 @@
                    buttons beside it whenever the second line had anything in it. -->
               <Grid ColumnDefinitions="*,Auto" Margin="4,4">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
+                  <DockPanel HorizontalSpacing="6">
                     <!-- Only once the paired server has actually approved this
                          device (see ServerRow.IsTrustConfirmed) - not just
                          requested, which is IsPaired alone (see ActionLabel's
@@ -71,13 +71,14 @@
                     <TextBlock Text="{Binding Alias}"
                                FontWeight="SemiBold"
                                FontSize="13"
+                               TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center"
                                Margin="4,0,0,0"/>
-                  </StackPanel>
+                  </DockPanel>
                   <!-- Detail only appears when two servers share a name - see
                        ServerRow.Detail. All three live on one line so a row
                        showing any combination of them keeps its height. -->
-                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,0,0">
+                  <WrapPanel ItemSpacing="8" Margin="4,0,0,0">
                     <TextBlock Text="{Binding Detail}"
                                IsVisible="{Binding Detail, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
                                Opacity="0.6" FontSize="11"/>
@@ -87,7 +88,7 @@
                     <TextBlock Text="{Binding HintText}"
                                IsVisible="{Binding HintText, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
                                Opacity="0.6" FontSize="11"/>
-                  </StackPanel>
+                  </WrapPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal" Spacing="6"

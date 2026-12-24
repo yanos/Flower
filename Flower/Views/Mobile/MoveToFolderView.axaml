@@ -35,10 +35,10 @@
                         IsEnabled="{Binding !IsCurrent}"
                         Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).MoveToFolderCommand}"
                         CommandParameter="{Binding}">
-                  <StackPanel Orientation="Horizontal" Spacing="12">
+                  <DockPanel HorizontalSpacing="12">
                     <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" />
                     <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  </StackPanel>
+                  </DockPanel>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

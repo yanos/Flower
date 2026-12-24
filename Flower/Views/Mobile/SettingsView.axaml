@@ -220,7 +220,7 @@
                   <StackPanel VerticalAlignment="Center" Spacing="2">
                     <!-- The server's own icon before its name, when it has one
                          (ServerIcon) - an emoji, or the picture it chose. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <DockPanel HorizontalSpacing="8">
                       <TextBlock Text="{Binding Main.PairedServerIconEmoji}"
                                  IsVisible="{Binding Main.HasPairedServerIconEmoji}"
                                  FontSize="{DynamicResource PhoneText18}" VerticalAlignment="Center" />
@@ -232,7 +232,7 @@
                       <TextBlock Text="{Binding Main.PairedServerAlias}"
                                  FontSize="{DynamicResource PhoneText17}" FontWeight="Medium"
                                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </DockPanel>
                     <!-- How fresh the synced library is sits directly under the name
                          it is about (see MainViewModel.LastSyncedDisplay), led by the
                          server's standing: connected only once the server has

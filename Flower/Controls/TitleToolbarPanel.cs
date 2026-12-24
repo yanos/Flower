@@ -22,12 +22,35 @@ public class TitleToolbarPanel : Panel
         set => SetValue(SpacingProperty, value);
     }
 
+    // Between the two when one is above the other; Spacing unless set.
+    public static readonly StyledProperty<double> StackedSpacingProperty =
+        AvaloniaProperty.Register<TitleToolbarPanel, double>(nameof(StackedSpacing), double.NaN);
+
+    public double StackedSpacing
+    {
+        get => GetValue(StackedSpacingProperty);
+        set => SetValue(StackedSpacingProperty, value);
+    }
+
+    // The width beside the buttons a heading that can wrap or trim makes do
+    // with before they go under it. By default it has to fit whole.
+    public static readonly StyledProperty<double> MinTitleWidthProperty =
+        AvaloniaProperty.Register<TitleToolbarPanel, double>(nameof(MinTitleWidth), double.PositiveInfinity);
+
+    public double MinTitleWidth
+    {
+        get => GetValue(MinTitleWidthProperty);
+        set => SetValue(MinTitleWidthProperty, value);
+    }
+
     private bool _stacked;
 
     static TitleToolbarPanel()
     {
-        AffectsMeasure<TitleToolbarPanel>(SpacingProperty);
+        AffectsMeasure<TitleToolbarPanel>(SpacingProperty, StackedSpacingProperty, MinTitleWidthProperty);
     }
+
+    private double GapBelowTitle => double.IsNaN(StackedSpacing) ? Spacing : StackedSpacing;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -40,14 +63,20 @@ public class TitleToolbarPanel : Panel
         title.Measure(Size.Infinity);
 
         var width = availableSize.Width;
-        _stacked = title.DesiredSize.Width + Spacing + toolbar.DesiredSize.Width > width;
+        var besideToolbar = Math.Max(0, width - Spacing - toolbar.DesiredSize.Width);
+        _stacked = Math.Min(title.DesiredSize.Width, MinTitleWidth) > besideToolbar;
         if (!_stacked)
+        {
+            if (title.DesiredSize.Width > besideToolbar)
+                title.Measure(new Size(besideToolbar, double.PositiveInfinity));
             return new Size(Math.Min(width, title.DesiredSize.Width + Spacing + toolbar.DesiredSize.Width),
                 Math.Max(title.DesiredSize.Height, toolbar.DesiredSize.Height));
+        }
 
         title.Measure(new Size(width, double.PositiveInfinity));
+        toolbar.Measure(new Size(width, double.PositiveInfinity));
         return new Size(Math.Min(width, Math.Max(title.DesiredSize.Width, toolbar.DesiredSize.Width)),
-            title.DesiredSize.Height + Spacing + toolbar.DesiredSize.Height);
+            title.DesiredSize.Height + GapBelowTitle + toolbar.DesiredSize.Height);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -60,16 +89,16 @@ public class TitleToolbarPanel : Panel
         if (_stacked)
         {
             title.Arrange(new Rect(0, 0, finalSize.Width, title.DesiredSize.Height));
-            toolbar.Arrange(new Rect(0, title.DesiredSize.Height + Spacing,
+            toolbar.Arrange(new Rect(0, title.DesiredSize.Height + GapBelowTitle,
                 finalSize.Width, toolbar.DesiredSize.Height));
             return finalSize;
         }
 
-        var height = Math.Max(title.DesiredSize.Height, toolbar.DesiredSize.Height);
-        title.Arrange(new Rect(0, (height - title.DesiredSize.Height) / 2,
-            finalSize.Width - toolbar.DesiredSize.Width - Spacing, title.DesiredSize.Height));
-        toolbar.Arrange(new Rect(finalSize.Width - toolbar.DesiredSize.Width, (height - toolbar.DesiredSize.Height) / 2,
-            toolbar.DesiredSize.Width, toolbar.DesiredSize.Height));
+        // The whole height for both, so each child's VerticalAlignment holds.
+        title.Arrange(new Rect(0, 0,
+            Math.Max(0, finalSize.Width - toolbar.DesiredSize.Width - Spacing), finalSize.Height));
+        toolbar.Arrange(new Rect(finalSize.Width - toolbar.DesiredSize.Width, 0,
+            toolbar.DesiredSize.Width, finalSize.Height));
         return finalSize;
     }
 }

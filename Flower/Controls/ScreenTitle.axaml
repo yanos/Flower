@@ -56,15 +56,14 @@
         Margin="16,0,16,8">
     <!-- The name alone: the tab bar already says which tab this is, and
          the same icon again before the title only repeated it. -->
-    <StackPanel Orientation="Horizontal" Spacing="10">
-      <!-- A name is copied on a long press (CopyText). -->
-      <TextBlock Classes="screenTitle"
-                 Text="{Binding $parent[controls:ScreenSlot].Frame.Title}"
-                 controls:CopyText.Text="{Binding $parent[controls:ScreenSlot].Frame.CopyableTitle}"
-                 Background="Transparent"
-                 VerticalAlignment="Center"
-                 FontSize="{DynamicResource PhoneText38}" />
-    </StackPanel>
+    <!-- A name is copied on a long press (CopyText). -->
+    <TextBlock Classes="screenTitle"
+               Text="{Binding $parent[controls:ScreenSlot].Frame.Title}"
+               controls:CopyText.Text="{Binding $parent[controls:ScreenSlot].Frame.CopyableTitle}"
+               Background="Transparent"
+               HorizontalAlignment="Left"
+               VerticalAlignment="Center"
+               FontSize="{DynamicResource PhoneText38}" />
     <Button Grid.Column="1"
             Classes="secondary"
             MinHeight="40" CornerRadius="10" Padding="12,0,16,0"

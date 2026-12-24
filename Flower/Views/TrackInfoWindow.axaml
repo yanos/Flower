@@ -682,10 +682,10 @@
                           Click="RevealFileButton_Click"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding IsFromServer}">
-                  <StackPanel x:Name="ServerSourcePanel" Orientation="Horizontal" Spacing="6">
+                  <DockPanel x:Name="ServerSourcePanel" HorizontalSpacing="6">
                     <materialIcons:MaterialIcon Kind="ServerOutline" Width="14" Height="14" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ServerSourceName" Text="{Binding ServerSourceName}" FontSize="14" VerticalAlignment="Center"/>
-                  </StackPanel>
+                    <TextBlock x:Name="ServerSourceName" Text="{Binding ServerSourceName}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  </DockPanel>
                   <SelectableTextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" FontSize="13" TextWrapping="Wrap"/>
                 </StackPanel>
               </Grid>

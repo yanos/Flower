@@ -106,16 +106,16 @@
     <StackPanel Grid.Row="2" Margin="20,12,20,16" Spacing="10">
       <TextBlock Text="{Binding Status}" FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap"
                  IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasErrorSummary}">
+      <DockPanel HorizontalSpacing="6" IsVisible="{Binding HasErrorSummary}">
         <materialIcons:MaterialIcon Kind="AlertCircle" Width="16" Height="16" Foreground="{DynamicResource AppErrorBrush}"/>
         <TextBlock Text="{Binding ErrorSummary}" FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" VerticalAlignment="Center"
                    Foreground="{DynamicResource AppErrorBrush}"/>
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasWarningSummary}">
+      </DockPanel>
+      <DockPanel HorizontalSpacing="6" IsVisible="{Binding HasWarningSummary}">
         <materialIcons:MaterialIcon Kind="Alert" Width="16" Height="16" Foreground="{DynamicResource AppWarningBrush}"/>
         <TextBlock Text="{Binding WarningSummary}" FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" VerticalAlignment="Center"
                    Foreground="{DynamicResource AppWarningBrush}"/>
-      </StackPanel>
+      </DockPanel>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button x:Name="CancelButton" Classes="standard secondary" Content="Cancel" IsCancel="True" Click="CancelButton_Click"/>
         <Button Classes="standard primary" Content="{Binding ReplaceLabel}" Command="{Binding ReplaceCommand}"/>

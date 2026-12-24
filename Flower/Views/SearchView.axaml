@@ -96,14 +96,15 @@
                        SelectionChanged="Box_SelectionChanged">
         <AutoCompleteBox.ItemTemplate>
           <DataTemplate x:DataType="vm:SearchSuggestion">
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3">
+            <DockPanel HorizontalAlignment="Left" HorizontalSpacing="10" Margin="0,3">
               <materialIcons:MaterialIcon Kind="{Binding Icon}" Classes="chrome" Width="16" Height="16"
                                           Opacity="0.6" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                         MaxWidth="110" TextTrimming="CharacterEllipsis"
                          VerticalAlignment="Center"
                          Foreground="{DynamicResource AppTextSecondaryBrush}" />
-            </StackPanel>
+              <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
           </DataTemplate>
         </AutoCompleteBox.ItemTemplate>
       </AutoCompleteBox>
@@ -140,10 +141,10 @@
                 <Button Classes="recentSearch"
                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Search.ApplySuggestionCommand}"
                         CommandParameter="{Binding}">
-                  <StackPanel Orientation="Horizontal" Spacing="10">
+                  <DockPanel HorizontalSpacing="10">
                     <materialIcons:MaterialIcon Kind="History" Classes="chrome" Width="16" Height="16" Opacity="0.6" />
-                    <TextBlock Text="{Binding}" FontSize="14" />
-                  </StackPanel>
+                    <TextBlock Text="{Binding}" FontSize="14" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

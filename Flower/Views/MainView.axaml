@@ -314,9 +314,9 @@
                     <materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"
                                                 Foreground="{DynamicResource AppTextSecondaryBrush}"/>
                   </Button>
-                  <StackPanel IsVisible="{Binding IsSelectable}"
-                              Orientation="Horizontal"
-                              Margin="{Binding Indent}">
+                  <Grid IsVisible="{Binding IsSelectable}"
+                        ColumnDefinitions="Auto,*"
+                        Margin="{Binding Indent}">
                     <Panel Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center">
                       <materialIcons:MaterialIcon Classes="rowIcon"
                                                  Kind="{Binding Icon}"
@@ -343,13 +343,10 @@
                               Stretch="None"/>
                       </Viewbox>
                     </Panel>
-                    <StackPanel VerticalAlignment="Center" Spacing="1">
-                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditing}">
-                        <TextBlock x:Name="SidebarRowName"
-                                   Classes.card="{Binding IsServerCard}"
-                                   Text="{Binding Name}"
-                                   FontSize="14"
-                                   VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                      <!-- The standing first, so a long name is trimmed to
+                           leave it room. -->
+                      <DockPanel HorizontalAlignment="Left" HorizontalSpacing="8" IsVisible="{Binding !IsEditing}">
                         <!-- Paired-server standing - see SidebarItem.
                              ShowReachableIcon/ShowUnreachableIcon. Only ever
                              set on the one Device row for MainViewModel's
@@ -363,8 +360,15 @@
                             IsUnreachable="{Binding ShowUnreachableIcon}"
                             IsBusy="{Binding IsSyncing}"
                             ConnectedAsDot="True"
+                            DockPanel.Dock="Right"
                             VerticalAlignment="Center"/>
-                      </StackPanel>
+                        <TextBlock x:Name="SidebarRowName"
+                                   Classes.card="{Binding IsServerCard}"
+                                   Text="{Binding Name}"
+                                   FontSize="14"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center"/>
+                      </DockPanel>
                       <!-- The one field in the app that is a plain TextBox
                            rather than controls:TextInput: the row it replaces
                            is 20px tall, and the clear button inside a
@@ -381,6 +385,7 @@
                                MinHeight="0"
                                Padding="4,0"
                                MinWidth="80"
+                               HorizontalAlignment="Left"
                                SelectionBrush="{DynamicResource AppSelectedBrush}"
                                SelectionForegroundBrush="{DynamicResource AppTextPrimaryBrush}"
                                Loaded="RenameBox_Loaded"
@@ -393,9 +398,10 @@
                       <TextBlock Text="{Binding Subtitle}"
                                  IsVisible="{Binding Subtitle, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
                                  FontSize="11"
+                                 TextTrimming="CharacterEllipsis"
                                  Foreground="{DynamicResource AppTextSecondaryBrush}"/>
                     </StackPanel>
-                  </StackPanel>
+                  </Grid>
                   <!-- A folder's open/closed chevron, at the row's end in the
                        room SidebarItem.Indent leaves for it, so the folder's
                        name lines up with the playlists beside it; the rows
@@ -816,8 +822,8 @@
                                      VerticalAlignment="Center"/>
                 <!-- Play, Shuffle and Download by the name, Sort and the
                      filter at the right edge, under the name or beside it. -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                <controls:TitleToolbarPanel Spacing="10" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="play pagePlay"
                           Command="{Binding PlayViewCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -862,7 +868,7 @@
                                               VerticalAlignment="Center"
                                               FilterText="{Binding FilterText}"/>
                 </StackPanel>
-                </Grid>
+                </controls:TitleToolbarPanel>
                 </controls:TitleToolbarPanel>
                 <TextBlock Text="{Binding ArtistPage.Header.Summary}"
                            FontSize="14"
