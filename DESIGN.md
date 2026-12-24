@@ -83,7 +83,7 @@ rounded:
   button: "10px"
   sheet: "12px"
   card: "18px"
-  oval: "20px"
+  oval: "22px"
   pill: "9999px"
 spacing:
   hair: "2px"
@@ -146,7 +146,7 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.oval}"
-    height: "40px"
+    height: "44px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -196,7 +196,7 @@ Colors: primary: velvet #D4405A; neutral: ink #1D1A19; state: danger #8E1C30; ne
 Fonts: Newsreader 72pt (display, headline); Newsreader 16pt (title); Geist (body, body-small, button, label, caption); JetBrains Mono (mono)
 Type sizes: display 56px, headline 38px, title 26px, body 14px, body-small 13px, button 13px, label 12px, caption 11px, mono 12px
 Spacing: hair 2px, xs 4px, sm 6px, md 8px, lg 10px, xl 12px, 2xl 14px, 3xl 16px, sheet 20px
-Radius: row 4px, cover 6px, field 8px, button 10px, sheet 12px, card 18px, oval 20px, pill 9999px
+Radius: row 4px, cover 6px, field 8px, button 10px, sheet 12px, card 18px, oval 22px, pill 9999px
 North Star: "The Listening Room"
 Rules:
 - The One Lamp Rule. Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands.

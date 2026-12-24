@@ -83,7 +83,7 @@ rounded:
   button: "10px"
   sheet: "12px"
   card: "18px"
-  oval: "20px"
+  oval: "22px"
   pill: "9999px"
 spacing:
   hair: "2px"
@@ -146,7 +146,7 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.oval}"
-    height: "40px"
+    height: "44px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -272,7 +272,7 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 - **Desktop:** a sidebar on Linen (240px default, resizable from 170px to 320px), and the content on Paper. The track list is hand-rolled and virtualised, with uniform 34px rows, album grouping computed, and the cover spanning down the group's rows. The player bar's controls sit at the bottom by default and can be moved (`PlaybackControlsPlacement`).
 - **Phones:** each screen has a 52px header band. A list scrolling under it blurs and fades gradually (`AppHeaderBlurMask`), not at a hard edge. Screen titles sit 16px from the sides. Navigation is a floating frosted tab bar, with a floating mini player above it. Menus and dialogs become bottom sheets.
 - **Spacing rhythm:** small steps from 2px to 16px, mostly 8px and 10px between items, 2px to 6px inside compact groups, and 12px to 16px between groups. Sheets pad 20px at the sides and top and 28px at the bottom.
-- **Density:** desktop is dense and keyboard-driven; phone targets are larger (44px badges, 40px ovals) and spaced for thumbs.
+- **Density:** desktop is dense and keyboard-driven; phone targets are larger (44px badges and ovals) and spaced for thumbs.
 - The user can arrange the layout: columns, cover size, where the controls sit, the phone's tabs and labels, and the Home shelves and their order. A layout must survive every arrangement the user can choose.
 
 ## Elevation & Depth
@@ -285,7 +285,7 @@ Flat room, lifted chrome. Surfaces are told apart by tone (Paper, Linen, Surface
 - **Cover** (`0 6 20 0 #38000000`): a cover that is the page's subject (an album page, Now Playing).
 - **Dropdown** (`0 4 16 0 #33000000`): something dropped down over the page, such as recent searches.
 - **Scrim** (black at 40%): behind an action sheet.
-- **Frost:** floating ovals blur what is behind them (`FrostedBorder`, 18px blur) under a tint of white at about 65% in light and black at 65% in dark.
+- **Frost:** floating ovals blur what is behind them (`FrostedBorder`, 18px blur) under a tint of Surface: 65% in light and 74% in dark.
 
 ### Named Rules
 
@@ -297,7 +297,7 @@ Rounded, never bubbly. Corners grow with the size of the thing:
 - a list item 4px, a cover 6px (`AlbumArtView.CoverRadius`), a field or small button 8px;
 - a standard button, segmented track or list frame 10px;
 - a sheet's top corners 12px, an expanded album card 18px;
-- floating ovals are full half-height ovals (20px on 40px), as are the Play button (22px on 44px) and icon pills.
+- floating ovals are full half-height ovals (22px on 44px), as are the Play button (22px on 44px) and icon pills.
 
 Round art (an artist picture, the mini player's cover) sets its radius to half its width. A missing cover is a record on a blank sleeve (`AlbumArtPlaceholder`): Control Border on Hover, or white at 16% on white at 10% where the page is tinted. Every cover carries a hairline of ink at 12% so its edge reads over art and placeholder alike. Track rows have no rule between them; a row is a rounded shape only when it is playing, pointed at or picked.
 
