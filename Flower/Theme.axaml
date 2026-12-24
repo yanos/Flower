@@ -271,6 +271,8 @@
        theme's surface, seen through. A cover still shows through, so words on it
        are ink (AppChromeBrush) - the muted grey falls to 3:1 there. -->
   <SolidColorBrush x:Key="AppFrostTintBrush" Color="{DynamicResource PaletteFrostTint}" />
+  <!-- The part of the mini player's ring (ProgressRing) not played yet. -->
+  <SolidColorBrush x:Key="AppProgressTrackBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.14" />
 
   <!-- On a sheet washed in a cover's colour (the phone's Now Playing and
        album page - see ArtBackdrop.SheetBrush), which is dark whatever the

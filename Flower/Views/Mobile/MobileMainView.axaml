@@ -286,6 +286,16 @@
     <Style Selector="Grid#MiniPlayerHost.onArt TextBlock.artist">
       <Setter Property="Opacity" Value="0.85" />
     </Style>
+    <!-- Listening progress, so the accent; white on a cover's colour, where
+         the accent could vanish. -->
+    <Style Selector="controls|ProgressRing#SongProgress">
+      <Setter Property="Fill" Value="{DynamicResource AppAccentBrush}" />
+      <Setter Property="Track" Value="{DynamicResource AppProgressTrackBrush}" />
+    </Style>
+    <Style Selector="Grid#MiniPlayerHost.onArt controls|ProgressRing#SongProgress">
+      <Setter Property="Fill" Value="{DynamicResource AppOnArtBrush}" />
+      <Setter Property="Track" Value="{DynamicResource AppOnArtHighlightBrush}" />
+    </Style>
     <Style Selector="Grid#MiniPlayerHost.onArt Button.pill materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
@@ -681,11 +691,17 @@
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Center">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-            <!-- The one cover control, made round: half its width. -->
+            <!-- The one cover control, made round: half its width. Round it,
+                 how far through the song is. -->
             <controls:AlbumArtView Grid.Column="0"
-                                   Width="44" Height="44"
-                                   ArtCornerRadius="22"
+                                   Width="38" Height="38"
+                                   ArtCornerRadius="19"
+                                   HorizontalAlignment="Center"
                                    AlbumArt="{Binding CurrentlyPlaying.AlbumArt}" />
+            <controls:ProgressRing x:Name="SongProgress"
+                                   Grid.Column="0"
+                                   Width="46" Height="46"
+                                   Value="{Binding CurrentlyPlaying.SeekPosition, Mode=OneWay}" />
             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
                          FontSize="{DynamicResource PhoneChromeText16}"
