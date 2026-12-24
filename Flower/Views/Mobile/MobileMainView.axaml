@@ -452,6 +452,19 @@
          down a long list and not only by reading its weight. The text's own
          ink at 14%: faint, and the same strength on a light or a dark
          page - a flat grey was a block across the list. -->
+    <!-- Where TrackRowView's comments say each ends, and why; an album's rows
+         set their own (TrackListScreenView). -->
+    <Style Selector="Button.trackRow Border#Rule">
+      <Setter Property="Margin" Value="4,0,12,0" />
+    </Style>
+    <!-- None above or below the playing song: a pixel off the wash, they
+         read as a second edge to it. -->
+    <Style Selector="Button.trackRow.playing Border#Rule, Button.trackRow.beforePlaying Border#Rule">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.trackRow Border#PlayingWash">
+      <Setter Property="Margin" Value="-4,1,4,2" />
+    </Style>
     <Style Selector="Button.trackRow.playing Border#PlayingWash">
       <Setter Property="Background">
         <SolidColorBrush Color="{DynamicResource PaletteTextPrimary}" Opacity="0.14" />

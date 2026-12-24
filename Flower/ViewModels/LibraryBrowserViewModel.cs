@@ -1019,7 +1019,10 @@ public sealed class LibraryBrowserViewModel : ViewModelBase
     {
         var lit = PlayingRowIndex(rows, _host.CurrentlyPlayingTrack, _host.CurrentlyPlayingEntryId);
         for (var i = 0; i < rows.Count; i++)
+        {
             rows[i].IsCurrentlyPlaying = i == lit;
+            rows[i].IsBeforePlaying = i + 1 == lit;
+        }
     }
 
     // Which of rows is the playing one, -1 for none - see MarkPlaying.

@@ -25,7 +25,7 @@ public static class TrackListBuilder
         var plan = Plan(tracks, filterText, sortColumn, sortAscending, currentlyPlayingTrack,
             sortArtistAlbumsByYear, pairedServerFingerprint, pairedServerReachable);
 
-        return TrackRowMerge.Apply(null, plan, out _);
+        return Rows(plan);
     }
 
     // The same, over a playlist's or the queue's entries, each row the entry
@@ -42,7 +42,15 @@ public static class TrackListBuilder
         var plan = Plan(listed, filterText, sortColumn, sortAscending, currentlyPlayingTrack,
             pairedServerFingerprint: pairedServerFingerprint, pairedServerReachable: pairedServerReachable);
 
-        return TrackRowMerge.Apply(null, plan, out _);
+        return Rows(plan);
+    }
+
+    private static List<TrackRowViewModel> Rows(List<TrackRowPlan> plan)
+    {
+        var rows = TrackRowMerge.Apply(null, plan, out _);
+        for (var i = 0; i + 1 < rows.Count; i++)
+            rows[i].IsBeforePlaying = rows[i + 1].IsCurrentlyPlaying;
+        return rows;
     }
 
     public static List<TrackRowPlan> Plan(

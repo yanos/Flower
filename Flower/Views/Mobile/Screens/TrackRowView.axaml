@@ -26,8 +26,8 @@
          everything else is on top of it. Each end stops where the playing
          wash's corner starts to curve (PlayingWash's inset plus its radius
          of 8), so a rule never runs past that rounded corner. -->
-    <Border Grid.Column="1" Grid.ColumnSpan="5"
-            Margin="4,0,12,0"
+    <Border x:Name="Rule"
+            Grid.Column="1" Grid.ColumnSpan="5"
             BorderBrush="{DynamicResource AppDividerBrush}"
             BorderThickness="0,0,0,1"
             IsHitTestVisible="False" />
@@ -38,10 +38,11 @@
          left edge starts 4 ahead of the cover, clear of the drag handle's
          grip, and its right edge 4 inside the row's padding: the same gap on
          each side. One pixel short of the rule above it, and of its own rule
-         below. Its colour is the styles' to give; none otherwise. -->
+         below. Its colour is the styles' to give; none otherwise. This margin
+         and the rule's are styles too (MobileMainView), for an album's rows,
+         which have no cover, to set their own. -->
     <Border x:Name="PlayingWash"
             Grid.Column="1" Grid.ColumnSpan="5"
-            Margin="-4,1,4,2"
             CornerRadius="8"
             IsHitTestVisible="False" />
     <!-- Pointer wiring for drag-to-reorder is not here: the hosting screen

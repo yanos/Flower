@@ -362,6 +362,22 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
         }
     }
 
+    // The row above the one playing, which gives up the rule under it on the
+    // phone: the playing wash's own edge parts the two (TrackRowView). Set by
+    // whoever sets IsCurrentlyPlaying, knowing the order.
+    private bool _isBeforePlaying;
+    public bool IsBeforePlaying
+    {
+        get => _isBeforePlaying;
+        set
+        {
+            if (_isBeforePlaying == value)
+                return;
+            _isBeforePlaying = value;
+            OnPropertyChanged();
+        }
+    }
+
     // False for the one row a reorderable list will not move: the song
     // playing, at the head of the phone's Queue, which everything else in it
     // is queued behind. Set once, when that list builds the row, so it needs

@@ -283,6 +283,7 @@ public sealed class QueueViewModel : ViewModelBase, IDisposable
         for (var i = 0; i < rows.Count; i++)
         {
             rows[i].IsCurrentlyPlaying = i == played && current >= 0;
+            rows[i].IsBeforePlaying = i + 1 == played && current >= 0;
             rows[i].IsPlayed = i < played;
             rows[i].CanBeDragged = i > played || current < 0;
         }

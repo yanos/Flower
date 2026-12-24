@@ -483,10 +483,12 @@ public class LibraryBrowserViewModelTests
 
         await vm.RebuildRowsImmediatelyAsync();
         Assert.Equal(new[] { false, false, true }, vm.Rows.Select(r => r.IsCurrentlyPlaying));
+        Assert.Equal(new[] { false, true, false }, vm.Rows.Select(r => r.IsBeforePlaying));
 
         host.CurrentlyPlayingEntryId = playlist.Entries[0].EntryId;
         vm.UpdatePlayingIndicators();
         Assert.Equal(new[] { true, false, false }, vm.Rows.Select(r => r.IsCurrentlyPlaying));
+        Assert.DoesNotContain(vm.Rows, r => r.IsBeforePlaying);
 
         host.CurrentlyPlayingEntryId = Guid.NewGuid();
         vm.UpdatePlayingIndicators();

@@ -37,6 +37,7 @@ public partial class TrackRowView : Button
             return;
 
         Classes.Set("playing", row.IsCurrentlyPlaying);
+        Classes.Set("beforePlaying", row.IsBeforePlaying);
         Classes.Set("played", row.IsPlayed);
         Classes.Set("placeholder", row.IsUnavailable);
 

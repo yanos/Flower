@@ -89,6 +89,7 @@ public class QueueViewModelTests : PinnedDataDirectory
 
         Assert.Equal(new[] { true, true, false, false }, queue.Rows.Select(r => r.IsPlayed));
         Assert.Equal(new[] { false, false, true, false }, queue.Rows.Select(r => r.IsCurrentlyPlaying));
+        Assert.Equal(new[] { false, true, false, false }, queue.Rows.Select(r => r.IsBeforePlaying));
         Assert.Equal(new[] { false, false, false, true }, queue.Rows.Select(r => r.CanBeDragged));
         Assert.Equal(2, queue.UpcomingCount);
 
