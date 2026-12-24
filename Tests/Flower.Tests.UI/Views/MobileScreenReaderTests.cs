@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 
 using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Themes.Fluent;
@@ -63,6 +64,11 @@ public class MobileScreenReaderTests : PinnedDataDirectory
         public List<AutomationControlType> TypesNamed(Func<string, bool> isNamed) =>
             Peers().Where(p => isNamed(p.GetName() ?? "")).Select(p => p.GetAutomationControlType()).ToList();
 
+        public List<string> SelectedButtons() =>
+            Peers().Where(p => p.GetAutomationControlType() == AutomationControlType.Button
+                    && p.GetProvider<ISelectionItemProvider>() is { IsSelected: true })
+                .Select(p => p.GetName() ?? "").ToList();
+
         private List<AutomationPeer> Peers()
         {
             var found = new List<AutomationPeer>();
@@ -111,6 +117,22 @@ public class MobileScreenReaderTests : PinnedDataDirectory
         Assert.Contains(closed, IsSongRow);
         Assert.Contains(MiniPlayer, closed);
         Assert.DoesNotContain("Close", closed);
+    }
+
+    // Now Playing is over all of them, so none is the one showing.
+    [AvaloniaFact]
+    public void The_tab_showing_is_the_one_selected()
+    {
+        using var h = new Harness();
+        Assert.Equal(["Songs"], h.SelectedButtons());
+
+        h.Vm.SelectTabCommand.Execute(nameof(MobileTab.Albums));
+        Harness.Pump();
+        Assert.Equal(["Albums"], h.SelectedButtons());
+
+        h.Vm.OpenNowPlayingCommand.Execute(null);
+        Harness.Pump();
+        Assert.Empty(h.SelectedButtons());
     }
 
     // A card leaves the screen showing dimmed behind it, tabs and all, and

@@ -501,6 +501,8 @@ public partial class MobileMainView : UserControl
         // No tab is the one showing while the sheet is over them all.
         TabBar.Classes.Set("underSheet", NowPlayingSheet.IsOpen);
         MiniPlayerHost.Classes.Set("onArt", onAlbum);
+        foreach (var tab in Enum.GetValues<MobileTab>())
+            TabButton(tab).IsUnderSheet = NowPlayingSheet.IsOpen;
     }
 
     private void LayOutTabs()
@@ -520,7 +522,7 @@ public partial class MobileMainView : UserControl
         }
     }
 
-    private Button TabButton(MobileTab tab) => tab switch
+    private TabButton TabButton(MobileTab tab) => tab switch
     {
         MobileTab.Home => HomeTab,
         MobileTab.Songs => SongsTab,
