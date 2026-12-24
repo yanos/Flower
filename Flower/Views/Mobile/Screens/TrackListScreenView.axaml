@@ -44,6 +44,12 @@
     <Style Selector="ContentControl.albumText">
       <Setter Property="Margin" Value="12,4,12,16" />
     </Style>
+    <Style Selector="TextBlock.albumName">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText28}" />
+    </Style>
+    <Style Selector="TextBlock.albumName.longName">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText24}" />
+    </Style>
     <Style Selector="ContentControl.albumText.beside TextBlock">
       <Setter Property="TextAlignment" Value="Left" />
     </Style>
@@ -200,8 +206,9 @@
         <SolidColorBrush x:Key="AppDividerBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.15" />
       </Grid.Resources>
       <!-- Turned sideways (or on a tablet) the art moves out of the scroll
-           and pins to the left, sized to fill the height it is given
-           (PinnedArtSize in the code-behind), with the album name and the
+           and pins to the left, level with the album's name and sized to the
+           height between the header and the mini player (PinnedArtSize in
+           the code-behind), with the album name and the
            tracks scrolling past it on the right. Stacked, the 240px art ate
            most of a landscape screen before a single song was visible.
            Column 0 is Auto and its only child is collapsed in the narrow
@@ -223,8 +230,8 @@
                       ContentTemplate="{StaticResource AlbumArtTemplate}"
                       ClipToBounds="False"
                       Width="{Binding #Root.PinnedArtSize}"
-                      Margin="16,80,16,16"
-                      VerticalAlignment="Center" />
+                      Margin="{Binding #Root.PinnedArtMargin}"
+                      VerticalAlignment="Top" />
 
       <!-- Album mode: header + track list share one ScrollViewer, so the art
            and the words scroll away with everything else instead of staying

@@ -89,18 +89,23 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
         private set => SetValue(IsWideAlbumLayoutProperty, value);
     }
 
-    // Must match the vertical Margin on the pinned art in the XAML - the art
-    // is square and sized off the height left over once its own margin is
-    // taken out, so the two numbers have to agree or it overflows the screen
-    // by exactly the difference. 16 below, and 16 below the gap the header
-    // band leaves above, since the screen runs up under the see-through header
-    // (ScreenSlot.HeaderHeight/ContentGap).
-    private const double PinnedArtInset =
-        16 + Flower.Controls.ScreenSlot.HeaderHeight + Flower.Controls.ScreenSlot.ContentGap + 16;
+    // What the mini player and the tab oval take off the bottom of the screen,
+    // and a gap above them. A constant rather than ScreenScrollInset's bottom,
+    // which grows when the first song starts and would resize the cover with it.
+    private const double BottomChrome = 152;
 
-    // ...and how much of the width the art is allowed to take. A landscape
-    // phone is height-bound, so the cap never binds there and the art simply
-    // fills the screen top to bottom, which is the point. It exists for the
+    // The stacked header under its art - name, artist, buttons - and two songs.
+    private const double RoomUnderStackedArt = 233;
+
+    private const double MostStackedArt = 300;
+    private const double LeastStackedArt = 160;
+
+    // The words' own top margin (ContentControl.albumText), so the pinned art
+    // starts level with them.
+    private const double PinnedArtTopGap = 4;
+
+    // How much of the width the pinned art is allowed to take. A landscape
+    // phone is height-bound, so the cap never binds there. It exists for the
     // shape where height is the *larger* dimension - a tablet held upright,
     // or a tall desktop window - where filling the height would leave the
     // songs a column an inch wide.
@@ -119,6 +124,41 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         get => GetValue(PinnedArtSizeProperty);
         private set => SetValue(PinnedArtSizeProperty, value);
+    }
+
+    public static readonly StyledProperty<Thickness> PinnedArtMarginProperty =
+        AvaloniaProperty.Register<TrackListScreenView, Thickness>(nameof(PinnedArtMargin));
+
+    /// <summary>Keeps the pinned art clear of the header, which it does not scroll under.</summary>
+    public Thickness PinnedArtMargin
+    {
+        get => GetValue(PinnedArtMarginProperty);
+        private set => SetValue(PinnedArtMarginProperty, value);
+    }
+
+    public static readonly StyledProperty<double> StackedArtSizeProperty =
+        AvaloniaProperty.Register<TrackListScreenView, double>(nameof(StackedArtSize), MostStackedArt);
+
+    /// <summary>The side of the cover above an album's or a playlist's songs.</summary>
+    public double StackedArtSize
+    {
+        get => GetValue(StackedArtSizeProperty);
+        private set => SetValue(StackedArtSizeProperty, value);
+    }
+
+    // MobileMainView's ScreenScrollInset: its top is where content starts,
+    // below the status bar and the header.
+    private static readonly StyledProperty<Thickness> ScrollInsetProperty =
+        AvaloniaProperty.Register<TrackListScreenView, Thickness>("ScrollInset");
+
+    private void SizeArt()
+    {
+        var top = GetValue(ScrollInsetProperty).Top;
+        var room = Bounds.Height - top - BottomChrome;
+        IsWideAlbumLayout = Bounds.Width >= WideAlbumLayoutMinWidth;
+        PinnedArtMargin = new Thickness(16, top + PinnedArtTopGap, 16, 0);
+        PinnedArtSize = Math.Max(0, Math.Min(room - PinnedArtTopGap, Bounds.Width * PinnedArtMaxWidthFraction));
+        StackedArtSize = Math.Clamp(room - RoomUnderStackedArt, LeastStackedArt, MostStackedArt);
     }
 
     public IReadOnlyList<TrackRowViewModel> DisplayRows
@@ -208,12 +248,9 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == BoundsProperty)
+        if (change.Property == BoundsProperty || change.Property == ScrollInsetProperty)
         {
-            IsWideAlbumLayout = Bounds.Width >= WideAlbumLayoutMinWidth;
-            PinnedArtSize = Math.Max(0, Math.Min(
-                Bounds.Height - PinnedArtInset,
-                Bounds.Width * PinnedArtMaxWidthFraction));
+            SizeArt();
         }
         else if (change.Property == DisplayRowsProperty)
         {
@@ -339,6 +376,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         InitializeComponent();
 
+        Bind(ScrollInsetProperty, this.GetResourceObservable("ScreenScrollInset"));
         ShowBackdrop();
         TrackListBox.TemplateApplied += (_, e) => _listHeader = e.NameScope.Find<Control>("PART_Header");
         LayoutUpdated += (_, _) => SizeBackdrop();

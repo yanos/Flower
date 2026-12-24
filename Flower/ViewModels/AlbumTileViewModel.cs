@@ -54,6 +54,10 @@ public sealed class AlbumTileViewModel : DownloadIndicatorViewModel, AlbumArtLoa
     public string? Year { get; init; }
     public string Heading => string.IsNullOrWhiteSpace(Year) ? Name : $"{Name} ({Year})";
 
+    // A name that runs past two lines at the phone header's full size, which
+    // sets it a step smaller (AlbumTextTemplate).
+    public bool HasLongHeading => Heading.Length > 36;
+
     // What a screen reader says for the tile.
     public string SpokenName => string.IsNullOrEmpty(Artist) ? Name : $"{Name}, {Artist}";
 
