@@ -45,6 +45,7 @@ public partial class MobileMainView : UserControl
         TabGrid.SizeChanged += (_, _) => FitTabNames();
 
         MiniPlayerHost.RenderTransform = _miniPlayerTransform;
+        _ = new SwipeUpGesture(MiniPlayerOval, () => (DataContext as MobileMainViewModel)?.OpenNowPlayingCommand.Execute(null));
         NowPlayingSheet.PropertyChanged += (_, e) =>
         {
             if (e.Property == SlidingSheet.IsOpenProperty)
