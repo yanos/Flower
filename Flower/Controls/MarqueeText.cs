@@ -45,6 +45,15 @@ public sealed class MarqueeText : Control
     public static readonly StyledProperty<FontWeight> FontWeightProperty =
         TextElement.FontWeightProperty.AddOwner<MarqueeText>();
 
+    /// <summary>
+    /// For a line in a row of fixed height: it starts at the left even when it
+    /// fits, and ends in an ellipsis rather than wrapping under Reduce Motion.
+    /// </summary>
+    public bool IsLeading { get; init; }
+
+    /// <summary>Hidden by something other than its visibility, so not worth moving.</summary>
+    public bool IsPaused { get; set; }
+
     private static readonly TimeSpan Pause = TimeSpan.FromSeconds(3);
 
     // Pixels per second - slow enough to read while it moves.
@@ -155,7 +164,7 @@ public sealed class MarqueeText : Control
         }
         else
         {
-            _lead.Arrange(new Rect((finalSize.Width - width) / 2, 0, width, height));
+            _lead.Arrange(new Rect(IsLeading ? 0 : (finalSize.Width - width) / 2, 0, width, height));
             _restMask = _movingMask = null;
         }
 
@@ -187,10 +196,10 @@ public sealed class MarqueeText : Control
         if (still == _isStill)
             return;
         _isStill = still;
-        _lead.TextWrapping = still ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        _lead.TextWrapping = still && !IsLeading ? TextWrapping.Wrap : TextWrapping.NoWrap;
         _lead.TextTrimming = still ? TextTrimming.CharacterEllipsis : TextTrimming.None;
-        _lead.TextAlignment = still ? TextAlignment.Center : TextAlignment.Left;
-        _lead.MaxLines = still ? 2 : 0;
+        _lead.TextAlignment = still && !IsLeading ? TextAlignment.Center : TextAlignment.Left;
+        _lead.MaxLines = still ? IsLeading ? 1 : 2 : 0;
         InvalidateMeasure();
     }
 
@@ -202,6 +211,8 @@ public sealed class MarqueeText : Control
         Stop();
         base.OnDetachedFromVisualTree(e);
     }
+
+    private bool CanBeSeen => IsEffectivelyVisible && !IsPaused;
 
     private bool IsRunning => _pauseTimer != null || _travel != null;
 
@@ -223,7 +234,7 @@ public sealed class MarqueeText : Control
     private void BeginTravel()
     {
         _pauseTimer = null;
-        if (!IsEffectivelyVisible)
+        if (!CanBeSeen)
         {
             StartCycle();
             return;
@@ -232,7 +243,7 @@ public sealed class MarqueeText : Control
         _travel = AnimationClock.Current.Subscribe(elapsed =>
         {
             var offset = elapsed.TotalSeconds * Speed;
-            if (offset < TextWidth + Gap && IsEffectivelyVisible)
+            if (offset < TextWidth + Gap && CanBeSeen)
             {
                 Shift(offset);
                 return;
@@ -261,6 +272,8 @@ public sealed class MarqueeText : Control
     {
         _leadShift.X = -offset;
         _followShift.X = -offset;
+        if (IsLeading)
+            FrostedBorder.RedrawUnder(this);
         var moving = offset > 0;
         if (moving == _isMoving)
             return;

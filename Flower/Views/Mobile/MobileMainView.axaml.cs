@@ -257,6 +257,7 @@ public partial class MobileMainView : UserControl
     {
         _miniPlayerEasing?.Dispose();
         MiniPlayerHost.IsHitTestVisible = !tucked;
+        MiniPlayerTitle.IsPaused = tucked;
 
         var from = _miniPlayerTucked;
         var to = tucked ? 1 : 0;

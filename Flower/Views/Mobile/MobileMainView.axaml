@@ -719,10 +719,12 @@
                                    Width="46" Height="46"
                                    Value="{Binding CurrentlyPlaying.SeekPosition, Mode=OneWay}" />
             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-              <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                         FontSize="{DynamicResource PhoneChromeText16}"
-                         FontWeight="Medium"
-                         TextTrimming="CharacterEllipsis" />
+              <!-- A title too long for the oval scrolls round. -->
+              <controls:MarqueeText x:Name="MiniPlayerTitle"
+                                    Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
+                                    IsLeading="True"
+                                    FontSize="{DynamicResource PhoneChromeText16}"
+                                    FontWeight="Medium" />
               <!-- The artist, or in its place a song that would not
                    play - see MainViewModel.PlaybackNotice. -->
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
