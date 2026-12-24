@@ -100,10 +100,9 @@ public partial class NowPlayingView : UserControl
     }
 
     // The sheet is washed in the cover's colour, and with no cover in the
-    // colour ArtBackdrop falls back to - the theme's pressed accent, put
-    // through the same darkening - so it is always a colour white reads on,
-    // and everything on it is drawn the one way. Resolved for the theme in
-    // use, and again when it changes, since the accent is the theme's.
+    // colour ArtBackdrop falls back to, put through the same darkening, so it
+    // is always a colour white reads on, and everything on it is drawn the one
+    // way.
     // The blurred cover over it is the album page's (ArtBackdrop.Soft).
     private void ApplyCover()
     {

@@ -83,15 +83,12 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
     <!-- Nothing in it can be played right now (AlbumTileViewModel
-         .IsUnavailable): faded, with its icons and missing-cover note grey
+         .IsUnavailable): faded, with its icons grey
          rather than the faded red dimming alone would leave them. -->
     <Style Selector="StackPanel.dimmed">
       <Setter Property="Opacity" Value="0.5" />
     </Style>
     <Style Selector="StackPanel.dimmed materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}" />
-    </Style>
-    <Style Selector="StackPanel.dimmed TextBlock.placeholderGlyph">
       <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}" />
     </Style>
   </UserControl.Styles>

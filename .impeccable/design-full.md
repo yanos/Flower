@@ -234,13 +234,14 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 - **Success** (#2F8A55, text #24613B on #E3F0E7; dark #4CB57A, text #8AD6A8 on #1E3528).
 - **Warning** (text #7A4A0B on #FBEBD3; dark #F0C77F on #3A2C14): the library-write banner, and the log's warning level.
 - **Log levels** have their own fills and texts (info #E4ECF6 / #24497A, error #F8E0E3 with Danger text). They are used only in the log viewer.
+- **No Cover** (#51453F, both themes): the warm stone a cover-tinted page (`ArtBackdrop.FallbackTint`) is washed in when there is no cover.
 - **On Art** (#FFFFFF): words and controls on a sheet tinted with a cover's colour, which is dark in either theme. Muted at 50% and as a ring at 60%.
 
 ### Named Rules
 
 **The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.
 
-**The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it, or from the desktop's open album (`ArtBackdrop.CardTint`), pale in light and deep in dark, with ink over it. A black-and-white or missing cover tints nothing.
+**The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it, or from the desktop's open album (`ArtBackdrop.CardTint`), pale in light and deep in dark, with ink over it. A black-and-white cover tints nothing, and a missing one gives a warm stone, never the accent.
 
 **The One Source Rule.** A colour value lives only in `Theme.axaml`, as a palette colour with a light and a dark value under one name. A fainter version of a colour is that colour at an opacity, never a second value. The browser's loading page (`Flower.Web/wwwroot/app.css`) is the only restatement.
 
@@ -298,7 +299,7 @@ Rounded, never bubbly. Corners grow with the size of the thing:
 - a sheet's top corners 12px, an expanded album card 18px;
 - floating ovals are full half-height ovals (20px on 40px), as are the Play button (22px on 44px) and icon pills.
 
-Round art (an artist picture, the mini player's cover) sets its radius to half its width. Every cover carries a hairline of ink at 12% so its edge reads over art and placeholder alike. Track rows have no rule between them; a row is a rounded shape only when it is playing, pointed at or picked.
+Round art (an artist picture, the mini player's cover) sets its radius to half its width. A missing cover is a record on a blank sleeve (`AlbumArtPlaceholder`): Control Border on Hover, or white at 16% on white at 10% where the page is tinted. Every cover carries a hairline of ink at 12% so its edge reads over art and placeholder alike. Track rows have no rule between them; a row is a rounded shape only when it is playing, pointed at or picked.
 
 Icons: Material Icons for most controls. The phone's navigation and the app icon use Flower's own set (`NavIcon*Geometry`): one 24-unit grid, one line weight and round ends, with each glyph filling its box the same way.
 

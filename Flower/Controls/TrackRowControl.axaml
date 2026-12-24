@@ -44,9 +44,6 @@
     <Style Selector="StackPanel#CellsPanel.dimmed materialIcons|MaterialIcon, Panel#ArtCell.dimmed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
     </Style>
-    <Style Selector="StackPanel#CellsPanel.dimmed TextBlock.placeholderGlyph, Panel#ArtCell.dimmed TextBlock.placeholderGlyph">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
-    </Style>
     <!-- The currently playing song. This was a "▶" glyph in a 14px well ahead
          of the title, which cost every row that width to mark one of them, and
          put the mark in the Title column - out of sight for anyone who scrolls

@@ -119,7 +119,7 @@ public partial class AlbumArtView : UserControl
     }
 
     // The collage if it has any art loaded, else the single cover, else the
-    // note - one of the three, never two stacked.
+    // record - one of the three, never two stacked.
     private void UpdateLayers()
     {
         var collage = Surface.HasArt;

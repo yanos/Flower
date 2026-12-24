@@ -16,8 +16,8 @@
 
   <UserControl.Styles>
     <!-- Songs whose covers differ (AlbumArtLoader.ShareOneCover) have none
-         to show, and say so over the empty frame in place of the note. -->
-    <Style Selector="controls|AlbumArtView.multipleArt TextBlock.placeholderGlyph">
+         to show, and say so over the empty frame in place of the record. -->
+    <Style Selector="controls|AlbumArtView.multipleArt Path.placeholderGlyph">
       <Setter Property="IsVisible" Value="False" />
     </Style>
 

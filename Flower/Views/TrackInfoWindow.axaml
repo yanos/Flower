@@ -74,16 +74,16 @@
       <Setter Property="FontSize" Value="14"/>
     </Style>
     <!-- The Artwork tab's empty frame is a drop target, and says so in words
-         (ArtDropHint); the note glyph every other missing cover shows would
+         (ArtDropHint); the record every other missing cover shows would
          only sit on top of them. Found through the frame rather than the
          cover inside it: AlbumArtView names its own root (x:Name="Root"), and
          a selector naming it ArtworkLargeView never matched. -->
-    <Style Selector="Border#ArtDropTarget TextBlock.placeholderGlyph">
+    <Style Selector="Border#ArtDropTarget Path.placeholderGlyph">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
     <!-- Songs whose covers differ (AlbumArtLoader.ShareOneCover) have none
-         to show, and say so over the empty frame in place of the note. -->
-    <Style Selector="controls|AlbumArtView.multipleArt TextBlock.placeholderGlyph">
+         to show, and say so over the empty frame in place of the record. -->
+    <Style Selector="controls|AlbumArtView.multipleArt Path.placeholderGlyph">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
     <Style Selector="TextBlock.multipleArt">

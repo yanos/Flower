@@ -257,8 +257,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
 
     // An album's page is washed in its cover's colour by the same rule as Now
     // Playing's sheet (ArtBackdrop.SheetBrush), so the two read as one thing:
-    // with no cover, the theme's pressed accent put through the same
-    // darkening. Follows this screen's own header rather than the live one,
+    // with no cover, a warm stone put through the same darkening. Follows this screen's own header rather than the live one,
     // like everything else here, and the header's art, which loads after the
     // header itself does. Again when the theme changes, the fallback being the
     // theme's.

@@ -487,12 +487,9 @@
     <Style Selector="StackPanel.dimmed">
       <Setter Property="Opacity" Value="0.5" />
     </Style>
-    <!-- Both of the above grey their icons and missing-cover note rather than
+    <!-- Both of the above grey their icons rather than
          leaving them the faded red dimming alone would. -->
     <Style Selector="Button.trackRow.placeholder materialIcons|MaterialIcon, StackPanel.dimmed materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
-    </Style>
-    <Style Selector="Button.trackRow.placeholder TextBlock.placeholderGlyph, StackPanel.dimmed TextBlock.placeholderGlyph">
       <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
     </Style>
     <Style Selector="StackPanel.searchPrompt">

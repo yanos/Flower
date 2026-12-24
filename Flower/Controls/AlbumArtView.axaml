@@ -7,7 +7,7 @@
   <!-- The one cover control, wherever a cover is drawn: a rounded outline
        around the track's or album's art, several albums' art as a collage
        for what holds several (an artist, a playlist - Covers), or the
-       AlbumArtPlaceholder note glyph when there is neither. Used by the main track list rows, the currently playing control,
+       AlbumArtPlaceholder record when there is neither. Used by the main track list rows, the currently playing control,
        and the Track Info window, so the outline/placeholder look only ever
        needs to change in one place. Stretch defaults to UniformToFill (crop
        to fill a square cell) - but only for a cover within 10% of the box's
@@ -35,7 +35,7 @@
           CornerRadius="{x:Static controls:AlbumArtView.CoverCornerRadius}"
           ClipToBounds="True">
       <Panel>
-        <!-- Which of the three shows - the note, one cover, or several - is
+        <!-- Which of the three shows - the record, one cover, or several - is
              the code-behind's to say (UpdateLayers): it hangs on whether the
              collage has anything loaded yet, which only it knows. -->
         <controls:AlbumArtPlaceholder x:Name="Placeholder"

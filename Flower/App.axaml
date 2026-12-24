@@ -211,12 +211,19 @@
         <Style Selector="materialIcons|MaterialIcon:disabled">
             <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
         </Style>
-        <!-- The missing-cover note (AlbumArtPlaceholder): muted, on the
-             placeholder's grey. A style rather than a local value, so the rows
-             and tiles that dim what cannot be played can grey it along with
-             their icons. -->
-        <Style Selector="TextBlock.placeholderGlyph">
-            <Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}"/>
+        <!-- A missing cover (AlbumArtPlaceholder): a record on a blank sleeve,
+             one tone on another. White, faint, on the phone's tinted pages. -->
+        <Style Selector="Border.placeholderSleeve">
+            <Setter Property="Background" Value="{DynamicResource AppPlaceholderBrush}"/>
+        </Style>
+        <Style Selector="Path.placeholderGlyph">
+            <Setter Property="Fill" Value="{DynamicResource AppPlaceholderGlyphBrush}"/>
+        </Style>
+        <Style Selector=":is(Control).onArt Border.placeholderSleeve, mobile|NowPlayingView Border.placeholderSleeve">
+            <Setter Property="Background" Value="{DynamicResource AppOnArtPlaceholderBrush}"/>
+        </Style>
+        <Style Selector=":is(Control).onArt Path.placeholderGlyph, mobile|NowPlayingView Path.placeholderGlyph">
+            <Setter Property="Fill" Value="{DynamicResource AppOnArtPlaceholderGlyphBrush}"/>
         </Style>
         <!-- A page's name, where it heads the page: the phone's screens
              (ScreenTitle) and the desktop's lists (MainView's page header).

@@ -186,9 +186,6 @@
     <Style Selector="Grid.dimmedTrack materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
     </Style>
-    <Style Selector="Grid.dimmedTrack TextBlock.placeholderGlyph">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
-    </Style>
     <!-- As tall as the main track list's rows, near enough, whatever script
          the title is in; a row with a cover is as tall as that makes it. -->
     <Style Selector="Grid.songCells">

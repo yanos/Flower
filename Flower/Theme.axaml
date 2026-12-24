@@ -102,6 +102,8 @@
 
       <!-- Roles the design does not name. -->
       <Color x:Key="PaletteOnArt">#FFFFFF</Color>
+      <!-- What a page with no cover to tint it is washed in (ArtBackdrop). -->
+      <Color x:Key="PaletteNoCover">#51453F</Color>
       <Color x:Key="PaletteScrim">#000000</Color>
       <!-- Over the frosted ovals' blur (FrostedBorder): whiter in the light. -->
       <Color x:Key="PaletteFrostTint">#A6FFFFFF</Color>
@@ -142,6 +144,8 @@
       <Color x:Key="PaletteLogError">#40212A</Color>
 
       <Color x:Key="PaletteOnArt">#FFFFFF</Color>
+      <!-- What a page with no cover to tint it is washed in (ArtBackdrop). -->
+      <Color x:Key="PaletteNoCover">#51453F</Color>
       <Color x:Key="PaletteScrim">#000000</Color>
       <!-- Over the frosted ovals' blur (FrostedBorder): darker in the dark. -->
       <Color x:Key="PaletteFrostTint">#A6000000</Color>
@@ -169,6 +173,8 @@
   <SolidColorBrush x:Key="AppSongSelectedBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.2" />
   <!-- The square standing in for a missing cover. -->
   <SolidColorBrush x:Key="AppPlaceholderBrush" Color="{DynamicResource PaletteBackgroundHover}" />
+  <!-- The record drawn on it. -->
+  <SolidColorBrush x:Key="AppPlaceholderGlyphBrush" Color="{DynamicResource PaletteBorderControl}" />
   <!-- A panel's edge, the rule between rows. -->
   <SolidColorBrush x:Key="AppBorderBrush" Color="{DynamicResource PaletteBackgroundSelected}" />
   <SolidColorBrush x:Key="AppDividerBrush" Color="{DynamicResource PaletteBackgroundSelected}" />
@@ -271,6 +277,9 @@
   <SolidColorBrush x:Key="AppOnArtSecondaryBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.8" />
   <!-- Behind a toggle that is on. -->
   <SolidColorBrush x:Key="AppOnArtHighlightBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.22" />
+  <!-- A missing cover, and the record drawn on it. -->
+  <SolidColorBrush x:Key="AppOnArtPlaceholderBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.1" />
+  <SolidColorBrush x:Key="AppOnArtPlaceholderGlyphBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.16" />
   <SolidColorBrush x:Key="AppOnArtRingBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.6" />
 
   <!-- ── Shadows ─────────────────────────────────────────────────────── -->

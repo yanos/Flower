@@ -42,12 +42,12 @@ public static class ArtBackdrop
     private static readonly ConditionalWeakTable<Bitmap, object> Tints = new();
     private static readonly object NoColor = new();
 
-    // What Now Playing falls back to with no cover to take a colour from: the
-    // theme's hover accent, its deepest red (Theme.axaml), darkened the way a
-    // cover's colour is.
+    // What a page falls back to with no cover to take a colour from: a warm
+    // stone, near what a black-and-white cover gives, since only covers bring
+    // colour. Darkened the way a cover's colour is.
     public static Color FallbackTint =>
         Application.Current is { } app
-        && app.TryGetResource("PaletteAccentHover", app.ActualThemeVariant, out var value)
+        && app.TryGetResource("PaletteNoCover", app.ActualThemeVariant, out var value)
         && value is Color color
             ? color
             : default;

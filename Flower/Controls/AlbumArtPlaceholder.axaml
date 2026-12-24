@@ -3,24 +3,17 @@
              x:Class="Flower.Controls.AlbumArtPlaceholder"
              x:Name="Root">
 
-  <!-- Shown wherever a track/album has no cover art (loading or absent). The
-       note glyph is drawn at a fixed size inside a fixed-size Grid, then a
-       Viewbox scales that whole template uniformly to fill whatever size the
-       caller gives this control - so the glyph is always the same proportion
-       of the box, no matter whether it's a 28px row thumbnail or a 200px
-       Track Info header. -->
-  <Border Background="{DynamicResource AppPlaceholderBrush}"
+  <!-- Shown wherever a track/album has no cover art (loading or absent): a
+       blank sleeve with a record on it, the Albums tab's icon drawn large and
+       quiet. Drawn at a fixed size, which a Viewbox scales to whatever size
+       the caller gives this control, from a 28px row to the phone's Now
+       Playing. Coloured by App.axaml's styles rather than here, since a page
+       tinted by a cover (.onArt) needs its own. -->
+  <Border Classes="placeholderSleeve"
           CornerRadius="{Binding #Root.CornerRadius}">
     <Viewbox Stretch="Uniform">
       <Grid Width="100" Height="100">
-        <!-- Coloured by App.axaml's TextBlock.placeholderGlyph rather than
-             here, so an unavailable row or tile can grey it. -->
-        <TextBlock Text="♫"
-                   Classes="placeholderGlyph"
-                   FontSize="50"
-                   FontWeight="Bold"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"/>
+        <Path Classes="placeholderGlyph" Data="F0M14,50A36,36 0 1 1 86,50A36,36 0 1 1 14,50ZM20.65,44.83A29.8,29.8 0 0 1 44.83,20.65L45.1,22.23A28.2,28.2 0 0 0 22.23,45.1ZM27.05,45.95A23.3,23.3 0 0 1 45.95,27.05L46.23,28.63A21.7,21.7 0 0 0 28.63,46.23ZM79.35,55.17A29.8,29.8 0 0 1 55.17,79.35L54.9,77.77A28.2,28.2 0 0 0 77.77,54.9ZM72.95,54.05A23.3,23.3 0 0 1 54.05,72.95L53.77,71.37A21.7,21.7 0 0 0 71.37,53.77ZM36,50A14,14 0 1 1 64,50A14,14 0 1 1 36,50ZM37.6,50A12.4,12.4 0 1 1 62.4,50A12.4,12.4 0 1 1 37.6,50ZM47.4,50A2.6,2.6 0 1 1 52.6,50A2.6,2.6 0 1 1 47.4,50Z" />
       </Grid>
     </Viewbox>
   </Border>
