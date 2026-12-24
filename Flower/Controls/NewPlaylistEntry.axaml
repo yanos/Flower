@@ -31,8 +31,9 @@
       <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="Border.plusPill">
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Height" Value="NaN" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
       <Setter Property="Padding" Value="8,0,14,0" />
     </Style>
     <Style Selector="materialIcons|MaterialIcon.plusGlyph">
@@ -61,8 +62,8 @@
       <Setter Property="Spacing" Value="8" />
     </Style>
     <Style Selector="Panel.large Border.plusPill">
-      <Setter Property="MinHeight" Value="40" />
-      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
       <Setter Property="Padding" Value="12,0,18,0" />
     </Style>
     <Style Selector="Panel.large materialIcons|MaterialIcon.plusGlyph">

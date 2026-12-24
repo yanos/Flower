@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -68,6 +70,67 @@ public static class ArtBackdrop
         }
     }
 
+    // Several covers as one small picture, four of them two by two, two side
+    // by side: what a playlist's page takes its backdrop from, as an album's
+    // does from its cover.
+    public static Bitmap? Mosaic(IReadOnlyList<Bitmap> covers)
+    {
+        if (covers.Count <= 1)
+            return covers.Count == 0 ? null : covers[0];
+
+        var rows = covers.Count >= 4 ? 2 : 1;
+        const int half = TinySide / 2;
+        var pixels = new byte[TinySide * TinySide * 4];
+        for (var i = 0; i < rows * 2; i++)
+        {
+            // Two side by side each give their middle, not a squeeze.
+            var (tile, from) = rows == 2 ? (Scale(covers[i], half), 0) : (Tiny(covers[i]), half / 2);
+            if (tile is null || Read(tile) is not { } read)
+                return covers[0];
+
+            for (var y = 0; y < TinySide / rows; y++)
+            {
+                for (var x = 0; x < half; x++)
+                {
+                    var source = (y * read.Width + from + x) * 4;
+                    var target = ((i / 2 * half + y) * TinySide + i % 2 * half + x) * 4;
+                    // One order for all of them, whatever each was read in.
+                    pixels[target] = read.Pixels[source + (read.Rgba ? 2 : 0)];
+                    pixels[target + 1] = read.Pixels[source + 1];
+                    pixels[target + 2] = read.Pixels[source + (read.Rgba ? 0 : 2)];
+                    pixels[target + 3] = read.Pixels[source + 3];
+                }
+            }
+        }
+        return FromPixels(pixels, new PixelSize(TinySide, TinySide), rgba: false, AlphaFormat.Premul, new Vector(96, 96));
+    }
+
+    private static Bitmap? Scale(Bitmap source, int side)
+    {
+        try
+        {
+            return source.CreateScaledBitmap(new PixelSize(side, side), BitmapInterpolationMode.HighQuality);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static Bitmap FromPixels(byte[] pixels, PixelSize size, bool rgba, AlphaFormat alpha, Vector dpi)
+    {
+        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            return new Bitmap(rgba ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, alpha,
+                handle.AddrOfPinnedObject(), size, dpi, size.Width * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     // The blurred cover behind an album's header: the tiny copy, smoothed
     // back up to SoftSide, and no brighter anywhere than white reads on.
     public static Bitmap? Soft(Bitmap? source)
@@ -93,6 +156,14 @@ public static class ArtBackdrop
     // the winning bucket's pixels are averaged. A cover with no colour at all
     // (black and white) comes back grey, which is what it is.
     public static Color DominantColor(Bitmap? source) => CoverColor(source) ?? FallbackTint;
+
+    // Of several covers, the most vivid one's: taken together, their shadows
+    // outvote every colour, and most playlists would be grey.
+    public static Color DominantColor(IReadOnlyList<Bitmap> covers) =>
+        covers.Select(CoverColor).OfType<Color>().OrderByDescending(Vividness).Cast<Color?>().FirstOrDefault() ?? FallbackTint;
+
+    private static int Vividness(Color color) =>
+        Math.Max(color.R, Math.Max(color.G, color.B)) - Math.Min(color.R, Math.Min(color.G, color.B));
 
     // The same, or null with no cover to measure.
     private static Color? CoverColor(Bitmap? source)
@@ -272,7 +343,7 @@ public static class ArtBackdrop
         if (Read(soft) is not { } read)
             return soft;
 
-        var (pixels, width, rgba) = read;
+        var (pixels, _, rgba) = read;
         for (var i = 0; i < pixels.Length; i += 4)
         {
             var kept = rgba
@@ -284,17 +355,7 @@ public static class ArtBackdrop
                 pixels[channel] = Scaled(pixels[channel], kept);
         }
 
-        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try
-        {
-            return new Bitmap(
-                rgba ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, soft.AlphaFormat ?? AlphaFormat.Premul,
-                handle.AddrOfPinnedObject(), soft.PixelSize, soft.Dpi, width * 4);
-        }
-        finally
-        {
-            handle.Free();
-        }
+        return FromPixels(pixels, soft.PixelSize, rgba, soft.AlphaFormat ?? AlphaFormat.Premul, soft.Dpi);
     }
 
     // Now Playing's background: the cover's colour pulled into a band dark

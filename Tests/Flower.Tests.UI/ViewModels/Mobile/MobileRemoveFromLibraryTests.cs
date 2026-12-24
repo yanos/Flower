@@ -98,7 +98,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         using var scope = Build(library);
         var mobile = OpenAlbum(scope, "Demos");
 
-        MenuEntry(mobile, "Remove from Library").Invoke();
+        MenuEntry(mobile, "Remove ").Invoke();
         mobile.Removal.ConfirmCommand.Execute(null);
         UiWait.Settle(() => mobile.IsShowingAlbumGrid, "the emptied album stayed on screen");
 
@@ -124,7 +124,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         mobile.SelectSearchAlbumCommand.Execute(MainViewModelHarness.AlbumKey(mobile, "Demos"));
         MainViewModelHarness.WaitForTheDrillIn(mobile, "Demos");
 
-        MenuEntry(mobile, "Remove from Library").Invoke();
+        MenuEntry(mobile, "Remove ").Invoke();
         mobile.Removal.ConfirmCommand.Execute(null);
         UiWait.Settle(() => mobile.SelectedTab == MobileTab.Search, "the emptied album stayed on screen");
 
@@ -173,7 +173,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         mobile.BuildScreenMenu(mobile.CurrentFrame).SelectMany(s => s.Entries).Select(e => e.Label).ToList();
 
     private static ScreenMenuEntry MenuEntry(MobileMainViewModel mobile, string label) =>
-        mobile.BuildScreenMenu(mobile.CurrentFrame).SelectMany(s => s.Entries).Single(e => e.Label == label);
+        mobile.BuildScreenMenu(mobile.CurrentFrame).SelectMany(s => s.Entries).Single(e => e.Label.StartsWith(label));
 
     [AvaloniaFact]
     public void A_screens_menu_removes_what_it_shows_from_the_library_after_asking()
@@ -183,7 +183,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         var mobile = scope.Mobile;
         mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
 
-        var entry = MenuEntry(mobile, "Remove from Library");
+        var entry = MenuEntry(mobile, "Remove ");
         entry.Invoke();
 
         Assert.True(mobile.IsShowingConfirmRemoveFromLibrary);
@@ -191,6 +191,21 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
 
         mobile.Removal.ConfirmCommand.Execute(null);
         UiWait.Settle(() => library.Tracks.Count == 0, "the songs were never removed");
+    }
+
+    // The whole library, on this screen: how many is said before the tap, and
+    // the two are not beside what is tapped often.
+    [AvaloniaFact]
+    public void What_takes_songs_away_says_how_many_and_comes_after_Settings()
+    {
+        var library = new Library([Song("Here", "Demos", "/phone/Here.m4a"), Song("Also", "Demos", "/phone/Also.m4a"),
+            Song("There", "Demos", null)]);
+        using var scope = Build(library);
+        scope.Mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
+
+        var labels = MenuLabels(scope.Mobile);
+
+        Assert.Equal(["Settings", "Delete 2 Local Files…", "Remove 3 Songs…"], labels.TakeLast(3));
     }
 
     // Once anything on screen has a file on this phone - and it deletes those
@@ -203,7 +218,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         var mobile = scope.Mobile;
         mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
 
-        MenuEntry(mobile, "Delete Local Files").Invoke();
+        MenuEntry(mobile, "Delete ").Invoke();
 
         Assert.True(mobile.IsShowingConfirmDeleteFile);
     }
@@ -220,7 +235,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         scope.Mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
         UiWait.Settle(() => scope.Mobile.Main.Rows.Count == 1, "the song list never filled in");
 
-        Assert.DoesNotContain("Delete Local Files", MenuLabels(scope.Mobile));
+        Assert.DoesNotContain(MenuLabels(scope.Mobile), l => l.StartsWith("Delete "));
     }
 
     // On a playlist it would read as deleting the playlist, and take every
@@ -236,7 +251,7 @@ public class MobileRemoveFromLibraryTests : PinnedDataDirectory
         UiWait.Settle(() => mobile.PlaylistPickerItems.Any(i => i.Playlist != null), "the playlist never showed");
 
         // The menu is over songs - it offers the rest - just not this one.
-        Assert.Contains("Delete Local Files", MenuLabels(mobile));
-        Assert.DoesNotContain("Remove from Library", MenuLabels(mobile));
+        Assert.Contains("Delete 1 Local File…", MenuLabels(mobile));
+        Assert.DoesNotContain(MenuLabels(mobile), l => l.StartsWith("Remove "));
     }
 }

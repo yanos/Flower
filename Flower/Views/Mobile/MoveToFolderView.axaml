@@ -44,8 +44,7 @@
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="Move to Folder" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" />
             <TextBlock Text="{Binding MovingPlaylistName}"
-                       FontSize="{DynamicResource PhoneText13}"
-                       Opacity="0.65"
+                       FontSize="{DynamicResource PhoneText13}" Classes="quiet"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <Button Grid.Column="2"

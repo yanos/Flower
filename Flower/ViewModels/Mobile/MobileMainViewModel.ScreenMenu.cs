@@ -29,7 +29,7 @@ public partial class MobileMainViewModel
     // ── Screen menu ───────────────────────────────────────────────────────
     //
     // The hamburger in every screen's header band, in place of the gear it
-    // replaced. Settings is always there, last. Above it, what can be done to
+    // replaced. Settings is always there, last but for what takes songs away. Above it, what can be done to
     // the whole of what the screen shows - shuffle it, which every screen
     // offers, download it, put it in a playlist -
     // and the orders it can be shown in, but only where the answer would mean
@@ -168,10 +168,10 @@ public partial class MobileMainViewModel
     private static List<Track> TracksOf(FilterableAlbumGrid grid) =>
         grid.Rows.SelectMany(r => r.Tiles).SelectMany(t => t.Tracks).ToList();
 
-    // What takes songs off this device, in a section of its own above
-    // Settings, each through the same confirmation its song and album
-    // counterparts use - which is where the count is spelled out, and so the
-    // guard against clearing a whole library from the Songs tab by mistake.
+    // What takes songs off this device, in a section of its own below
+    // Settings, away from everything tapped often. Each says how many songs it
+    // is about - on the Songs tab that is the whole library - and asks through
+    // the same confirmation its song and album counterparts use.
     //
     // Delete Local Files once anything on screen has a file here. Remove from
     // Library wherever the album menu would offer it: not on a playlist, or
@@ -183,17 +183,18 @@ public partial class MobileMainViewModel
         var entries = new List<ScreenMenuEntry>();
         var tracks = TracksOnScreen(frame);
 
-        if (tracks.Any(t => t.Path != null))
-            entries.Add(new ScreenMenuEntry("Delete Local Files", MaterialIconKind.TrashCanOutline, () =>
+        var files = LocalFileDeletion.LocalFiles(tracks).Count;
+        if (files > 0)
+            entries.Add(new ScreenMenuEntry(files == 1 ? "Delete 1 Local File…" : $"Delete {files:N0} Local Files…", MaterialIconKind.TrashCanOutline, () =>
             {
-                var files = TracksOnScreen(frame).Where(t => t.Path != null).ToList();
-                if (files.Count > 0)
-                    ConfirmDeleting(files, of: ScreenName(frame));
+                var toDelete = TracksOnScreen(frame).Where(t => t.Path != null).ToList();
+                if (toDelete.Count > 0)
+                    ConfirmDeleting(toDelete, of: ScreenName(frame));
             }, IsDestructive: true));
 
         var onAPlaylist = frame.IsPlaylistTrackList || frame.ScreenKind == MobileScreenKind.PlaylistPicker;
-        if (!onAPlaylist && Removal.Service?.Removable(tracks).Count > 0)
-            entries.Add(new ScreenMenuEntry("Remove from Library", MaterialIconKind.MusicNoteOff,
+        if (!onAPlaylist && Removal.Service?.Removable(tracks).Count is > 0 and var removable)
+            entries.Add(new ScreenMenuEntry(removable == 1 ? "Remove 1 Song…" : $"Remove {removable:N0} Songs…", MaterialIconKind.MusicNoteOff,
                 () => Removal.Ask(TracksOnScreen(frame)), IsDestructive: true));
 
         return entries;
@@ -308,12 +309,12 @@ public partial class MobileMainViewModel
         if (actions.Count > 0)
             sections.Add(new ScreenMenuSection(null, actions));
 
+        sections.Add(new ScreenMenuSection(null,
+            [new ScreenMenuEntry("Settings", MaterialIconKind.CogOutline, () => OpenSettingsCommand.Execute(null))]));
+
         var destructive = DestructiveEntries(frame);
         if (destructive.Count > 0)
             sections.Add(new ScreenMenuSection(null, destructive));
-
-        sections.Add(new ScreenMenuSection(null,
-            [new ScreenMenuEntry("Settings", MaterialIconKind.CogOutline, () => OpenSettingsCommand.Execute(null))]));
         return sections;
     }
 

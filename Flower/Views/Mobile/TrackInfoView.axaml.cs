@@ -597,8 +597,9 @@ public partial class TrackInfoView : UserControl
     // to the next song is not leaving, so what was typed and chosen is kept.
     private async void Step(int delta)
     {
+        var edited = _info is { HasUnsavedChanges: true };
         if (await SaveAsync())
-            (DataContext as MobileMainViewModel)?.StepTrackInfo(delta);
+            (DataContext as MobileMainViewModel)?.StepTrackInfo(delta, saved: edited);
     }
 
     // Bytes null for taking the cover out.

@@ -46,7 +46,7 @@
         </Grid>
 
         <TextBlock Text="{Binding PlaylistConflict.Explanation}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
         <StackPanel Spacing="2">
           <TextBlock Text="This device" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" />

@@ -34,6 +34,7 @@ public sealed class MobileServerPairingViewModel : ViewModelBase
             _pendingServerToPair = device;
             _sheetBeforePairing = _getSheet();
             PendingPairingCode = "";
+            IsPairingFromLink = false;
             OnPropertyChanged(nameof(PendingServerToPairAlias));
             OnPropertyChanged(nameof(ConfirmPairServerTitle));
             OnPropertyChanged(nameof(ConfirmPairServerActionLabel));
@@ -71,9 +72,7 @@ public sealed class MobileServerPairingViewModel : ViewModelBase
             // is still the server the user meant.
             if (result.Server is not { } found)
             {
-                ManualServerStatus = result.Invite != null
-                    ? $"Could not reach the server in that link. {result.Failure}"
-                    : $"Nothing answered at {address}. It is saved anyway. {result.Failure}";
+                ManualServerStatus = result.StatusText(address);
                 return;
             }
 
@@ -88,6 +87,7 @@ public sealed class MobileServerPairingViewModel : ViewModelBase
             {
                 PairWithServerCommand.Execute(found);
                 PendingPairingCode = invite.ToString();
+                IsPairingFromLink = true;
             }
         });
         RemoveManualServerCommand = new RelayCommand<string>(address =>
@@ -186,13 +186,30 @@ public sealed class MobileServerPairingViewModel : ViewModelBase
     // what they did was tap one row inside Settings.
     private MobileSheet _sheetBeforePairing = MobileSheet.None;
 
-    public string ConfirmPairServerTitle => $"Pair With \"{PendingServerToPairAlias}\"?";
+    // Whether the code came in a pairing link, and so there is nothing to
+    // type: the sheet only asks whether to go ahead.
+    private bool _isPairingFromLink;
+    public bool IsPairingFromLink
+    {
+        get => _isPairingFromLink;
+        private set
+        {
+            if (!SetProperty(ref _isPairingFromLink, value))
+                return;
+            OnPropertyChanged(nameof(ConfirmPairServerTitle));
+            OnPropertyChanged(nameof(ConfirmPairServerMessage));
+        }
+    }
+
+    public string ConfirmPairServerTitle => IsPairingFromLink
+        ? $"Listen to {PendingServerToPairAlias}'s music?"
+        : $"Pair with {PendingServerToPairAlias}";
 
     public string ConfirmPairServerActionLabel => IsPairingInProgress ? "Pairing..." : "Pair";
 
-    public string ConfirmPairServerMessage =>
-        $"This device's library view will be replaced by \"{PendingServerToPairAlias}\"'s - your Songs/Albums list will show its library instead of managing its own. Your existing music files on this device will not be deleted. "
-        + "The pairing code below authorizes this device immediately.";
+    public string ConfirmPairServerMessage => IsPairingFromLink
+        ? $"Your library will show the songs on {PendingServerToPairAlias}. Music already on this phone is kept."
+        : "Type the five-character code you were given.";
 
     // What the user typed into Settings' "add a server by address" box, and
     // the result of the last attempt. See AddManualServerCommand.

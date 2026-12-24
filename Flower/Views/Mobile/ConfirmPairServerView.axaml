@@ -53,7 +53,7 @@
         </Grid>
 
         <TextBlock Text="{Binding Pairing.ConfirmPairServerMessage}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
         <!-- The code is the whole of the authorization - a server is headless
              and has nobody to raise an approval prompt in front of. A whole
@@ -63,10 +63,12 @@
              cap is sized for it - at 20 a pasted link was cut into a code that
              could only fail. -->
         <controls:TextInput Text="{Binding Pairing.PendingPairingCode}"
-                            PlaceholderText="Pairing code or link"
+                            PlaceholderText="Code"
+                            AutomationProperties.Name="Pairing code"
+                            IsVisible="{Binding !Pairing.IsPairingFromLink}"
                             IsEnabled="{Binding !Pairing.IsPairingInProgress}"
                             controls:SoftKeyboard.ReopenOnTap="True"
-                            MaxLength="400" FontSize="{DynamicResource PhoneText16}" Padding="12,10" TextWrapping="Wrap" />
+                            MaxLength="400" FontSize="{DynamicResource PhoneText24}" TextAlignment="Center" Padding="12,10" />
 
         <!-- The sheet deliberately stays up through the redeem so this can be
              read next to the code that caused it - see

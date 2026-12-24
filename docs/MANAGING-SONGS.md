@@ -173,7 +173,7 @@ You can also put the better file in a scanned folder yourself and delete the old
 
 A copy inside Music.app's folder is not changed to another format.
 
-**By default, automatic uploads and replacement downloads wait until you're home.** Enable **Transfer songs on any network** (**Transfer songs when away from home** on a phone) to allow them over remote or cellular connections. Tag edits, artwork, moves, and removals sync on any connection. Streaming and manual downloads already work remotely.
+**By default, automatic uploads and replacement downloads wait until you're home.** Enable **Transfer songs on any network** (**Transfer songs away from home** on a phone) to allow them over remote or cellular connections. Tag edits, artwork, moves, and removals sync on any connection. Streaming and manual downloads already work remotely.
 
 ## Duplicate songs
 

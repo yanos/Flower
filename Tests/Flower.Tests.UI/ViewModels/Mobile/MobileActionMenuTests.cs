@@ -129,4 +129,22 @@ public class MobileActionMenuTests : PinnedDataDirectory
         Assert.DoesNotContain(vm.SongActions, e => e.Action == MenuAction.GoToAlbum);
         Assert.Contains(vm.SongActions, e => e.Action == MenuAction.GoToArtist);
     }
+
+    // The song sheet draws its entries in three places, and loses none.
+    [AvaloniaFact]
+    public void Every_entry_of_a_songs_menu_is_in_one_of_its_three_parts()
+    {
+        var tracks = Album();
+        using var parts = MainViewModelHarness.BuildMobile(new Library(tracks), new MainPlaylist(tracks));
+        var vm = parts.Mobile;
+        vm.SelectTabCommand.Execute(nameof(MobileTab.Songs));
+        UiWait.Settle(() => vm.Main.Rows.Count == 2, "never reached the Songs tab");
+
+        vm.OpenTrackActionsCommand.Execute(vm.Main.Rows[0]);
+
+        Assert.Equal([MenuAction.PlayNext, MenuAction.AddToQueue, MenuAction.AddToPlaylist], vm.SongQuickActions.Select(e => e.Action));
+        Assert.All(vm.SongRemovalActions, e => Assert.True(e.IsDestructive));
+        Assert.Equal(vm.SongActions.Select(e => e.Action).Order(),
+            vm.SongQuickActions.Concat(vm.SongMainActions).Concat(vm.SongRemovalActions).Select(e => e.Action).Order());
+    }
 }

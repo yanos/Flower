@@ -43,7 +43,7 @@
       <Setter Property="Foreground" Value="{DynamicResource AppIconPressedBrush}" />
     </Style>
 
-    <!-- Over an album, whose page is washed in its cover's colour, the band
+    <!-- Over an album or a playlist, whose page is washed in its cover's colour, the band
          is .onArt: its ovals take the on-colour look (IconButtons.axaml).
          The filter oval's icons sit deeper than that look reaches, so they
          are made white here, dimming while pressed. -->
@@ -118,11 +118,11 @@
           Grid.Row="0"
           ColumnDefinitions="Auto,*,Auto"
           Margin="12,0,12,0"
-          Classes.onArt="{Binding #Root.Frame.IsAlbumTrackList, FallbackValue=False}">
+          Classes.onArt="{Binding #Root.Frame.IsTrackList, FallbackValue=False}">
       <controls:FrostedBorder x:Name="BackPill"
               Grid.Column="0"
               Classes="floating"
-              Width="40"
+              Width="44"
               IsVisible="{Binding #Root.ShowsBackButton}">
         <Button Classes="pill"
                 Click="BackButton_Click"
@@ -146,9 +146,7 @@
       <controls:FrostedBorder x:Name="FilterOval"
               Grid.Column="1"
               Classes="floating"
-              Height="40"
-              Margin="10,0"
-              CornerRadius="20"
+              Margin="8,0"
               Padding="14,0,2,0">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <materialIcons:MaterialIcon Grid.Column="0"
@@ -226,8 +224,8 @@
 
     <!-- Suggestions for what is being typed - past searches, then artists,
          albums and songs - dropped down under the box while it has focus and
-         holds something: see SearchViewModel.Suggestions. The width of the
-         box (the buttons' 12 + 40, and its own 10, in from each side), and after the screen's content so it is drawn over the results
+         what it holds finds nothing: see SearchViewModel.Suggestions. The width of the
+         box (the buttons' 12 + 44, and its own 8, in from each side), and after the screen's content so it is drawn over the results
          rather than under them. The rows cannot take focus: a press on one
          would otherwise take it from the box, which closes this dropdown
          under the finger before the tap has landed. Its icons, and Clear,
@@ -236,7 +234,7 @@
     <Border Grid.Row="0"
             Classes="chromeIcons"
             Grid.RowSpan="2"
-            Margin="62,50,62,0"
+            Margin="64,52,64,0"
             VerticalAlignment="Top"
             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
             BorderBrush="{DynamicResource AppChromeBorderBrush}"
@@ -250,7 +248,7 @@
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding ElementName="SearchTabBox" Path="IsFocused" />
-          <Binding Path="Search.HasSuggestions" />
+          <Binding Path="Search.ShowsSuggestions" />
         </MultiBinding>
       </Border.IsVisible>
       <!-- Each row says what it is by its icon - a past search, an artist,
@@ -269,12 +267,12 @@
                                             VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Text}"
-                             FontSize="15"
+                             FontSize="{DynamicResource PhoneText15}"
                              TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding Detail}"
                              IsVisible="{Binding HasDetail}"
-                             FontSize="12"
-                             Opacity="0.55"
+                             FontSize="{DynamicResource PhoneText12}"
+                             Foreground="{DynamicResource AppTextSecondaryBrush}"
                              TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </Grid>

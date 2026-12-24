@@ -33,6 +33,7 @@ public partial class SmartPlaylistEditorView : UserControl
         if (change.Property != IsCompactProperty)
             return;
 
+        Classes.Set("compact", IsCompact);
         RulesList.ItemTemplate = (IDataTemplate)Resources[IsCompact ? "CompactRow" : "WideRow"]!;
         RulesScroller.VerticalScrollBarVisibility = IsCompact
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled

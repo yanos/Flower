@@ -406,9 +406,7 @@ public partial class ServerPickerView : UserControl
         // is the useful part - a typo, a proxy, a router forwarding nothing.
         if (result.Server is not { } found)
         {
-            ManualAddressStatus.Text = result.Invite != null
-                ? $"Could not reach the server in that link. {result.Failure}"
-                : $"Nothing answered at {target}. It is saved anyway. {result.Failure}";
+            ManualAddressStatus.Text = result.StatusText(target);
             Refresh();
             return;
         }

@@ -7,7 +7,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 using Flower.Services;
 using Flower.ViewModels;
@@ -226,10 +228,14 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
         {
             AlbumItems = BuildAlbumItems();
         }
-        else if (change.Property == DisplayHeaderProperty)
+        else if (change.Property == DisplayHeaderProperty || change.Property == ListHeaderProperty)
         {
-            WatchCover(DisplayHeader);
+            WatchCover(DisplayHeader ?? ListHeader);
         }
+
+        if (change.Property == IsAlbumModeProperty || change.Property == IsPlaylistModeProperty
+            || change.Property == IsWideAlbumLayoutProperty)
+            ShowBackdrop();
     }
 
     private IReadOnlyList<object> BuildAlbumItems()
@@ -256,16 +262,62 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     // like everything else here, and the header's art, which loads after the
     // header itself does. Again when the theme changes, the fallback being the
     // theme's.
+    //
+    // A playlist's page is washed the same way, by the covers its own cover is
+    // made of (AlbumCollage), taken as one picture.
     private AlbumTileViewModel? _cover;
+    private AlbumCollage? _collage;
 
     private void WatchCover(AlbumTileViewModel? header)
     {
         if (_cover != null)
             _cover.PropertyChanged -= Cover_PropertyChanged;
+        if (_collage != null)
+            _collage.PropertyChanged -= Collage_PropertyChanged;
         _cover = header;
+        _collage = header?.Collage;
         if (_cover != null)
             _cover.PropertyChanged += Cover_PropertyChanged;
+        if (_collage != null)
+            _collage.PropertyChanged += Collage_PropertyChanged;
         ApplyCover();
+    }
+
+    private void Collage_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AlbumCollage.CoverArt))
+            ApplyCover();
+    }
+
+    // The covers the last mosaic was made of: a playlist's header is rebuilt
+    // for changes that leave them as they were.
+    private IReadOnlyList<Bitmap> _mosaicOf = [];
+    private Bitmap? _mosaic;
+
+    private Bitmap? CoverPicture()
+    {
+        if (_collage == null)
+            return _cover?.AlbumArt;
+
+        var covers = _collage.CoverArt ?? [];
+        if (!covers.SequenceEqual(_mosaicOf))
+        {
+            _mosaicOf = covers;
+            _mosaic = ArtBackdrop.Mosaic(covers);
+        }
+        return covers.Count == 0 ? null : _mosaic;
+    }
+
+    // An album's page or a playlist's; the flat Songs list is a plain one.
+    private void ShowBackdrop()
+    {
+        AlbumWash.IsVisible = IsAlbumMode || IsPlaylistMode;
+        Backdrop.IsVisible = IsPlaylistMode || IsAlbumMode && !IsWideAlbumLayout;
+        // The rule between songs, as AlbumPage's own.
+        if (IsPlaylistMode && AlbumPage.TryFindResource("AppDividerBrush", out var divider))
+            ListPage.Resources["AppDividerBrush"] = divider;
+        else
+            ListPage.Resources.Remove("AppDividerBrush");
     }
 
     private void Cover_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -276,8 +328,10 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
 
     private void ApplyCover()
     {
-        AlbumWash.Background = ArtBackdrop.SheetBrush(ArtBackdrop.DominantColor(_cover?.AlbumArt));
-        BackdropImage.Source = ArtBackdrop.Soft(_cover?.AlbumArt);
+        var picture = CoverPicture();
+        AlbumWash.Background = ArtBackdrop.SheetBrush(
+            _collage?.CoverArt is { Count: > 0 } covers ? ArtBackdrop.DominantColor(covers) : ArtBackdrop.DominantColor(picture));
+        BackdropImage.Source = ArtBackdrop.Soft(picture);
     }
 
     private MobileMainViewModel? _observedVm;
@@ -286,6 +340,8 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     {
         InitializeComponent();
 
+        ShowBackdrop();
+        TrackListBox.TemplateApplied += (_, e) => _listHeader = e.NameScope.Find<Control>("PART_Header");
         LayoutUpdated += (_, _) => SizeBackdrop();
         ActualThemeVariantChanged += (_, _) => ApplyCover();
 
@@ -381,9 +437,13 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     // is as tall as the stacked header stands with nothing scrolled: the
     // scroller's inset above it, then the header itself. From layout bounds,
     // which a scroll or a pull does not move.
+    private Control? _listHeader;
+
     private void SizeBackdrop()
     {
-        var height = AlbumContent.Margin.Top + StackedHeader.Bounds.Bottom;
+        var height = IsPlaylistMode
+            ? TrackListBox.Padding.Top + (_listHeader?.Bounds.Bottom ?? 0)
+            : AlbumContent.Margin.Top + StackedHeader.Bounds.Bottom;
         if (Backdrop.Height != height)
             Backdrop.Height = height;
     }

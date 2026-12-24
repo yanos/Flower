@@ -182,24 +182,33 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
 
     // The sheet saves what was typed for the song it is leaving before it
     // calls this - see TrackInfoView.Step.
-    public void StepTrackInfo(int delta)
+    // saved: it had something to save, which the sheet then says.
+    public void StepTrackInfo(int delta, bool saved = false)
     {
         if (_trackInfoSequence is not { } sequence)
             return;
         var index = _trackInfoIndex + delta;
         if (index < 0 || index >= sequence.Count)
             return;
-        SetTrackInfoSequence(sequence, index);
+        SetTrackInfoSequence(sequence, index, saved);
         TrackInfoTracks = [sequence[index]];
     }
 
-    private void SetTrackInfoSequence(IReadOnlyList<Track>? sequence, int index)
+    private bool _savedPreviousTrackInfo;
+
+    public string TrackInfoPosition => _trackInfoSequence is not { } sequence ? ""
+        : _savedPreviousTrackInfo ? $"Saved · {_trackInfoIndex + 1} of {sequence.Count}"
+        : $"{_trackInfoIndex + 1} of {sequence.Count}";
+
+    private void SetTrackInfoSequence(IReadOnlyList<Track>? sequence, int index, bool saved = false)
     {
+        _savedPreviousTrackInfo = saved;
         _trackInfoSequence = sequence is { Count: > 1 } ? sequence : null;
         _trackInfoIndex = index;
         OnPropertyChanged(nameof(CanStepTrackInfo));
         OnPropertyChanged(nameof(HasPreviousTrackInfo));
         OnPropertyChanged(nameof(HasNextTrackInfo));
+        OnPropertyChanged(nameof(TrackInfoPosition));
     }
     public ICommand OpenAddToPlaylistCommand { get; }
     public ICommand AddTrackToPlaylistCommand { get; }
@@ -1170,7 +1179,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             _albumActionTarget = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanForgetAlbumActionTargetProgress));
-            OnPropertyChanged(nameof(AlbumActions));
+            RaiseAlbumActions();
         }
     }
 
@@ -1206,7 +1215,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             _playlistActionTarget = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsActingOnAPlaylist));
-            OnPropertyChanged(nameof(AlbumActions));
+            RaiseAlbumActions();
         }
     }
 
@@ -1332,7 +1341,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(ActionRow));
             OnPropertyChanged(nameof(ConfirmDeleteFileTitle));
             OnPropertyChanged(nameof(ConfirmDeleteFileMessage));
-            OnPropertyChanged(nameof(SongActions));
+            RaiseSongActions();
         }
     }
 
@@ -1808,7 +1817,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             _playlistTargets = null;
             ActionTarget = row.Track;
             OnPropertyChanged(nameof(CanRemoveActionTargetFromQueue));
-            OnPropertyChanged(nameof(SongActions));
+            RaiseSongActions();
             ActiveSheet = MobileSheet.TrackActions;
         });
         // An album's tile, or the Continue Playing item around one when the
@@ -1916,7 +1925,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 return;
             OpenAlbumActionsCommand.Execute(tile);
             _isActingOnAnArtist = true;
-            OnPropertyChanged(nameof(AlbumActions));
+            RaiseAlbumActions();
         });
         PlayAlbumActionTargetCommand = new RelayCommand(() => PlayAlbumActionTarget(shuffle: false));
         ShuffleAlbumActionTargetCommand = new RelayCommand(() => PlayAlbumActionTarget(shuffle: true));

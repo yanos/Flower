@@ -362,7 +362,8 @@
                      all on every other screen, where the property is unset
                      and a ContentControl with no content draws and measures
                      nothing. -->
-                <ContentControl Content="{TemplateBinding (controls:ScreenScroll.Header)}"
+                <ContentControl Name="PART_Header"
+                                Content="{TemplateBinding (controls:ScreenScroll.Header)}"
                                 ContentTemplate="{StaticResource AlbumHeaderTemplate}"
                                 ClipToBounds="False" />
                 <ItemsPresenter Name="PART_ItemsPresenter"
@@ -389,6 +390,15 @@
     </Style>
     <!-- Border.floating and Button.pill, the floating controls over the top of
          the screens, are app-wide now: Styles/IconButtons.axaml. -->
+    <!-- Second lines: an artist, a count, a length. The muted colour rather
+         than faded ink, which fell short of 4.5:1 on some pages. -->
+    <Style Selector=":is(Control).quiet">
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+    </Style>
+    <Style Selector=":is(Control).onArt :is(Control).quiet">
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource AppOnArtBrush}" />
+      <Setter Property="Opacity" Value="0.85" />
+    </Style>
     <Style Selector="Button.pickerRow, Button.trackRow">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
@@ -419,6 +429,8 @@
          halfway between one song and the next, rather than inside padding
          that would put it nearer one of them. -->
     <Style Selector="Button.trackRow">
+      <!-- No shorter than a finger: an album's rows carry no art. -->
+      <Setter Property="MinHeight" Value="44" />
       <Setter Property="Padding" Value="16,0,8,0" />
     </Style>
     <!-- The currently playing song, said the one way it is said on every
@@ -565,8 +577,8 @@
          behind it rather than sweeping up the screen with it.
          Now Playing and those three take DismissCommand as well and go back
          to a swipe the way they came - down for Now Playing, right for the
-         others, the way every screen underneath goes back - see
-         SlidingSheet's own "Swipe to dismiss" section. -->
+         others, the way every screen underneath goes back - and so do the
+         cards, down, as their own Cancel or X would - see SlidingSheet's own "Swipe to dismiss" section. -->
 
     <!-- Now-playing sheet: full-screen overlay above everything else. Rises
          from the bottom and goes back down - by its down arrow, a downward
@@ -680,13 +692,13 @@
                    play - see MainViewModel.PlaybackNotice. -->
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNull}}"
+                         Classes="quiet"
                          FontSize="{DynamicResource PhoneChromeText13}"
-                         Opacity="0.65"
                          TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Main.PlaybackNotice}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
+                         Classes="quiet"
                          FontSize="{DynamicResource PhoneChromeText13}"
-                         Opacity="0.65"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </Grid>
@@ -830,14 +842,16 @@
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingTrackActions}">
+                            IsOpen="{Binding IsShowingTrackActions}"
+                            DismissCommand="{Binding CloseSheetCommand}">
       <views:TrackActionsView />
     </controls:SlidingSheet>
     <!-- The album menu, from a long press on a cover in any album grid -->
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingAlbumActions}">
+                            IsOpen="{Binding IsShowingAlbumActions}"
+                            DismissCommand="{Binding CloseSheetCommand}">
       <views:AlbumActionsView />
     </controls:SlidingSheet>
     <!-- Pulled up under the status bar, as Now Playing is, so the sheet
@@ -851,13 +865,15 @@
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingAddToPlaylist}">
+                            IsOpen="{Binding IsShowingAddToPlaylist}"
+                            DismissCommand="{Binding CloseSheetCommand}">
       <views:AddToPlaylistView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingMoveToFolder}">
+                            IsOpen="{Binding IsShowingMoveToFolder}"
+                            DismissCommand="{Binding CloseSheetCommand}">
       <views:MoveToFolderView />
     </controls:SlidingSheet>
     <!-- The other sheet that arrives from the right, like a pushed screen -
@@ -909,19 +925,22 @@
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingConfirmPairServer}">
+                            IsOpen="{Binding IsShowingConfirmPairServer}"
+                            DismissCommand="{Binding Pairing.CancelPairServerCommand}">
       <views:ConfirmPairServerView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingConfirmDeleteFile}">
+                            IsOpen="{Binding IsShowingConfirmDeleteFile}"
+                            DismissCommand="{Binding CancelDeleteFileCommand}">
       <views:ConfirmDeleteFileView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingConfirmDeletePlaylist}">
+                            IsOpen="{Binding IsShowingConfirmDeletePlaylist}"
+                            DismissCommand="{Binding CancelDeletePlaylistCommand}">
       <views:ConfirmDeletePlaylistView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
@@ -941,13 +960,15 @@
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingConfirmUnpairServer}">
+                            IsOpen="{Binding IsShowingConfirmUnpairServer}"
+                            DismissCommand="{Binding Pairing.CancelUnpairServerCommand}">
       <views:ConfirmUnpairServerView />
     </controls:SlidingSheet>
     <controls:SlidingSheet Grid.Row="0" Grid.RowSpan="3"
                             Margin="{DynamicResource SheetBleed}"
                             Entrance="FromBottom"
-                            IsOpen="{Binding IsShowingConfirmRemoveFromLibrary}">
+                            IsOpen="{Binding IsShowingConfirmRemoveFromLibrary}"
+                            DismissCommand="{Binding Removal.CancelCommand}">
       <views:ConfirmRemoveFromLibraryView />
     </controls:SlidingSheet>
 

@@ -70,13 +70,15 @@ public class MobileTrackInfoTests : PinnedDataDirectory
         var info = Sheet(vm);
         info.Title.Text = "Renamed";
         info.Save();
-        vm.StepTrackInfo(+1);
+        vm.StepTrackInfo(+1, saved: true);
 
+        Assert.Equal("Saved · 2 of 3", vm.TrackInfoPosition);
         Assert.Equal("Renamed", order[0].Title);
         Assert.Equal(order[1].Title, Sheet(vm).Title.Text);
         Assert.True(vm.HasPreviousTrackInfo);
 
         vm.StepTrackInfo(+1);
+        Assert.Equal("3 of 3", vm.TrackInfoPosition);
         Assert.Equal(order[2].Title, Sheet(vm).Title.Text);
         Assert.False(vm.HasNextTrackInfo);
         vm.StepTrackInfo(+1);

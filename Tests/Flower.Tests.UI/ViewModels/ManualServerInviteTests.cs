@@ -110,4 +110,16 @@ public class ManualServerInviteTests : PinnedDataDirectory
         Assert.Null(result.Server);
         Assert.False(string.IsNullOrEmpty(result.Failure));
     }
+
+    // Part of a link is not an address: dialling it, saving it and saying that
+    // nothing answered was three wrong things about one mistake.
+    [AvaloniaFact]
+    public async Task A_link_cut_short_is_said_to_be_that_and_is_not_kept()
+    {
+        var result = await Coordinator().AddManualServerAsync("flower://pair?host=http%3A%2F%2F192.168");
+
+        Assert.Contains("Copy the whole link", result.StatusText("flower://pair"));
+        Assert.DoesNotContain("saved", result.StatusText("flower://pair"));
+        Assert.Empty(_appSettings.ManualServerAddresses);
+    }
 }

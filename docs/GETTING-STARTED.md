@@ -56,11 +56,11 @@ If the link doesn't open the app, paste it here:
 | Device | Where |
 |---|---|
 | Computer | **Settings → Library → Code or link** → **Pair** |
-| Phone | **Settings → Add Server** → **Add** |
+| Phone | **Settings → Add a server** → **Add** |
 
 **In a browser:** open the owner's HTTPS invite. The browser pairs automatically. Bookmark the server address; another browser or a cleared browser profile will need a new invite.
 
-**If you received a five-character code:** Connect to the same local network as the server first. Choose the nearby server in the desktop sidebar or **Settings → Nearby servers → Pair** on your phone, then enter the code. If you're away from home, request an invite link instead.
+**If you received a five-character code:** Connect to the same local network as the server first. Choose the nearby server in the desktop sidebar or **Settings → Add a server → Nearby servers → Pair** on your phone, then enter the code. If you're away from home, request an invite link instead.
 
 ### 3. Play and download music
 

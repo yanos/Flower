@@ -50,7 +50,7 @@
         </Grid>
 
         <TextBlock Text="{Binding Pairing.ConfirmUnpairServerMessage}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
         <Button Classes="unpairAction primary" Content="Unpair" Command="{Binding Pairing.ConfirmUnpairServerCommand}" />
         <Button Classes="unpairAction secondary" Content="Cancel" Command="{Binding Pairing.CancelUnpairServerCommand}" />

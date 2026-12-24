@@ -97,14 +97,14 @@
            hosting screen, not the row: only the host knows the whole
            list (see ITrackRowHost.ShowsRowArtist). -->
       <controls:RowText x:Name="Artists"
+                        Classes="quiet"
                         IsVisible="{Binding $parent[views:ITrackRowHost].ShowsRowArtist}"
                         FontSize="{DynamicResource PhoneText15}"
-                        Opacity="0.65"
                         TextTrimming="CharacterEllipsis" />
       <controls:RowText x:Name="FileName"
+                        Classes="quiet"
                         IsVisible="{Binding $parent[views:ITrackRowHost].ShowsRowFileName}"
                         FontSize="{DynamicResource PhoneText15}"
-                        Opacity="0.65"
                         TextTrimming="CharacterEllipsis" />
     </StackPanel>
 
@@ -161,8 +161,8 @@
                  FontWeight="Bold"
                  Opacity="0" />
       <controls:RowText x:Name="Duration"
+                        Classes="quiet"
                         FontSize="{DynamicResource PhoneText15}"
-                        Opacity="0.65"
                         HorizontalAlignment="Right" />
     </Panel>
 
@@ -181,16 +181,14 @@
          from the menu goes through the row: that is what spins the
          row's own icon while it runs.
 
-         Only 2px either side: the glyph already sits in a wide
-         margin of its own, so the gap to the duration and to the screen
-         edge is mostly that. -->
+         44 wide for a finger, 28 of it in the layout: the rest lies over
+         the duration, which takes no taps, and the row's own padding. -->
     <Button x:Name="Menu"
             Grid.Column="5"
-            AutomationProperties.Name="More"
             Command="{Binding $parent[UserControl].((mvm:MobileMainViewModel)DataContext).OpenTrackActionsCommand}"
             Background="Transparent"
             BorderThickness="0"
-            Padding="2,4,2,4"
+            Padding="10" Margin="-8"
             VerticalAlignment="Center">
       <materialIcons:MaterialIcon Classes="chrome" Kind="DotsVertical" Width="24" Height="24" Opacity="0.6" />
     </Button>

@@ -6,6 +6,7 @@
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Flower.Views"
              mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="400"
              x:Class="Flower.Views.SmartPlaylistEditorView"
              x:DataType="vm:SmartPlaylistEditorViewModel">
@@ -24,6 +25,18 @@
     </Style>
     <Style Selector="Border.rowButton > Button.pill">
       <Setter Property="Padding" Value="7" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <!-- A finger's size on the phone. -->
+    <Style Selector="views|SmartPlaylistEditorView.compact Border.rowButton">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
+    </Style>
+    <Style Selector="views|SmartPlaylistEditorView.compact Border.rowButton > Button.pill">
+      <Setter Property="MinWidth" Value="42" />
+      <Setter Property="MinHeight" Value="42" />
     </Style>
     <!-- A count as a plain number box, typed into like the name box above it.
          Fluent's spinner hangs a pair of 34-wide arrow buttons off the box,

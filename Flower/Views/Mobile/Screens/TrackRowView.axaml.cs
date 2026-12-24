@@ -52,5 +52,6 @@ public partial class TrackRowView : Button
         FileName.Text = Flower.Services.DuplicateSongs.FileNameOf(row.Track);
         Duration.Text = row.DurationDisplay;
         AutomationProperties.SetName(this, row.SpokenName);
+        AutomationProperties.SetName(Menu, $"More for {row.Track.Title}");
     }
 }

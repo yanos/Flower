@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +31,32 @@ public partial class MobileMainViewModel
             canGoToArtist: !string.IsNullOrEmpty(track.Artists) && !IsAtArtist(track.Artists),
             canRemoveFromPlaylist: ActionTargetPlaylist is not null))
         : [];
+
+    // The song sheet draws the first three as large buttons, and sets what
+    // takes a song away apart from the rest; the album sheet only the second.
+    public IReadOnlyList<ActionMenuEntry> SongQuickActions => SongActions.Where(IsQuick).ToList();
+    public IReadOnlyList<ActionMenuEntry> SongMainActions => SongActions.Where(e => !IsQuick(e) && !e.IsDestructive).ToList();
+    public IReadOnlyList<ActionMenuEntry> SongRemovalActions => SongActions.Where(e => e.IsDestructive).ToList();
+    public IReadOnlyList<ActionMenuEntry> AlbumMainActions => AlbumActions.Where(e => !e.IsDestructive).ToList();
+    public IReadOnlyList<ActionMenuEntry> AlbumRemovalActions => AlbumActions.Where(e => e.IsDestructive).ToList();
+
+    private static bool IsQuick(ActionMenuEntry entry) =>
+        entry.Action is MenuAction.PlayNext or MenuAction.AddToQueue or MenuAction.AddToPlaylist;
+
+    private void RaiseSongActions()
+    {
+        OnPropertyChanged(nameof(SongActions));
+        OnPropertyChanged(nameof(SongQuickActions));
+        OnPropertyChanged(nameof(SongMainActions));
+        OnPropertyChanged(nameof(SongRemovalActions));
+    }
+
+    private void RaiseAlbumActions()
+    {
+        OnPropertyChanged(nameof(AlbumActions));
+        OnPropertyChanged(nameof(AlbumMainActions));
+        OnPropertyChanged(nameof(AlbumRemovalActions));
+    }
 
     // The playlist the song menu can take its song out of: the ordinary one
     // on screen, when the menu was raised on one of its rows - not on the

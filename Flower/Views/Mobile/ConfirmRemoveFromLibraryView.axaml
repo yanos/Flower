@@ -47,7 +47,7 @@
         </Grid>
 
         <TextBlock Text="{Binding Removal.Message}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
         <!-- Off every time the sheet opens - see
              MobileLibraryRemovalViewModel.DeleteFiles. -->

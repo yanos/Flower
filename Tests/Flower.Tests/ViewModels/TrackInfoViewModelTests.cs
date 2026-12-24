@@ -323,4 +323,74 @@ public class TrackInfoViewModelTests : PinnedDataDirectory
         Assert.False(Open(library, [missing]).CanRevealFile);
         Assert.False(Open(library, [debaser, tame]).CanRevealFile);
     }
+
+    // ── The phone's sheet, in short ─────────────────────────────────────────
+
+    private static Track Lossless(string title, int bitrate = 912) => new()
+    {
+        Title = title, Album = "Doolittle", Artists = "Pixies", Path = $"/m/{title}.flac", Codec = "Flac Audio",
+        Bitrate = bitrate, BitsPerSample = 16, SampleRate = 44100, Channels = 2, Duration = TimeSpan.FromSeconds(502),
+    };
+
+    [Fact]
+    public void A_song_never_played_says_so_and_nothing_about_when()
+    {
+        var info = Open(new Library([]), [Lossless("Debaser")]);
+
+        Assert.Equal("Never played", info.PlaysLabel);
+        Assert.Equal("", info.PlaysDetail);
+    }
+
+    [Fact]
+    public void The_format_line_gives_what_a_lossless_file_is()
+    {
+        var info = Open(new Library([]), [Lossless("Debaser")]);
+
+        Assert.Equal("FLAC", info.FormatLabel);
+        Assert.Equal($"912 kbps, 16-bit, {44.1} kHz", info.FormatDetail);
+    }
+
+    [Fact]
+    public void A_lossy_file_claims_no_bit_depth()
+    {
+        var song = Lossless("Debaser", bitrate: 320);
+        song.Path = "/m/Debaser.mp3";
+        var info = Open(new Library([]), [song]);
+
+        Assert.Equal("MP3", info.FormatLabel);
+        Assert.DoesNotContain("bit,", info.FormatDetail);
+    }
+
+    [Fact]
+    public void Several_songs_show_only_what_their_files_share()
+    {
+        var info = Open(new Library([]), [Lossless("Debaser"), Lossless("Tame", bitrate: 800)]);
+
+        Assert.Equal("FLAC", info.FormatLabel);
+        Assert.Equal($"16-bit, {44.1} kHz", info.FormatDetail);
+    }
+
+    [Fact]
+    public void More_tags_names_those_filled_in_as_they_are_typed()
+    {
+        var song = Lossless("Debaser");
+        song.Composers = "Black Francis";
+        var info = Open(new Library([]), [song]);
+        Assert.Equal("Composer", info.MoreTagsSummary);
+
+        info.Publisher.Text = "4AD";
+
+        Assert.Equal("Composer, publisher", info.MoreTagsSummary);
+    }
+
+    [Fact]
+    public void File_details_leave_out_what_the_file_does_not_say()
+    {
+        var info = Open(new Library([]), [Lossless("Debaser")], serverName: "iwata");
+
+        Assert.DoesNotContain(info.FileFigures, f => f.Label == "Encoding");
+        Assert.Contains(info.FileFigures, f => f is { Label: "Bit Depth", Value: "16-bit" });
+        Assert.Equal("On iwata", info.LocationLabel);
+        Assert.EndsWith("stereo, on iwata", info.FileSummary);
+    }
 }

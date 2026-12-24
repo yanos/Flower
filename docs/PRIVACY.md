@@ -29,7 +29,7 @@ Flower sends diagnostic reports to the developer's [Sentry](https://sentry.io) a
 To stop sending crash reports and sampled performance timings:
 
 - **Desktop:** **Settings → Privacy → Send crash reports**.
-- **Phone:** **Send anonymous crash reports**, near the bottom of Settings.
+- **Phone:** **Settings → Privacy → Send anonymous crash reports**.
 - **Server:** set `"SendCrashReports": false` inside the `Flower` object in
   `flower-server.json`, then restart the server.
 

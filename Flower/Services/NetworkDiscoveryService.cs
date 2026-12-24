@@ -1499,7 +1499,7 @@ public class NetworkDiscoveryService : IPeerEndpointResolver, IDisposable
     {
         var trimmed = address.Trim();
         if (PairingInvite.TryParse(trimmed) == null && trimmed.StartsWith(PairingInvite.Scheme + ":", StringComparison.OrdinalIgnoreCase))
-            return "That pairing link is incomplete. Copy the whole link again, from flower:// to the end.";
+            return "Part of that link is missing. Copy the whole link and paste it again.";
         if (!Uri.TryCreate(HasScheme(trimmed) ? trimmed : $"http://{trimmed}", UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             return $"\"{trimmed}\" is not an address. Write it as host:port, or paste the server's pairing link.";

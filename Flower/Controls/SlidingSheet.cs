@@ -83,9 +83,9 @@ public sealed class SlidingSheet : ContentControl
     // concerned, so it goes back to a rightward swipe the way every screen
     // underneath it does (ScreenStackPanel owns that identical gesture). Now
     // Playing rises from the bottom with a down arrow, an overlay, so it goes
-    // down to a downward swipe. Left unset, the sheet does not respond to the
-    // gesture at all, which is the right answer for the cards: what slides
-    // there is the card, not this control.
+    // down to a downward swipe. A card goes down the same way, running what its
+    // own Cancel runs. Left unset, the sheet does not respond to the gesture
+    // at all.
     public static readonly StyledProperty<ICommand?> DismissCommandProperty =
         AvaloniaProperty.Register<SlidingSheet, ICommand?>(nameof(DismissCommand));
 
@@ -413,11 +413,39 @@ public sealed class SlidingSheet : ContentControl
     private const double DirectionRatio = 1.5;
     private const double SwipeThreshold = 60.0;
 
-    // Card sheets are excluded because the thing that slides there is the
-    // card rather than this control - a drag would move the dimmed backdrop
-    // with it.
-    private bool CanSwipeToDismiss =>
-        IsOpen && DismissCommand != null && FindCard() == null;
+    // A card is dragged by itself, the dimming behind it fading as it goes -
+    // from the card only, the backdrop being a button that closes it already,
+    // and only while the list in it is at its top: further down, a finger
+    // moving down is scrolling back up.
+    private bool CanSwipeFrom(Visual? source)
+    {
+        if (!IsOpen || DismissCommand == null)
+            return false;
+        if (FindCard() is not { } card)
+            return true;
+        if (source == null || !ReferenceEquals(source, card) && !card.IsVisualAncestorOf(source))
+            return false;
+        return !source.GetSelfAndVisualAncestors()
+            .TakeWhile(visual => !ReferenceEquals(visual, card))
+            .OfType<ScrollViewer>()
+            .Any(scroller => scroller.Offset.Y > 0);
+    }
+
+    private double DragDistance => FindCard() is { Bounds.Height: > 0 and var height } ? height : SlideDistance;
+
+    // Where the drag has got to: the card's own offset, or the whole sheet's.
+    private void DragTo(double offset)
+    {
+        if (FindCard() is not { } card)
+        {
+            SetOffset(_sheetTransform, offset);
+            return;
+        }
+        CardTransform(card).Y = offset;
+        Opacity = 1 - offset / Math.Max(1, DragDistance);
+    }
+
+    private double DraggedBy => FindCard() is { } card ? CardTransform(card).Y : GetOffset(_sheetTransform);
 
     // The finger's travel along the way the sheet leaves, and across it.
     private (double Along, double Across) Travel(Point start, Point current)
@@ -434,7 +462,7 @@ public sealed class SlidingSheet : ContentControl
         _finishEasing?.Invoke();
 
         _capturedForSwipe = false;
-        _swipeStart = CanSwipeToDismiss && !StartedOnADraggableControl(e.Source as Visual)
+        _swipeStart = CanSwipeFrom(e.Source as Visual) && !StartedOnADraggableControl(e.Source as Visual)
             ? FingerPosition(e)
             : null;
     }
@@ -497,7 +525,7 @@ public sealed class SlidingSheet : ContentControl
 
         // Clamped so the drag only ever uncovers what is behind the sheet, never
         // pulls it past its own size, and never travels back past home.
-        SetOffset(_sheetTransform, Math.Clamp(along, 0, Math.Max(1, SlideDistance)));
+        DragTo(Math.Clamp(along, 0, Math.Max(1, DragDistance)));
         e.Handled = true;
     }
 
@@ -545,14 +573,14 @@ public sealed class SlidingSheet : ContentControl
 
     private void SlideBackToRest()
     {
-        var from = GetOffset(_sheetTransform);
+        var from = DraggedBy;
         if (from == 0)
         {
             Settle();
             return;
         }
 
-        Ease(p => SetOffset(_sheetTransform, from * (1 - p)), Settle);
+        Ease(p => DragTo(from * (1 - p)), Settle);
     }
 
     private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);

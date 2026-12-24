@@ -48,6 +48,9 @@ public sealed record ActionMenuEntry(
     MenuAction Action, string Title, MaterialIconKind Icon, bool IsDestructive = false, bool IsEnabled = true)
 {
     public bool IsPrimary => Action is MenuAction.Play or MenuAction.Resume;
+
+    // What fits under an icon, on the phone's three large buttons.
+    public string ShortTitle => Action == MenuAction.AddToPlaylist ? "Playlist" : Title;
 }
 
 // What about a set of songs decides which entries appear, worked out once by

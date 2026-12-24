@@ -37,7 +37,7 @@
   <Grid RowDefinitions="Auto,*">
 
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="12,4,12,4">
-      <Border Grid.Column="0" Classes="floating" Width="40">
+      <Border Grid.Column="0" Classes="floating" Width="44">
         <Button Classes="pill"
                 AutomationProperties.Name="Back"
                 Command="{Binding CloseSheetCommand}"
@@ -45,7 +45,7 @@
           <materialIcons:MaterialIcon Kind="ChevronLeft" Width="22" Height="22" />
         </Button>
       </Border>
-      <Border Grid.Column="2" Classes="floating" Width="40">
+      <Border Grid.Column="2" Classes="floating" Width="44">
         <Button Classes="pill"
                 AutomationProperties.Name="Save"
                 Command="{Binding SaveVibePlaylistCommand}"
@@ -91,7 +91,7 @@
         <TextBlock Text="{Binding VibePlaylistEditor.PreviewSummary, FallbackValue=''}"
                    FontSize="{DynamicResource PhoneText13}"
                    FontWeight="SemiBold"
-                   Opacity="0.6"
+                   Foreground="{DynamicResource AppTextSecondaryBrush}"
                    TextWrapping="Wrap"
                    Margin="20,20,20,6" />
         <controls:RecyclingItemsControl ItemsSource="{Binding VibePlaylistPreviewRows}"

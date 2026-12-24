@@ -1,4 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui"
+             xmlns:mobile="clr-namespace:Flower.Views.Mobile"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Flower.App"
              Name="Flower"
@@ -149,6 +150,12 @@
         </Style>
         <Style Selector="Border.listFrame ListBox">
             <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <!-- On the phone, a hint in the full muted colour: Fluent draws it at
+             half strength, too faint to read in daylight. :empty, always so
+             where a hint shows, to outrank the template's own value. -->
+        <Style Selector="mobile|MobileMainView :is(TextBox):empty /template/ TextBlock#PART_Placeholder">
+            <Setter Property="Opacity" Value="1"/>
         </Style>
         <!-- While the platform's own field is laid over a box to be typed in
              (TextInput, NativeTextSession - the phones), the box's own words,

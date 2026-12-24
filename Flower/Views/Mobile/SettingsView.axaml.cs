@@ -1,3 +1,5 @@
+using System;
+using System.ComponentModel;
 using System.Linq;
 
 using Avalonia.Controls;
@@ -38,6 +40,39 @@ public partial class SettingsView : UserControl
         _ = new HandleDragReorder(HomeShelfList,
             item => item is HomeShelfSettingRow row && Main is { } main ? main.HomeShelfSettings.IndexOf(row) : -1,
             (item, to) => Main?.MoveHomeShelf(((HomeShelfSettingRow)item).Shelf, to));
+    }
+
+    // With no server yet, adding one is what a listener is here for, so it
+    // comes straight after the Server card; once there is one, it is a rare
+    // need and goes further down, after Album art.
+    private MainViewModel? _placedFor;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_placedFor != null)
+            _placedFor.PropertyChanged -= Main_PropertyChanged;
+        _placedFor = Main;
+        if (_placedFor != null)
+            _placedFor.PropertyChanged += Main_PropertyChanged;
+        PlaceAddServer();
+    }
+
+    private void Main_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.PairedServerAlias))
+            PlaceAddServer();
+    }
+
+    private void PlaceAddServer()
+    {
+        if (AddServerCard.Parent is not Panel page)
+            return;
+        var after = string.IsNullOrEmpty(Main?.PairedServerAlias) ? ServerCard : AlbumArtCard;
+        if (page.Children.IndexOf(AddServerCard) == page.Children.IndexOf(after) + 1)
+            return;
+        page.Children.Remove(AddServerCard);
+        page.Children.Insert(page.Children.IndexOf(after) + 1, AddServerCard);
     }
 
     private MainViewModel? Main => (DataContext as MobileMainViewModel)?.Main;

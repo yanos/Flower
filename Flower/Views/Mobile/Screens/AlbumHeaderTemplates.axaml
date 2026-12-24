@@ -42,14 +42,14 @@
     </Border>
   </DataTemplate>
 
-  <!-- Under the name and artist, a row of the album's own actions: play,
-       shuffle, add to playlist (a pencil instead, on a playlist's screen),
-       download - each a round button of its own in the same thin ring, Play
-       included. The download is the same button download-all always
+  <!-- Under the name and artist, a row of the album's own actions: shuffle,
+       play, add to playlist (a pencil instead, on a playlist's screen),
+       download - each a round button in a thin ring but Play, which is larger
+       and filled, frosted glass over the cover's colour: it is what the page
+       is mostly opened for. The download is the same button download-all always
        was - the screen-wide indicator and command, so it spins while the
        batch runs and leaves once there is nothing left to fetch - and the
-       other three act on the same rows it does. Play comes first: it is what
-       the actions are for. Download goes last because it is the one that
+       other three act on the same rows it does. Download goes last because it is the one that
        leaves, so nothing shifts when it does - and its circle leaves with it,
        following the button's own IsVisible rather than asking the indicator
        again. All of them are reached through the screen's DataContext, since
@@ -60,9 +60,7 @@
        Each circle is the floating one MobileMainView puts over its screens
        (Border.floating, Button.pill), which reaches here because the screens
        are hosted inside that view. Centred under the art, ranged left beside
-       it (.albumText styles, in TrackListScreenView). Drawn a fifth larger
-       than the floating pill's own 40px: 24px glyphs in 44px buttons, in
-       circles 48 across. -->
+       it (.albumText styles, in TrackListScreenView). -->
   <DataTemplate x:Key="AlbumTextTemplate" x:DataType="shared:AlbumTileViewModel">
     <StackPanel Spacing="2" Classes.dimmed="{Binding IsUnavailable}">
       <!-- A playlist's name turns into a box in place when its pencil is
@@ -70,9 +68,8 @@
            since it has no row to be renamed through.
            Set like the song's title on Now Playing - the display serif -
            since this is the one place the album is the subject rather than a
-           tile among many: white on an album, whose screen is washed in its
-           cover's colour as Now Playing is (TrackListScreenView), every
-           page title's colour on a playlist's plain page (AppChromeBrush). An album's year follows its name
+           tile among many: white, on a screen washed in its cover's colour as
+           Now Playing is (TrackListScreenView). An album's year follows its name
            (AlbumTileViewModel.Heading). A long press copies it (CopyText). -->
       <TextBlock Classes="albumName"
                  Text="{Binding Heading}"
@@ -97,47 +94,47 @@
               IsHitTestVisible="{Binding ArtistPage, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Text="{Binding Artist}"
                    Foreground="{Binding $parent[ContentControl;1].Foreground}"
-                   FontSize="{DynamicResource PhoneText16}" Opacity="0.7"
+                   FontSize="{DynamicResource PhoneText16}" Opacity="0.85"
                    TextWrapping="Wrap" />
       </Button>
       <!-- How many of a playlist's songs this device cannot play (Note). -->
       <TextBlock Text="{Binding Note}"
                  IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 FontSize="{DynamicResource PhoneText13}" Opacity="0.55"
+                 FontSize="{DynamicResource PhoneText13}" Opacity="0.85"
                  TextWrapping="Wrap" />
       <!-- Hidden when Settings says so (ShowAlbumButtons), on a playlist as
            on an album: everything in it, a playlist's pencil included, is
            also in the screen's header menu. -->
-      <StackPanel Classes="albumActions" Orientation="Horizontal" Spacing="10" Margin="0,12,0,0"
+      <StackPanel Classes="albumActions" Orientation="Horizontal" Spacing="14" Margin="0,12,0,0"
                   IsVisible="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).ShowAlbumButtons, FallbackValue=True}">
-        <Border Classes="floating" Width="48" Height="48" CornerRadius="24">
-          <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                  Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).PlayAlbumCommand}"
-                  AutomationProperties.Name="Play">
-            <materialIcons:MaterialIcon Kind="Play" Width="24" Height="24" />
-          </Button>
-        </Border>
-        <Border Classes="floating" Width="48" Height="48" CornerRadius="24">
-          <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <Border Classes="floating" Width="44" Height="44" CornerRadius="22">
+          <Button Classes="pill" Padding="9" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).ShuffleAlbumCommand}"
                   AutomationProperties.Name="Shuffle">
             <materialIcons:MaterialIcon Kind="Shuffle" Width="24" Height="24" />
           </Button>
         </Border>
+        <Border Classes="floating playCircle" Width="56" Height="56" CornerRadius="28">
+          <Button Classes="pill" Padding="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).PlayAlbumCommand}"
+                  AutomationProperties.Name="Play">
+            <materialIcons:MaterialIcon Kind="Play" Width="32" Height="32" />
+          </Button>
+        </Border>
         <!-- An album's songs go into a playlist from here; a playlist's
              are already in one, so its screen offers the pencil instead:
              its rules if it is smart, its name if it is not. -->
-        <Border Classes="floating" Width="48" Height="48" CornerRadius="24"
+        <Border Classes="floating" Width="44" Height="44" CornerRadius="22"
                 IsVisible="{Binding !$parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).IsShowingPlaylistTracks}">
-          <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+          <Button Classes="pill" Padding="9" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).OpenAlbumAddToPlaylistCommand}"
                   AutomationProperties.Name="Add to playlist">
             <materialIcons:MaterialIcon Kind="PlaylistPlus" Width="24" Height="24" />
           </Button>
         </Border>
-        <Border Classes="floating" Width="48" Height="48" CornerRadius="24"
+        <Border Classes="floating" Width="44" Height="44" CornerRadius="22"
                 IsVisible="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).CanEditCurrentPlaylist}">
-          <Button Classes="pill" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+          <Button Classes="pill" Padding="9" HorizontalAlignment="Center" VerticalAlignment="Center"
                   Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).EditCurrentPlaylistCommand}"
                   AutomationProperties.Name="Edit playlist">
             <materialIcons:MaterialIcon Kind="PencilOutline" Width="24" Height="24" />
@@ -146,13 +143,13 @@
         <!-- Its own IsVisible is the indicator's answer, so the server gate
              goes on a wrapper - the two are different questions. -->
         <Panel IsVisible="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).Main.CanForceSync}">
-          <Border Classes="floating" Width="48" Height="48" CornerRadius="24"
+          <Border Classes="floating" Width="44" Height="44" CornerRadius="22"
                   IsVisible="{Binding #DownloadAllButton.IsVisible}">
             <controls:TrackDownloadButton x:Name="DownloadAllButton"
                                           DataContext="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).DownloadAllIndicator}"
                                           HorizontalAlignment="Center"
                                           IconSize="24"
-                                          IconPadding="10"
+                                          IconPadding="9"
                                           Label="Download all"
                                           Command="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).DownloadAllVisibleCommand}" />
           </Border>

@@ -89,8 +89,8 @@
                             IsVisible="{Binding !IsEditing}">
                   <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText17}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding PlaylistSummary}"
+                             Classes="quiet"
                              FontSize="{DynamicResource PhoneText15}"
-                             Opacity="0.65"
                              TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <!-- Renaming in place, raised from this row's own menu. The
@@ -132,12 +132,12 @@
                      menu (TrackRowTemplate) - and it opens the same sheet the
                      album menu is, over this playlist. -->
                 <Button Grid.Column="3"
-                        AutomationProperties.Name="More"
+                        AutomationProperties.Name="{Binding Name, StringFormat='More for {0}'}"
                         Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).OpenPlaylistActionsCommand}"
                         CommandParameter="{Binding}"
                         Background="Transparent"
                         BorderThickness="0"
-                        Padding="2,4"
+                        Padding="10" Margin="-8"
                         VerticalAlignment="Center">
                   <materialIcons:MaterialIcon Classes="chrome" Kind="DotsVertical" Width="24" Height="24" Opacity="0.6" />
                 </Button>

@@ -305,11 +305,17 @@
 
   <!-- An amount: a finger's size, or with its unit inside one outline -->
   <Style Selector="controls|Stepper StackPanel#Parts">
-    <Setter Property="Spacing" Value="4"/>
+    <Setter Property="Spacing" Value="0"/>
   </Style>
   <Style Selector="controls|Stepper Button materialIcons|MaterialIcon">
     <Setter Property="Width" Value="20"/>
     <Setter Property="Height" Value="20"/>
+  </Style>
+  <Style Selector="controls|Stepper:not(.outlined) Button.pill">
+    <Setter Property="Width" Value="44"/>
+    <Setter Property="Height" Value="44"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
   <Style Selector="controls|Stepper TextBlock#ValueText">
     <Setter Property="FontSize" Value="17"/>
@@ -425,5 +431,33 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AppInkBrush}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+  </Style>
+
+  <!-- A row that opens and closes what is under it, on the phone's Settings
+       and Info: its words at one end, a chevron at the other. -->
+  <Style Selector="ToggleButton.disclosure">
+    <Setter Property="MinHeight" Value="44"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              VerticalAlignment="Center"/>
+            <materialIcons:MaterialIcon Name="PART_Chevron" Grid.Column="1"
+                                        Width="22" Height="22" VerticalAlignment="Center"
+                                        Foreground="{DynamicResource AppTextValueBrush}"/>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.disclosure /template/ materialIcons|MaterialIcon#PART_Chevron">
+    <Setter Property="Kind" Value="ChevronDown"/>
+  </Style>
+  <Style Selector="ToggleButton.disclosure:checked /template/ materialIcons|MaterialIcon#PART_Chevron">
+    <Setter Property="Kind" Value="ChevronUp"/>
   </Style>
 </Styles>

@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
              xmlns:info="clr-namespace:Flower.ViewModels"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:views="clr-namespace:Flower.Views.Mobile"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.TrackInfoView"
              x:DataType="vm:MobileMainViewModel"
@@ -42,7 +43,16 @@
     <Style Selector="Button.headerWord.save">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="Border.step:disabled">
+    <Style Selector="Button.step">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.step:disabled">
       <Setter Property="Opacity" Value="0.4" />
     </Style>
 
@@ -53,8 +63,9 @@
       <Setter Property="Padding" Value="14,9" />
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-      <!-- Stacked full width beside the cover, so the glyphs line up. -->
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="42" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.soft materialIcons|MaterialIcon">
       <Setter Property="Width" Value="18" />
@@ -69,8 +80,70 @@
       <Setter Property="Margin" Value="16,0,16,14" />
     </Style>
 
-    <!-- A field's name, to the left of its box. -->
+    <Style Selector="TextBlock.cardTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.group">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style Selector="TextBlock.partTitle">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.partSummary">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.partSummary[Text=''], TextBlock.partSummary[Text={x:Null}], ToggleButton.disclosure:checked TextBlock.partSummary">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.stat">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.statDetail">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Beside its label, or under it at a large text size. -->
+    <Style Selector="TextBlock.stat.alone">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.statDetail.plays">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.statDetail.format">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="2" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.statDetail">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.statDetail.plays">
+      <Setter Property="Grid.Row" Value="1" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.statDetail.format">
+      <Setter Property="Grid.Row" Value="3" />
+    </Style>
+
+    <Style Selector="StackPanel.cover">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+    </Style>
+    <!-- A field's name, to the left of its box - and above it at a large text
+         size, where there is no room for both. -->
     <Style Selector="TextBlock.lbl">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="Width" Value="76" />
       <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -79,6 +152,23 @@
     <Style Selector="TextBlock.lbl.top">
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style Selector="Border.wideLabels TextBlock.lbl">
+      <Setter Property="Width" Value="108" />
+    </Style>
+    <Style Selector="TextBlock.mid">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.lbl">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText StackPanel.cover">
+      <Setter Property="DockPanel.Dock" Value="Top" />
     </Style>
     <Style Selector="TextBox.val">
       <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
@@ -131,77 +221,68 @@
       <Setter Property="MinHeight" Value="76" />
     </Style>
 
-    <!-- The read-only figures in the two cards at the foot of the sheet. -->
     <Style Selector="TextBlock.figureLabel">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
     </Style>
     <Style Selector="TextBlock.figure">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <!-- A count is a number at display size; the words for there being
-         several are not, and at that size they do not fit the card. -->
-    <Style Selector="TextBlock.playCount">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText22}" />
-    </Style>
-    <Style Selector="TextBlock.playCount.mixed">
       <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
   </UserControl.Styles>
 
   <!-- Below the status bar: the sheet itself runs up under it (MobileMainView
        pulls it up by ScreenStackBleed) so it covers the whole screen. -->
-  <Grid RowDefinitions="Auto,*" Margin="{DynamicResource StatusBarInset}">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="{DynamicResource StatusBarInset}">
 
     <!-- Cancel and Save in words, since one throws edits away and the other
-         writes them to the files; Cancel asks first when there are any. The title is centred on the
-         sheet between them. Opened for one song from a list - an album, a
-         playlist, Songs - it has an arrow either side, stepping along that
-         list a song at a time and saving what was typed on the way (see
-         MobileMainViewModel.StepTrackInfo); dimmed at either end. -->
-    <Panel Grid.Row="0" Height="60" Margin="12,4,12,4">
-      <StackPanel Orientation="Horizontal" Spacing="10"
-                  HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Border Classes="floating step" Width="40"
-                IsVisible="{Binding CanStepTrackInfo}"
-                IsEnabled="{Binding HasPreviousTrackInfo}">
-          <Button x:Name="PreviousSongButton"
-                  AutomationProperties.Name="Previous song"
-                  Classes="pill"
-                  Click="Previous_Click"
-                  HorizontalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="ChevronLeft" Width="22" Height="22" />
-          </Button>
-        </Border>
-        <TextBlock Text="Info"
-                   FontFamily="{DynamicResource AppDisplayFontFamily}"
-                   FontSize="{DynamicResource PhoneText32}"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource AppChromeBrush}"
-                   VerticalAlignment="Center" />
-        <Border Classes="floating step" Width="40"
-                IsVisible="{Binding CanStepTrackInfo}"
-                IsEnabled="{Binding HasNextTrackInfo}">
-          <Button x:Name="NextSongButton"
-                  AutomationProperties.Name="Next song"
-                  Classes="pill"
-                  Click="Next_Click"
-                  HorizontalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="ChevronRight" Width="22" Height="22" />
-          </Button>
-        </Border>
-      </StackPanel>
+         writes them to the files; Cancel asks first when there are any. -->
+    <Panel Grid.Row="0" Height="56" Margin="12,4,12,0">
+      <TextBlock Text="Info"
+                 FontFamily="{DynamicResource AppDisplayFontFamily}"
+                 FontSize="{DynamicResource PhoneText32}"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource AppChromeBrush}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
       <Button x:Name="CancelButton" Classes="headerWord" Content="Cancel"
               Click="Cancel_Click" HorizontalAlignment="Left" />
       <Button x:Name="SaveButton" Classes="headerWord save" Content="Save"
               Click="Save_Click" HorizontalAlignment="Right" />
     </Panel>
 
+    <!-- Opened for one song from a list - an album, a playlist, Songs - an
+         arrow either side of its place steps along that list, saving what was
+         typed on the way and saying so (MobileMainViewModel.StepTrackInfo);
+         dimmed at either end. -->
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4"
+                HorizontalAlignment="Center"
+                IsVisible="{Binding CanStepTrackInfo}">
+      <Button x:Name="PreviousSongButton" Classes="step"
+              AutomationProperties.Name="Previous song"
+              IsEnabled="{Binding HasPreviousTrackInfo}"
+              Click="Previous_Click">
+        <materialIcons:MaterialIcon Kind="ChevronLeft" Width="22" Height="22" />
+      </Button>
+      <TextBlock Text="{Binding TrackInfoPosition}"
+                 FontSize="{DynamicResource PhoneText15}"
+                 Foreground="{DynamicResource AppTextSecondaryBrush}"
+                 AutomationProperties.LiveSetting="Polite"
+                 VerticalAlignment="Center" />
+      <Button x:Name="NextSongButton" Classes="step"
+              AutomationProperties.Name="Next song"
+              IsEnabled="{Binding HasNextTrackInfo}"
+              Click="Next_Click">
+        <materialIcons:MaterialIcon Kind="ChevronRight" Width="22" Height="22" />
+      </Button>
+    </StackPanel>
+
     <!-- Everything in here is the songs' Track Info (TrackInfoViewModel,
          shared with the desktop window), set as this scroller's DataContext
          by the code-behind each time the sheet shows songs. -->
-    <ScrollViewer Grid.Row="1" x:Name="Body" x:DataType="info:TrackInfoViewModel"
+    <ScrollViewer Grid.Row="2" x:Name="Body" x:DataType="info:TrackInfoViewModel"
                   VerticalScrollBarVisibility="Auto"
                   controls:SoftKeyboard.AvoidOcclusion="True">
       <StackPanel Margin="0,4,0,16">
@@ -220,8 +301,9 @@
              Each change waits for Save. Tapping the cover shows it full
              screen. -->
         <Border Classes="card">
-          <Grid ColumnDefinitions="128,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
-            <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Top">
+          <StackPanel>
+            <DockPanel HorizontalSpacing="14" VerticalSpacing="12">
+            <StackPanel Classes="cover" Spacing="6" VerticalAlignment="Top">
               <!-- Dimmed under a spinner while Save writes a cover (ArtBusy).
                    The bin removes the cover on Save. -->
               <Panel Width="128" Height="128">
@@ -230,7 +312,7 @@
                 <TextBlock x:Name="MultipleArtLabel"
                            Text="Multiple album art"
                            FontSize="{DynamicResource PhoneText13}"
-                           Opacity="0.6"
+                           Foreground="{DynamicResource AppTextSecondaryBrush}"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
                            Margin="10,0"
@@ -256,14 +338,12 @@
                 </Border>
                 <Border x:Name="RemoveArtPill"
                         Classes="floating"
-                        Width="32" Height="32" CornerRadius="16"
                         HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Margin="0,6,6,0"
+                        Width="44" Margin="0,4,4,0"
                         IsVisible="False">
                   <Button x:Name="RemoveArtButton"
                           AutomationProperties.Name="Remove artwork"
                           Classes="pill"
-                          Padding="6"
                           HorizontalAlignment="Center"
                           Click="RemoveArt_Click">
                     <materialIcons:MaterialIcon Kind="TrashCanOutline" Width="18" Height="18" />
@@ -277,39 +357,19 @@
                          HorizontalAlignment="Center"
                          IsVisible="False" />
             </StackPanel>
-            <!-- .chromeIcons: the buttons' glyphs in the frame's colour, like
-                 the bin over the cover (App.axaml). -->
-            <StackPanel Grid.Column="1" x:Name="ArtButtons" Classes="chromeIcons" Spacing="8" VerticalAlignment="Top">
-              <Button x:Name="ChoosePhotoButton"
-                      Classes="secondary soft"
-                      HorizontalAlignment="Stretch"
-                      Click="ChoosePhoto_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <materialIcons:MaterialIcon Kind="ImageMultipleOutline" />
-                  <TextBlock Text="Choose photo" VerticalAlignment="Center" />
-                </StackPanel>
+            <StackPanel x:Name="ArtButtons" Spacing="6" VerticalAlignment="Top">
+              <Button x:Name="FindArtButton" Classes="secondary soft" Click="FindArt_Click">
+                <TextBlock x:Name="FindArtLabel" Text="Find online" TextWrapping="Wrap" TextAlignment="Center" />
               </Button>
-              <Button x:Name="PasteArtButton"
-                      Classes="secondary soft"
-                      HorizontalAlignment="Stretch"
-                      Click="PasteArt_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <materialIcons:MaterialIcon Kind="ContentPaste" />
-                  <TextBlock x:Name="PasteArtLabel" Text="Paste" VerticalAlignment="Center" />
-                </StackPanel>
+              <Button x:Name="ChoosePhotoButton" Classes="secondary soft" Click="ChoosePhoto_Click">
+                <TextBlock Text="Choose photo" TextWrapping="Wrap" TextAlignment="Center" />
               </Button>
-              <Button x:Name="FindArtButton"
-                      Classes="secondary soft"
-                      HorizontalAlignment="Stretch"
-                      Click="FindArt_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <materialIcons:MaterialIcon Kind="ImageSearchOutline" />
-                  <TextBlock x:Name="FindArtLabel" Text="Find online" VerticalAlignment="Center" />
-                </StackPanel>
+              <Button x:Name="PasteArtButton" Classes="secondary soft" Click="PasteArt_Click">
+                <TextBlock x:Name="PasteArtLabel" Text="Paste" TextWrapping="Wrap" TextAlignment="Center" />
               </Button>
             </StackPanel>
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
-                       x:Name="ArtMessage"
+            </DockPanel>
+            <TextBlock x:Name="ArtMessage"
                        FontSize="{DynamicResource PhoneText13}"
                        Foreground="{DynamicResource AppTextSecondaryBrush}"
                        TextWrapping="Wrap"
@@ -319,8 +379,7 @@
                  nothing: what was searched for, to change and search again
                  without touching the tags below (Find online itself always
                  searches what those say). -->
-            <StackPanel Grid.Row="2" Grid.ColumnSpan="2"
-                        x:Name="ArtSearchRow"
+            <StackPanel x:Name="ArtSearchRow"
                         Spacing="8"
                         Margin="0,10,0,0"
                         IsVisible="False"
@@ -337,195 +396,224 @@
                 </StackPanel>
               </Button>
             </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="cardTitle" Text="Song" />
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Title" />
+              <controls:TextInput x:Name="TitleBox" AutomationProperties.Name="Title" Classes="val" Text="{Binding Title.Text, Mode=TwoWay}" PlaceholderText="{Binding Title.Placeholder}" EmptyClearCommand="{Binding Title.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Artist" />
+              <StackPanel>
+                <controls:TextInput x:Name="ArtistBox" AutomationProperties.Name="Artist" Classes="val" Text="{Binding Artists.Text, Mode=TwoWay}" PlaceholderText="{Binding Artists.Placeholder}" EmptyClearCommand="{Binding Artists.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                <WrapPanel x:Name="ArtistSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+              </StackPanel>
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Album" />
+              <StackPanel>
+                <controls:TextInput x:Name="AlbumBox" AutomationProperties.Name="Album" Classes="val" Text="{Binding Album.Text, Mode=TwoWay}" PlaceholderText="{Binding Album.Placeholder}" EmptyClearCommand="{Binding Album.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                <WrapPanel x:Name="AlbumSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+              </StackPanel>
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Track" />
+              <Grid ColumnDefinitions="*,40,*">
+                <controls:TextInput x:Name="TrackNumBox" AutomationProperties.Name="Track number" Classes="val num" Text="{Binding TrackNumber.Text, Mode=TwoWay}" PlaceholderText="{Binding TrackNumber.Placeholder}" EmptyClearCommand="{Binding TrackNumber.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                <TextBlock Grid.Column="1" Classes="mid" Text="of" />
+                <controls:TextInput x:Name="TrackTotalBox" AutomationProperties.Name="Number of tracks" Grid.Column="2" Classes="val num" Text="{Binding TrackCount.Text, Mode=TwoWay}" PlaceholderText="{Binding TrackCount.Placeholder}" EmptyClearCommand="{Binding TrackCount.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </Grid>
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Disc" />
+              <Grid ColumnDefinitions="*,40,*">
+                <controls:TextInput x:Name="DiscNumBox" AutomationProperties.Name="Disc number" Classes="val num" Text="{Binding DiscNumber.Text, Mode=TwoWay}" PlaceholderText="{Binding DiscNumber.Placeholder}" EmptyClearCommand="{Binding DiscNumber.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                <TextBlock Grid.Column="1" Classes="mid" Text="of" />
+                <controls:TextInput x:Name="DiscTotalBox" AutomationProperties.Name="Number of discs" Grid.Column="2" Classes="val num" Text="{Binding DiscCount.Text, Mode=TwoWay}" PlaceholderText="{Binding DiscCount.Placeholder}" EmptyClearCommand="{Binding DiscCount.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </Grid>
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Year" />
+              <controls:TextInput x:Name="YearBox" AutomationProperties.Name="Year" Classes="val num" Text="{Binding Year.Text, Mode=TwoWay}" PlaceholderText="{Binding Year.Placeholder}" EmptyClearCommand="{Binding Year.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Classes="lbl" Text="Genre" />
+              <StackPanel>
+                <!-- The library's own genres are a tap away on the chevron, so picking
+                     one reuses its exact spelling. -->
+                <Panel>
+                  <controls:TextInput x:Name="GenreBox" AutomationProperties.Name="Genre" ShowsClearButton="False" Padding="12,9,44,9" Classes="val" Text="{Binding Genre.Text, Mode=TwoWay}" PlaceholderText="{Binding Genre.Placeholder}" EmptyClearCommand="{Binding Genre.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                  <Button x:Name="GenreMenuButton"
+                          AutomationProperties.Name="Choose a genre"
+                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Width="44" Height="42" Padding="0"
+                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                          Background="Transparent" BorderThickness="0"
+                          Click="GenreMenu_Click">
+                    <materialIcons:MaterialIcon Kind="ChevronDown" Width="20" Height="20"
+                                                Foreground="{DynamicResource AppTextSecondaryBrush}" />
+                  </Button>
+                </Panel>
+                <WrapPanel x:Name="GenreSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- How much it has been listened to, by Flower's own record, and what the
+             file is, in a line each; the rest is under File details. -->
+        <Border Classes="card" Padding="16,14">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="stat" Classes.alone="{Binding !PlaysDetail.Length}" Text="{Binding PlaysLabel}" />
+            <TextBlock Classes="statDetail plays" Text="{Binding PlaysDetail}" />
+            <TextBlock Grid.Row="2" Classes="stat" Margin="0,8,0,0" Text="{Binding FormatLabel}" />
+            <TextBlock Classes="statDetail format" Text="{Binding FormatDetail}" />
           </Grid>
         </Border>
 
-        <Border Classes="card">
+        <!-- Closed until asked for, and closed it names the tags that are filled in. -->
+        <Border Classes="card wideLabels">
           <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
-              <TextBlock Grid.Row="0" Classes="lbl" Text="Title" />
-              <controls:TextInput Grid.Row="0" Grid.Column="1" x:Name="TitleBox" Text="{Binding Title.Text, Mode=TwoWay}" PlaceholderText="{Binding Title.Placeholder}" EmptyClearCommand="{Binding Title.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-              <TextBlock Grid.Row="1" Classes="lbl" Text="Artist" VerticalAlignment="Top" Margin="0,10,0,0" />
-              <StackPanel Grid.Row="1" Grid.Column="1">
-                <controls:TextInput x:Name="ArtistBox" Text="{Binding Artists.Text, Mode=TwoWay}" PlaceholderText="{Binding Artists.Placeholder}" EmptyClearCommand="{Binding Artists.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-                <WrapPanel x:Name="ArtistSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+            <ToggleButton x:Name="MoreTagsToggle" Classes="disclosure" AutomationProperties.Name="More tags">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="partTitle" Text="More tags" />
+                <TextBlock Classes="partSummary" Text="{Binding MoreTagsSummary}" />
               </StackPanel>
-              <TextBlock Grid.Row="2" Classes="lbl" Text="Album" VerticalAlignment="Top" Margin="0,10,0,0" />
-              <StackPanel Grid.Row="2" Grid.Column="1">
-                <controls:TextInput x:Name="AlbumBox" Text="{Binding Album.Text, Mode=TwoWay}" PlaceholderText="{Binding Album.Placeholder}" EmptyClearCommand="{Binding Album.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-                <WrapPanel x:Name="AlbumSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="88,*,40,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10">
-              <TextBlock Grid.Row="0" Classes="lbl" Text="Track #" />
-              <controls:TextInput Grid.Row="0" Grid.Column="1" x:Name="TrackNumBox" Text="{Binding TrackNumber.Text, Mode=TwoWay}" PlaceholderText="{Binding TrackNumber.Placeholder}" EmptyClearCommand="{Binding TrackNumber.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-              <TextBlock Grid.Row="0" Grid.Column="2" Classes="lbl" Text="of" HorizontalAlignment="Center" />
-              <controls:TextInput Grid.Row="0" Grid.Column="3" x:Name="TrackTotalBox" Text="{Binding TrackCount.Text, Mode=TwoWay}" PlaceholderText="{Binding TrackCount.Placeholder}" EmptyClearCommand="{Binding TrackCount.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-
-              <TextBlock Grid.Row="1" Classes="lbl" Text="Disc #" />
-              <controls:TextInput Grid.Row="1" Grid.Column="1" x:Name="DiscNumBox" Text="{Binding DiscNumber.Text, Mode=TwoWay}" PlaceholderText="{Binding DiscNumber.Placeholder}" EmptyClearCommand="{Binding DiscNumber.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-              <TextBlock Grid.Row="1" Grid.Column="2" Classes="lbl" Text="of" HorizontalAlignment="Center" />
-              <controls:TextInput Grid.Row="1" Grid.Column="3" x:Name="DiscTotalBox" Text="{Binding DiscCount.Text, Mode=TwoWay}" PlaceholderText="{Binding DiscCount.Placeholder}" EmptyClearCommand="{Binding DiscCount.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-
-              <TextBlock Grid.Row="2" Classes="lbl" Text="Year" />
-              <controls:TextInput Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" x:Name="YearBox" Text="{Binding Year.Text, Mode=TwoWay}" PlaceholderText="{Binding Year.Placeholder}" EmptyClearCommand="{Binding Year.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-
-              <!-- Typed like any other field, with the library's own genres a
-                   tap away on the chevron - so picking one reuses its exact
-                   spelling, as the desktop's suggestions do for artists. -->
-              <TextBlock Grid.Row="3" Classes="lbl" Text="Genre" VerticalAlignment="Top" Margin="0,10,0,0" />
-              <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3">
-              <Panel>
-                <controls:TextInput x:Name="GenreBox" Text="{Binding Genre.Text, Mode=TwoWay}" PlaceholderText="{Binding Genre.Placeholder}" EmptyClearCommand="{Binding Genre.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" ShowsClearButton="False" Padding="12,9,44,9" />
-                <Button x:Name="GenreMenuButton"
-                        AutomationProperties.Name="Choose a genre"
-                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Margin="0,0,4,0" Padding="8"
-                        Background="Transparent" BorderThickness="0"
-                        Click="GenreMenu_Click">
-                  <materialIcons:MaterialIcon Kind="ChevronDown" Width="20" Height="20"
-                                              Foreground="{DynamicResource AppTextSecondaryBrush}" />
-                </Button>
-              </Panel>
-              <WrapPanel x:Name="GenreSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="88,*,52,*" RowDefinitions="Auto,Auto" RowSpacing="10">
-              <TextBlock Grid.Row="0" Classes="lbl" Text="BPM" />
-              <controls:TextInput Grid.Row="0" Grid.Column="1" x:Name="BpmBox" Text="{Binding BeatsPerMinute.Text, Mode=TwoWay}" PlaceholderText="{Binding BeatsPerMinute.Placeholder}" EmptyClearCommand="{Binding BeatsPerMinute.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val num" />
-              <TextBlock Grid.Row="0" Grid.Column="2" Classes="lbl" Text="Key" HorizontalAlignment="Center" />
-              <controls:TextInput Grid.Row="0" Grid.Column="3" x:Name="KeyBox" Text="{Binding InitialKey.Text, Mode=TwoWay}" PlaceholderText="{Binding InitialKey.Placeholder}" EmptyClearCommand="{Binding InitialKey.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-
-              <TextBlock Grid.Row="1" Classes="lbl" Text="Grouping" />
-              <controls:TextInput Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" x:Name="GroupingBox" Text="{Binding Grouping.Text, Mode=TwoWay}" PlaceholderText="{Binding Grouping.Placeholder}" EmptyClearCommand="{Binding Grouping.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="108,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
-              <TextBlock Grid.Row="0" Classes="lbl" Text="Album Artist" VerticalAlignment="Top" Margin="0,10,0,0" />
-              <StackPanel Grid.Row="0" Grid.Column="1">
-                <controls:TextInput x:Name="AlbumArtistBox" Text="{Binding AlbumArtists.Text, Mode=TwoWay}" PlaceholderText="{Binding AlbumArtists.Placeholder}" EmptyClearCommand="{Binding AlbumArtists.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-                <WrapPanel x:Name="AlbumArtistSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
-              </StackPanel>
-              <TextBlock Grid.Row="1" Classes="lbl" Text="Composer" VerticalAlignment="Top" Margin="0,10,0,0" />
-              <StackPanel Grid.Row="1" Grid.Column="1">
-                <controls:TextInput x:Name="ComposerBox" Text="{Binding Composers.Text, Mode=TwoWay}" PlaceholderText="{Binding Composers.Placeholder}" EmptyClearCommand="{Binding Composers.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-                <WrapPanel x:Name="ComposerSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
-              </StackPanel>
-              <TextBlock Grid.Row="2" Classes="lbl" Text="Conductor" />
-              <controls:TextInput Grid.Row="2" Grid.Column="1" x:Name="ConductorBox" Text="{Binding Conductor.Text, Mode=TwoWay}" PlaceholderText="{Binding Conductor.Placeholder}" EmptyClearCommand="{Binding Conductor.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-              <TextBlock Grid.Row="3" Classes="lbl" Text="Remixed By" />
-              <!-- A tag like the boxes, saved with them; three-state only while
-                   the songs disagree, as on the desktop's Options tab. -->
-              <CheckBox Grid.Row="4" Grid.Column="1"
-                        Content="Part of a compilation"
+            </ToggleButton>
+            <StackPanel Spacing="10" IsVisible="{Binding #MoreTagsToggle.IsChecked}">
+              <TextBlock Classes="group" Text="People" />
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Album Artist" />
+                <StackPanel>
+                  <controls:TextInput x:Name="AlbumArtistBox" AutomationProperties.Name="Album Artist" Classes="val" Text="{Binding AlbumArtists.Text, Mode=TwoWay}" PlaceholderText="{Binding AlbumArtists.Placeholder}" EmptyClearCommand="{Binding AlbumArtists.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                  <WrapPanel x:Name="AlbumArtistSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Composer" />
+                <StackPanel>
+                  <controls:TextInput x:Name="ComposerBox" AutomationProperties.Name="Composer" Classes="val" Text="{Binding Composers.Text, Mode=TwoWay}" PlaceholderText="{Binding Composers.Placeholder}" EmptyClearCommand="{Binding Composers.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                  <WrapPanel x:Name="ComposerSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Conductor" />
+                <controls:TextInput x:Name="ConductorBox" AutomationProperties.Name="Conductor" Classes="val" Text="{Binding Conductor.Text, Mode=TwoWay}" PlaceholderText="{Binding Conductor.Placeholder}" EmptyClearCommand="{Binding Conductor.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Remixed By" />
+                <controls:TextInput x:Name="RemixedByBox" AutomationProperties.Name="Remixed By" Classes="val" Text="{Binding RemixedBy.Text, Mode=TwoWay}" PlaceholderText="{Binding RemixedBy.Placeholder}" EmptyClearCommand="{Binding RemixedBy.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <TextBlock Classes="group" Text="Release" />
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Publisher" />
+                <controls:TextInput x:Name="PublisherBox" AutomationProperties.Name="Publisher" Classes="val" Text="{Binding Publisher.Text, Mode=TwoWay}" PlaceholderText="{Binding Publisher.Placeholder}" EmptyClearCommand="{Binding Publisher.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Copyright" />
+                <controls:TextInput x:Name="CopyrightBox" AutomationProperties.Name="Copyright" Classes="val" Text="{Binding Copyright.Text, Mode=TwoWay}" PlaceholderText="{Binding Copyright.Placeholder}" EmptyClearCommand="{Binding Copyright.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="ISRC" />
+                <controls:TextInput x:Name="ISRCBox" AutomationProperties.Name="ISRC" Classes="val" Text="{Binding ISRC.Text, Mode=TwoWay}" PlaceholderText="{Binding ISRC.Placeholder}" EmptyClearCommand="{Binding ISRC.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <!-- A tag like the boxes, saved with them; three-state only while the
+                   songs disagree, as on the desktop's Options tab. -->
+              <CheckBox Content="Part of a compilation"
                         FontSize="{DynamicResource PhoneText15}"
                         IsChecked="{Binding IsCompilation}"
                         IsThreeState="{Binding CompilationIsThreeState}"
                         IsEnabled="{Binding IsEditable}" />
-              <controls:TextInput Grid.Row="3" Grid.Column="1" x:Name="RemixedByBox" Text="{Binding RemixedBy.Text, Mode=TwoWay}" PlaceholderText="{Binding RemixedBy.Placeholder}" EmptyClearCommand="{Binding RemixedBy.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="108,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
-              <TextBlock Grid.Row="0" Classes="lbl" Text="Subtitle" />
-              <controls:TextInput Grid.Row="0" Grid.Column="1" x:Name="SubtitleBox" Text="{Binding Subtitle.Text, Mode=TwoWay}" PlaceholderText="{Binding Subtitle.Placeholder}" EmptyClearCommand="{Binding Subtitle.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-              <TextBlock Grid.Row="1" Classes="lbl top" Text="Description" />
-              <controls:TextInput Grid.Row="1" Grid.Column="1" x:Name="DescriptionBox" Text="{Binding Description.Text, Mode=TwoWay}" PlaceholderText="{Binding Description.Placeholder}" EmptyClearCommand="{Binding Description.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val multi" />
-              <TextBlock Grid.Row="2" Classes="lbl top" Text="Comment" />
-              <controls:TextInput Grid.Row="2" Grid.Column="1" x:Name="CommentBox" Text="{Binding Comment.Text, Mode=TwoWay}" PlaceholderText="{Binding Comment.Placeholder}" EmptyClearCommand="{Binding Comment.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val multi" />
-              <TextBlock Grid.Row="3" Classes="lbl" Text="Publisher" />
-              <controls:TextInput Grid.Row="3" Grid.Column="1" x:Name="PublisherBox" Text="{Binding Publisher.Text, Mode=TwoWay}" PlaceholderText="{Binding Publisher.Placeholder}" EmptyClearCommand="{Binding Publisher.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-              <TextBlock Grid.Row="4" Classes="lbl" Text="Copyright" />
-              <controls:TextInput Grid.Row="4" Grid.Column="1" x:Name="CopyrightBox" Text="{Binding Copyright.Text, Mode=TwoWay}" PlaceholderText="{Binding Copyright.Placeholder}" EmptyClearCommand="{Binding Copyright.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-              <TextBlock Grid.Row="5" Classes="lbl" Text="ISRC" />
-              <controls:TextInput Grid.Row="5" Grid.Column="1" x:Name="ISRCBox" Text="{Binding ISRC.Text, Mode=TwoWay}" PlaceholderText="{Binding ISRC.Placeholder}" EmptyClearCommand="{Binding ISRC.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <controls:TextInput x:Name="LyricsBox" Classes="val multi" MinHeight="100"
-                                Text="{Binding Lyrics.Text, Mode=TwoWay}"
-                                PlaceholderText="{Binding Lyrics.Placeholder, TargetNullValue=Lyrics}"
-                                EmptyClearCommand="{Binding Lyrics.ClearCommand}"
-                                IsEnabled="{Binding IsEditable}" />
-          </StackPanel>
-        </Border>
-
-        <!-- Read-only, side by side: Flower's own record of what has been
-             listened to (as in the desktop window's Listening section), and
-             what the file is. -->
-        <Grid ColumnDefinitions="2*,3*" ColumnSpacing="10" Margin="16,0,16,14">
-          <Border Grid.Column="0" Classes="card" Margin="0">
-            <StackPanel Spacing="4">
-              <TextBlock Classes="lbl" Text="Play Count" />
-              <TextBlock x:Name="PlayCountValue" Classes="playCount" Classes.mixed="{Binding IsPlayCountMixed}"
-                         Text="{Binding PlayCountValue}" Margin="0,0,0,10" TextWrapping="Wrap" />
-              <TextBlock Classes="lbl" Text="Last Played" />
-              <TextBlock x:Name="LastPlayedValue" Text="{Binding LastPlayedValue}" FontSize="{DynamicResource PhoneText15}" TextWrapping="Wrap" />
+              <TextBlock Classes="group" Text="Sound" />
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="BPM" />
+                <Grid ColumnDefinitions="*,52,*">
+                  <controls:TextInput x:Name="BpmBox" AutomationProperties.Name="BPM" Classes="val num" Text="{Binding BeatsPerMinute.Text, Mode=TwoWay}" PlaceholderText="{Binding BeatsPerMinute.Placeholder}" EmptyClearCommand="{Binding BeatsPerMinute.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                  <TextBlock Grid.Column="1" Classes="mid" Text="Key" />
+                  <controls:TextInput x:Name="KeyBox" AutomationProperties.Name="Key" Grid.Column="2" Classes="val" Text="{Binding InitialKey.Text, Mode=TwoWay}" PlaceholderText="{Binding InitialKey.Placeholder}" EmptyClearCommand="{Binding InitialKey.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+                </Grid>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Grouping" />
+                <controls:TextInput x:Name="GroupingBox" AutomationProperties.Name="Grouping" Classes="val" Text="{Binding Grouping.Text, Mode=TwoWay}" PlaceholderText="{Binding Grouping.Placeholder}" EmptyClearCommand="{Binding Grouping.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <TextBlock Classes="group" Text="Notes" />
+              <DockPanel>
+                <TextBlock Classes="lbl" Text="Subtitle" />
+                <controls:TextInput x:Name="SubtitleBox" AutomationProperties.Name="Subtitle" Classes="val" Text="{Binding Subtitle.Text, Mode=TwoWay}" PlaceholderText="{Binding Subtitle.Placeholder}" EmptyClearCommand="{Binding Subtitle.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl top" Text="Description" />
+                <controls:TextInput x:Name="DescriptionBox" AutomationProperties.Name="Description" Classes="val multi" Text="{Binding Description.Text, Mode=TwoWay}" PlaceholderText="{Binding Description.Placeholder}" EmptyClearCommand="{Binding Description.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Classes="lbl top" Text="Comment" />
+                <controls:TextInput x:Name="CommentBox" AutomationProperties.Name="Comment" Classes="val multi" Text="{Binding Comment.Text, Mode=TwoWay}" PlaceholderText="{Binding Comment.Placeholder}" EmptyClearCommand="{Binding Comment.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+              </DockPanel>
             </StackPanel>
-          </Border>
+          </StackPanel>
+        </Border>
 
-          <Border Grid.Column="1" Classes="card" Margin="0">
-            <StackPanel>
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="4"
-                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                <TextBlock Grid.Row="0" Classes="figureLabel" Text="Duration" />
-                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DurationValue" Text="{Binding DurationValue}" Classes="figure" />
-                <TextBlock Grid.Row="1" Classes="figureLabel" Text="Codec" />
-                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CodecValue" Text="{Binding CodecValue}" Classes="figure" />
-                <TextBlock Grid.Row="2" Classes="figureLabel" Text="Bit Rate" />
-                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BitrateValue" Text="{Binding BitrateValue}" Classes="figure" />
-                <TextBlock Grid.Row="3" Classes="figureLabel" Text="Sample Rate" />
-                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SampleRateValue" Text="{Binding SampleRateValue}" Classes="figure" />
-                <TextBlock Grid.Row="4" Classes="figureLabel" Text="Channels" />
-                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="ChannelsValue" Text="{Binding ChannelsValue}" Classes="figure" />
-                <TextBlock Grid.Row="5" Classes="figureLabel" Text="Bit Depth" />
-                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="BitDepthValue" Text="{Binding BitDepthValue}" Classes="figure" />
-                <TextBlock Grid.Row="6" Classes="figureLabel" Text="Encoding" />
-                <TextBlock Grid.Row="6" Grid.Column="1" x:Name="EncodingValue" Text="{Binding EncodingValue}" Classes="figure" />
-                <!-- "Source", the server's name and the path there for a song
-                     that lives on the paired server, which has no file here
-                     to name. -->
-                <TextBlock Grid.Row="7" x:Name="FileLabel" Classes="figureLabel" Text="{Binding SourceLabel}" />
-                <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2">
-                  <TextBlock x:Name="PathValue" Text="{Binding SourceValue}" Classes="figure" FontSize="{DynamicResource PhoneText11}" />
-                  <TextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" IsVisible="{Binding IsFromServer}" Classes="figure" FontSize="{DynamicResource PhoneText11}" />
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <ToggleButton x:Name="LyricsToggle" Classes="disclosure" AutomationProperties.Name="Lyrics">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="partTitle" Text="Lyrics" />
+                <TextBlock Classes="partSummary" Text="{Binding LyricsSummary}" />
+              </StackPanel>
+            </ToggleButton>
+            <Panel IsVisible="{Binding #LyricsToggle.IsChecked}">
+              <controls:TextInput x:Name="LyricsBox" AutomationProperties.Name="Lyrics" MinHeight="100" Classes="val multi" Text="{Binding Lyrics.Text, Mode=TwoWay}" PlaceholderText="{Binding Lyrics.Placeholder, TargetNullValue=No lyrics}" EmptyClearCommand="{Binding Lyrics.ClearCommand}" IsEnabled="{Binding IsEditable}" />
+            </Panel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <ToggleButton x:Name="FileDetailsToggle" Classes="disclosure" AutomationProperties.Name="File details">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="partTitle" Text="File details" />
+                <TextBlock Classes="partSummary" Text="{Binding FileSummary}" />
+              </StackPanel>
+            </ToggleButton>
+            <StackPanel Spacing="10" IsVisible="{Binding #FileDetailsToggle.IsChecked}">
+              <ItemsControl ItemsSource="{Binding FileFigures}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="info:TrackInfoFigure">
+                    <Border BorderBrush="{DynamicResource AppDividerBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                      <DockPanel HorizontalSpacing="12">
+                        <TextBlock Classes="figureLabel" Text="{Binding Label}" />
+                        <TextBlock Classes="figure" Text="{Binding Value}" />
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <!-- Where the file is: here, or on the server for a song that lives
+                   only there. -->
+              <Border BorderBrush="{DynamicResource AppDividerBrush}" BorderThickness="0,1,0,0" Padding="0,9,0,0">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="figureLabel" Text="{Binding LocationLabel}" />
+                  <TextBlock x:Name="PathValue" Text="{Binding LocationPath}"
+                             FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" />
                 </StackPanel>
-                <TextBlock Grid.Row="8" Classes="figureLabel" Text="Date Added" />
-                <TextBlock Grid.Row="8" Grid.Column="1" x:Name="DateAddedValue" Text="{Binding DateAddedValue}" Classes="figure" />
-              </Grid>
+              </Border>
               <!-- Saves first, like stepping to the next song. -->
-              <Button x:Name="ReplaceFileButton" Classes="standard secondary" Content="Replace File…"
-                      Margin="0,10,0,0" Click="ReplaceFile_Click" />
+              <Button x:Name="ReplaceFileButton" Classes="secondary soft" Content="Replace File…"
+                      Click="ReplaceFile_Click" />
             </StackPanel>
-          </Border>
-        </Grid>
-
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
 
     <!-- Over the sheet rather than a sheet of its own, which would close this
          one and what is typed in it. -->
-    <Panel x:Name="SaveQuestion" Grid.Row="0" Grid.RowSpan="2" x:DataType="info:TrackInfoViewModel"
+    <Panel x:Name="SaveQuestion" Grid.Row="0" Grid.RowSpan="3" x:DataType="info:TrackInfoViewModel"
            DataContext="{Binding #Body.DataContext}"
            IsVisible="{Binding IsAskingToSave, FallbackValue=False}"
            Background="#80000000">

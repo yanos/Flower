@@ -142,7 +142,7 @@
 
     <!-- Settings' own back button, at the same spot. -->
     <Grid Grid.Row="0" Height="52" Margin="12,4,16,4">
-      <Border Classes="floating" Width="40" HorizontalAlignment="Left">
+      <Border Classes="floating" Width="44" HorizontalAlignment="Left">
         <Button Classes="pill"
                 AutomationProperties.Name="Back"
                 Command="{Binding CloseNavigationBarSettingsCommand}"

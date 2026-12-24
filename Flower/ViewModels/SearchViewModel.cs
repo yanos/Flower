@@ -112,7 +112,11 @@ public sealed class SearchViewModel : ViewModelBase
 
     // Something typed, and nothing found for it - the desktop page's empty
     // state.
-    public bool ShowsNoResults => HasQuery && !HasAnyResults;
+    // Once the search has answered - not for the moment before the first
+    // results of a word arrive.
+    private bool _hasAnswer;
+
+    public bool ShowsNoResults => HasQuery && _hasAnswer && !HasAnyResults;
 
     // True if any section had more matches than the cap - one "refine your
     // search" caption rather than one per section, since usually either none
@@ -180,6 +184,7 @@ public sealed class SearchViewModel : ViewModelBase
             ArtistResults.Clear();
             SongResults.Clear();
             HasMoreResults = false;
+            _hasAnswer = false;
             RaiseResultsChanged();
             return;
         }
@@ -250,6 +255,7 @@ public sealed class SearchViewModel : ViewModelBase
             songsTotal > MaxResultsPerSection ||
             albumsTotal > MaxResultsPerSection ||
             artistsTotal > MaxResultsPerSection;
+        _hasAnswer = true;
         RaiseResultsChanged();
     }
 
@@ -268,6 +274,8 @@ public sealed class SearchViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSongResults));
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(ShowsNoResults));
+        OnPropertyChanged(nameof(ShowsSuggestions));
+        OnPropertyChanged(nameof(IsDropdownOpen));
         ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -294,6 +302,7 @@ public sealed class SearchViewModel : ViewModelBase
             _suggestions = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasSuggestions));
+            OnPropertyChanged(nameof(ShowsSuggestions));
             OnPropertyChanged(nameof(IsDropdownOpen));
         }
     }
@@ -316,7 +325,11 @@ public sealed class SearchViewModel : ViewModelBase
         }
     }
 
-    public bool IsDropdownOpen => _isBoxFocused && HasSuggestions;
+    // Only once a search has come back with nothing: over results it would
+    // cover the very thing being looked for, and they follow every key.
+    public bool ShowsSuggestions => HasSuggestions && ShowsNoResults;
+
+    public bool IsDropdownOpen => _isBoxFocused && ShowsSuggestions;
 
     public ICommand ApplySuggestionCommand { get; }
 
@@ -327,9 +340,8 @@ public sealed class SearchViewModel : ViewModelBase
     // (RefreshSuggestions, from the shell).
     public void Remember() => _main.RememberSearch(_query);
 
-    // Shorter than the results' 250ms: the dropdown is what is being read
-    // while typing, and one scan is far cheaper than rebuilding three
-    // sections of tiles and rows.
+    // Shorter than the results' 250ms, so the suggestions are there by the
+    // time a search has found nothing.
     private static readonly TimeSpan SuggestionDelay = TimeSpan.FromMilliseconds(150);
 
     private CancellationTokenSource? _suggesting;

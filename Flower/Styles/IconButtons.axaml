@@ -11,14 +11,14 @@
        same way wherever they are hosted - the download button used to light up
        a square around its glyph while everything beside it lit up a circle. -->
 
-  <!-- A pill round at both ends, and a circle when it is 40 wide. Every oval on
+  <!-- A pill round at both ends, and a circle when it is 44 wide, a finger's width. Every oval on
        the phone is one - the back button, search and the menu, an album's
        actions, the mini player and the tab bar - and each is ringed by a
        single pixel of the outline colour (AppChromeBorderBrush, Theme.axaml).
        The icon in each is the frame's ink (App.axaml). -->
   <Style Selector="Border.floating">
-    <Setter Property="Height" Value="40" />
-    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="CornerRadius" Value="22" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource AppChromeBorderBrush}" />
@@ -70,6 +70,13 @@
        Larger than any icon button is tall, so the highlight is always a circle
        around a square button, whatever its size. Padding is the tap target
        around the glyph; TrackDownloadButton sets its own from IconPadding. -->
+  <!-- All of a circle takes the tap, not only the icon's own padding. -->
+  <Style Selector="Border.floating > Button.pill">
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="MinWidth" Value="42" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <Style Selector="Button.pill">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />

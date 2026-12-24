@@ -75,6 +75,17 @@ public sealed class TrackInfoViewModel : ViewModelBase
             Lyrics,
             TitleSort, ArtistsSort, AlbumSort, ComposersSort,
         ];
+
+        // What a closed part of the phone's sheet says is in it follows what
+        // was typed there.
+        foreach (var field in Fields)
+        {
+            field.PropertyChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(MoreTagsSummary));
+                OnPropertyChanged(nameof(LyricsSummary));
+            };
+        }
     }
 
     // ── The songs ──────────────────────────────────────────────────────────
@@ -393,6 +404,87 @@ public sealed class TrackInfoViewModel : ViewModelBase
         ? $"{at.LocalDateTime.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} {at.LocalDateTime.ToShortTimeString()}"
         : "—");
 
+    // ── The phone's sheet, in short ─────────────────────────────────────────
+    //
+    // It shows the common tags and closes the rest away, so each part closed
+    // says in a line what is in it.
+
+    private const string NoValue = "—";
+
+    // "14 plays", and when the last was.
+    public string PlaysLabel => PlayCountValue switch
+    {
+        MixedValues => "Plays",
+        "0" => "Never played",
+        "1" => "1 play",
+        var count => $"{count} plays",
+    };
+
+    public string PlaysDetail => IsPlayCountMixed ? MixedValues
+        : LastPlayedValue is NoValue or MixedValues ? ""
+        : $"Last played {LastPlayedValue}";
+
+    // "FLAC", and "912 kbps, 16-bit, 44.1 kHz" - what the songs share of it.
+    public string FormatLabel => Summary(t => AudioQuality.Of(t).Format) is var format && format == MixedValues ? "Format" : format;
+
+    public string FormatDetail
+    {
+        get
+        {
+            // A lossy file has no bit depth of its own.
+            var depth = Tracks.All(t => AudioQuality.Of(t).IsLossless) ? BitDepthValue : NoValue;
+            var known = new[] { BitrateValue, depth, SampleRateValue }.Where(v => v is not (NoValue or MixedValues)).ToList();
+            return known.Count > 0 ? string.Join(", ", known)
+                : BitrateValue == MixedValues || SampleRateValue == MixedValues ? MixedValues
+                : "";
+        }
+    }
+
+    // The tags under More tags that hold something: "Album artist, composer".
+    public string MoreTagsSummary
+    {
+        get
+        {
+            (TrackInfoField Field, string Name)[] more =
+            [
+                (AlbumArtists, "album artist"), (Composers, "composer"), (Conductor, "conductor"),
+                (RemixedBy, "remixed by"), (Publisher, "publisher"), (Copyright, "copyright"), (ISRC, "ISRC"),
+                (BeatsPerMinute, "BPM"), (InitialKey, "key"), (Grouping, "grouping"),
+                (Subtitle, "subtitle"), (Description, "description"), (Comment, "comment"),
+            ];
+            return Sentence(more.Where(m => HoldsSomething(m.Field)).Select(m => m.Name));
+        }
+    }
+
+    public string LyricsSummary => HoldsSomething(Lyrics) ? Lyrics.IsMixed ? MixedValues : Lyrics.Text.Trim().Split('\n')[0].Trim() : "None";
+
+    private static bool HoldsSomething(TrackInfoField field) =>
+        field.OffersClear || !string.IsNullOrWhiteSpace(field.Text);
+
+    // "8:22, stereo, on iwata".
+    public string FileSummary => Sentence(
+        new[] { DurationValue, ChannelsValue.ToLowerInvariant(), $"on {ServerSourceName ?? "this phone"}" }
+            .Where(v => v != NoValue && !v.Equals(MixedValues, StringComparison.OrdinalIgnoreCase)));
+
+    private static string Sentence(IEnumerable<string> parts) =>
+        string.Join(", ", parts) is { Length: > 0 } joined ? char.ToUpper(joined[0], CultureInfo.CurrentCulture) + joined[1..] : "";
+
+    // Everything known about the file, a value it does not have left out.
+    public IReadOnlyList<TrackInfoFigure> FileFigures => new TrackInfoFigure[]
+    {
+        new("Duration", DurationValue),
+        new("Codec", CodecValue),
+        new("Bit Rate", BitrateValue),
+        new("Sample Rate", SampleRateValue),
+        new("Bit Depth", BitDepthValue),
+        new("Channels", ChannelsValue),
+        new("Encoding", EncodingValue),
+        new("Date Added", DateAddedValue),
+    }.Where(f => f.Value != NoValue).ToList();
+
+    public string LocationLabel => ServerSourceName is { } server ? $"On {server}" : "On this phone";
+    public string LocationPath => IsFromServer ? ServerPathValue : PathValue;
+
     // "File" names a file only when there is one; for songs that live only on
     // the paired server, the source is that server.
     public string? ServerSourceName => _serverSourceName(Tracks);
@@ -596,3 +688,6 @@ public sealed class TrackInfoViewModel : ViewModelBase
         return Tracks.All(t => get(t) == first) ? first : null;
     }
 }
+
+// One line of the phone's File details.
+public sealed record TrackInfoFigure(string Label, string Value);

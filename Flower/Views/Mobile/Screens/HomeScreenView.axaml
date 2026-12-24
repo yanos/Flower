@@ -239,7 +239,7 @@
         </controls:RecyclingItemsControl>
 
         <StackPanel IsVisible="{Binding ShowsHomeEmptyState}"
-                    Margin="32,96,32,0" Spacing="8" Opacity="0.6"
+                    Margin="32,96,32,0" Spacing="8" Opacity="0.8"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="HomeOutline" Classes="chrome" Width="40" Height="40" />
           <TextBlock Text="Nothing here yet" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
@@ -248,7 +248,7 @@
         </StackPanel>
 
         <StackPanel IsVisible="{Binding Main.Home.ShowsNoMatches}"
-                    Margin="32,96,32,0" Spacing="8" Opacity="0.6"
+                    Margin="32,96,32,0" Spacing="8" Opacity="0.8"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="Magnify" Classes="chrome" Width="40" Height="40" />
           <TextBlock Text="No matches" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />

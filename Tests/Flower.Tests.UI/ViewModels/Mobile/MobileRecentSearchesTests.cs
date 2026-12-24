@@ -91,4 +91,23 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
         using var cts = new CancellationTokenSource(milliseconds);
         Dispatcher.UIThread.MainLoop(cts.Token);
     }
+
+    // Results follow every key, so nothing is dropped over them; with none, a
+    // past search is the way back to something that did find.
+    [AvaloniaTheory]
+    [InlineData("Track", false)]
+    [InlineData("porti", true)]
+    public void Suggestions_show_only_when_a_search_finds_nothing(string typed, bool shows)
+    {
+        using var parts = Build();
+        var search = parts.Mobile.Search;
+        parts.Mobile.Main.RememberSearch("portishead");
+        search.IsBoxFocused = true;
+
+        search.Query = typed;
+        Assert.False(search.ShowsNoResults);
+        UiWait.Settle(() => search.HasSuggestions && (search.HasAnyResults || search.ShowsNoResults), "the search never answered");
+
+        Assert.Equal(shows, search.IsDropdownOpen);
+    }
 }

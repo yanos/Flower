@@ -164,6 +164,7 @@ public partial class AlbumCard : UserControl
         Art.AlbumArt = tile?.AlbumArt;
         AlbumName.Text = tile?.Name;
         ArtistName.Text = tile?.Artist;
+        AutomationProperties.SetName(MenuButton, $"More for {tile?.Name}");
     }
 
     private void ShowProgress()

@@ -253,4 +253,40 @@ public class SlidingSheetTests
             host.Window.Close();
         }
     }
+
+    // ── A card, swiped down ─────────────────────────────────────────────────
+
+    private static void SwipeDown(Host host, double fromY, double dy)
+    {
+        host.Window.MouseDown(new Point(200, fromY), MouseButton.Left);
+        for (var i = 1; i <= 4; i++)
+            host.Window.MouseMove(new Point(200, fromY + dy * i / 4), RawInputModifiers.LeftMouseButton);
+        host.Window.MouseUp(new Point(200, fromY + dy), MouseButton.Left);
+        Host.Settle();
+    }
+
+    // From the card itself; the dimming behind it is a button of its own.
+    [AvaloniaTheory]
+    [InlineData(520, 120, 1)]
+    [InlineData(520, 30, 0)]
+    [InlineData(100, 120, 0)]
+    public void A_card_swiped_down_far_enough_runs_its_dismiss(double fromY, double dy, int dismissals)
+    {
+        var dismiss = new RecordingCommand();
+        var host = Show(SheetEntrance.FromBottom, withCard: true, dismiss: dismiss);
+        try
+        {
+            host.Sheet.IsOpen = true;
+            Host.Settle();
+            host.Advance();
+
+            SwipeDown(host, fromY, dy);
+
+            Assert.Equal(dismissals, dismiss.Executions);
+        }
+        finally
+        {
+            host.Window.Close();
+        }
+    }
 }

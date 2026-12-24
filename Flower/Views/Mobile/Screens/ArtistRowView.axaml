@@ -36,8 +36,8 @@
         <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
           <controls:RowText x:Name="ArtistName" FontSize="{DynamicResource PhoneText17}" TextTrimming="CharacterEllipsis" />
           <controls:RowText x:Name="Summary"
+                            Classes="quiet"
                             FontSize="{DynamicResource PhoneText14}"
-                            Opacity="0.6"
                             TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <materialIcons:MaterialIcon Grid.Column="1"

@@ -33,7 +33,7 @@
 
   <!-- Named as they were when this lived in ScreenSlot: tests find the
        band's menu by these names. -->
-  <local:FrostedBorder x:Name="MenuPill" Classes="floating" Width="40">
+  <local:FrostedBorder x:Name="MenuPill" Classes="floating" Width="44">
     <Button x:Name="MenuButton"
             Classes="pill"
             AutomationProperties.Name="Menu"

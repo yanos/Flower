@@ -39,6 +39,29 @@
     </Style>
   </UserControl.Styles>
 
+  <UserControl.Resources>
+    <DataTemplate x:Key="EntryRow" x:DataType="menus:ActionMenuEntry">
+      <Button Classes="action"
+              IsEnabled="{Binding IsEnabled}"
+              Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).RunAlbumActionCommand}"
+              CommandParameter="{Binding}">
+        <DockPanel HorizontalSpacing="14">
+          <Border Classes="ring"
+                  Width="26" Height="26" Margin="-2"
+                  CornerRadius="9999" BorderThickness="1"
+                  BorderBrush="{DynamicResource AppChromeBorderBrush}"
+                  IsVisible="{Binding IsPrimary}">
+            <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="15" Height="15" />
+          </Border>
+          <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22"
+                                      IsVisible="{Binding !IsPrimary}" />
+          <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Classes.danger="{Binding IsDestructive}" />
+        </DockPanel>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <Grid>
     <!-- Dimmed backdrop; tapping it dismisses the sheet -->
     <Button Command="{Binding CloseSheetCommand}"
@@ -57,9 +80,10 @@
             controls:SlidingSheet.IsCard="True"
             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
             CornerRadius="12,12,0,0"
+            Margin="0,72,0,0"
             Padding="0,8,0,16">
-      <StackPanel Margin="{DynamicResource SheetBottomInset}">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
+      <DockPanel Margin="{DynamicResource SheetBottomInset}">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
           <controls:AlbumArtView Grid.Column="0"
                                   AlbumArt="{Binding AlbumActionTarget.AlbumArt}"
                                   Width="52" Height="52" />
@@ -67,10 +91,9 @@
             <TextBlock Text="{Binding AlbumActionTarget.Name}"
                        FontSize="{DynamicResource PhoneText16}"
                        FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" />
+                       TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding AlbumActionTarget.Artist}"
-                       FontSize="{DynamicResource PhoneText13}"
-                       Opacity="0.65"
+                       FontSize="{DynamicResource PhoneText13}" Classes="quiet"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <Button Grid.Column="2"
@@ -83,33 +106,18 @@
         </Grid>
 
         <!-- The entries ActionMenus gives, in its order - the same as the
-             desktop's context menu. A destructive entry's words are in the
-             danger colour; the album menu's Play is ringed. -->
-        <ItemsControl ItemsSource="{Binding AlbumActions}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="menus:ActionMenuEntry">
-              <Button Classes="action"
-                      IsEnabled="{Binding IsEnabled}"
-                      Command="{Binding $parent[ItemsControl].((vm:MobileMainViewModel)DataContext).RunAlbumActionCommand}"
-                      CommandParameter="{Binding}">
-                <StackPanel Orientation="Horizontal" Spacing="14">
-                  <Border Classes="ring"
-                          Width="26" Height="26" Margin="-2"
-                          CornerRadius="9999" BorderThickness="1"
-                          BorderBrush="{DynamicResource AppChromeBorderBrush}"
-                          IsVisible="{Binding IsPrimary}">
-                    <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="15" Height="15" />
-                  </Border>
-                  <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22"
-                                              IsVisible="{Binding !IsPrimary}" />
-                  <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center"
-                             Classes.danger="{Binding IsDestructive}" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
+             desktop's context menu - with those that take something away
+             below a rule, their words in the danger colour. -->
+        <ScrollViewer>
+          <StackPanel>
+            <ItemsControl ItemsSource="{Binding AlbumMainActions}" ItemTemplate="{StaticResource EntryRow}" />
+            <Border Height="1" Margin="20,6"
+                    Background="{DynamicResource AppDividerBrush}"
+                    IsVisible="{Binding AlbumRemovalActions.Count}" />
+            <ItemsControl ItemsSource="{Binding AlbumRemovalActions}" ItemTemplate="{StaticResource EntryRow}" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
     </Border>
   </Grid>
 </UserControl>

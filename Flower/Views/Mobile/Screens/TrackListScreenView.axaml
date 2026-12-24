@@ -90,7 +90,7 @@
     <Style Selector="TextBlock.discHeader">
       <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Opacity" Value="0.65" />
+      <Setter Property="Opacity" Value="0.85" />
       <Setter Property="Margin" Value="24,20,16,6" />
     </Style>
 
@@ -99,48 +99,60 @@
          theme, so the words on it are white: the name, the artist, the songs,
          and the songs' own icons, which dim rather than turn the pressed
          accent, as on that sheet. The round actions under the name are Now
-         Playing's round buttons too: no fill, ringed and drawn in white. A
-         playlist's page is the plain one, and its name the colour every
-         page's title is (AppChromeBrush). -->
-    <Style Selector="TextBlock.albumName">
-      <Setter Property="Foreground" Value="{DynamicResource AppChromeBrush}" />
-    </Style>
-    <Style Selector="Grid#AlbumPage">
+         Playing's round buttons too: ringed and drawn in white, no fill
+         but Play's. A playlist's page is washed the same way, in the colour
+         of the covers it shows. -->
+    <Style Selector="Grid.onArt">
       <Setter Property="TextElement.Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
     <!-- A row is a Button, whose Fluent theme gives it a foreground of its
          own (and its presenter another, pressed), so the page's does not
          reach the songs by inheritance. -->
-    <Style Selector="Grid#AlbumPage Button.trackRow">
+    <Style Selector="Grid.onArt Button.trackRow">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
-    <Style Selector="Grid#AlbumPage Button.trackRow /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Grid.onArt Button.trackRow /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
     <!-- The playing song's wash, in the white the page's words and icons
          take here rather than the text's ink (Button.trackRow.playing,
          MobileMainView): the same strength, on the cover's colour. -->
-    <Style Selector="Grid#AlbumPage Button.trackRow.playing Border#PlayingWash">
+    <Style Selector="Grid.onArt Button.trackRow.playing Border#PlayingWash">
       <Setter Property="Background">
         <SolidColorBrush Color="{DynamicResource PaletteOnArt}" Opacity="0.14" />
       </Setter>
     </Style>
-    <Style Selector="Grid#AlbumPage TextBlock.albumName">
+    <!-- A playlist's header sits in its list, which has a foreground of its
+         own too. -->
+    <Style Selector="Grid.onArt ContentControl.albumText">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
-    <Style Selector="Grid#AlbumPage Button.trackRow:not(.placeholder) materialIcons|MaterialIcon">
+    <Style Selector="Grid.onArt ListBox">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
-    <Style Selector="Grid#AlbumPage Button.trackRow:not(.placeholder) :is(Button):pressed materialIcons|MaterialIcon">
+    <Style Selector="Grid.onArt TextBlock.albumName">
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
+    </Style>
+    <Style Selector="Grid.onArt Button.trackRow:not(.placeholder) materialIcons|MaterialIcon">
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
+    </Style>
+    <Style Selector="Grid.onArt Button.trackRow:not(.placeholder) :is(Button):pressed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
     <!-- The action circles take the on-colour look (.onArt on AlbumPage,
          IconButtons.axaml); their glyphs, the download button's included,
          are white here, dimming while pressed. -->
-    <Style Selector="Grid#AlbumPage StackPanel.albumActions materialIcons|MaterialIcon">
+    <Style Selector="Grid.onArt StackPanel.albumActions materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
-    <Style Selector="Grid#AlbumPage StackPanel.albumActions :is(Button):pressed materialIcons|MaterialIcon">
+    <!-- Play, the one of them that is filled: frosted, and a size larger. -->
+    <Style Selector="Grid.onArt StackPanel.albumActions Border.floating.playCircle">
+      <Setter Property="Background">
+        <SolidColorBrush Color="{DynamicResource PaletteOnArt}" Opacity="0.2" />
+      </Setter>
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Grid.onArt StackPanel.albumActions :is(Button):pressed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
   </UserControl.Styles>
@@ -159,9 +171,28 @@
          reaches either edge of the screen rather than stopping beside the
          notch - hence no clip on this view, or on the slot's ContentHost. -->
     <Border x:Name="AlbumWash"
-            IsVisible="{Binding #Root.IsAlbumMode}"
             IsHitTestVisible="False"
             Margin="{DynamicResource SheetSideBleed}" />
+    <!-- The cover again, behind the header: stretched across the page and
+         blurred, fading out below the words, from the very top of the screen.
+         Part of the page rather than of what scrolls, so it stays put: the
+         header and the songs scroll up over it. As tall as the header stands
+         at rest (SizeBackdrop in the code-behind). A playlist's is made of the
+         covers it shows. Not in the wide album layout, which pins the cover
+         itself instead. The blur is a small copy drawn large
+         (ArtBackdrop.Soft), not an effect, which the phone would redraw on
+         every frame of a scroll. -->
+    <Border x:Name="Backdrop"
+            VerticalAlignment="Top"
+            ClipToBounds="True"
+            IsHitTestVisible="False"
+            Margin="{DynamicResource SheetSideBleed}"
+            OpacityMask="{DynamicResource AppBackdropFadeMask}">
+      <Image x:Name="BackdropImage"
+             Stretch="UniformToFill"
+             Opacity="0.6"
+             RenderOptions.BitmapInterpolationMode="LowQuality" />
+    </Border>
     <Grid x:Name="AlbumPage" Classes="albumTracks onArt" IsVisible="{Binding #Root.IsAlbumMode}" ColumnDefinitions="Auto,*">
       <!-- The rule between songs, faint white on the cover's colour rather
            than the theme's divider, which is a cream line in light mode. -->
@@ -220,32 +251,6 @@
            navigate generally, not just within an album (the same bug, in the
            same shape, that motivated AlbumDetailRows in the first place - see
            TrackListScreenView.axaml.cs's ObserveLive/Freeze). -->
-      <!-- The cover again, behind the header: stretched across the page and
-           blurred, fading out below the words, from the very top of the
-           screen, under the back button and the status bar, so the page
-           starts in it rather than below a strip of plain background. Part
-           of the page rather than of what scrolls, so it stays put: the
-           header and the songs scroll up over it, and a pull down past the
-           top moves them and leaves it where it is. As tall as the stacked
-           header stands at rest (SizeBackdrop in the code-behind), so it
-           fades out under the words wherever they wrap. Only in the stacked
-           layout; the wide one pins the cover itself instead.
-           The blur is a small copy of the cover drawn large (ArtBackdrop
-           .Soft), not a blur effect, which the phone would redraw on every
-           frame of a scroll. Low quality is enough: Soft is smoothed
-           already. -->
-      <Border x:Name="Backdrop"
-              Grid.Column="1"
-              VerticalAlignment="Top"
-              ClipToBounds="True"
-              IsHitTestVisible="False"
-              IsVisible="{Binding !#Root.IsWideAlbumLayout}"
-              OpacityMask="{DynamicResource AppBackdropFadeMask}">
-        <Image x:Name="BackdropImage"
-               Stretch="UniformToFill"
-               Opacity="0.6"
-               RenderOptions.BitmapInterpolationMode="LowQuality" />
-      </Border>
       <ScrollViewer x:Name="AlbumScroll" Grid.Column="1" Classes="screenScroll" controls:RubberBandScroll.IsEnabled="True">
         <StackPanel x:Name="AlbumContent">
           <!-- Blank over an album, however it was reached, and this
@@ -295,7 +300,8 @@
          is in its own order, where a letter means nothing - and takes a
          column rather than floating over the rows, whose "..." button is at
          their right edge. -->
-    <Grid IsVisible="{Binding !#Root.IsAlbumMode}" ColumnDefinitions="*,Auto">
+    <Grid x:Name="ListPage" Classes.onArt="{Binding #Root.IsPlaylistMode}"
+          IsVisible="{Binding !#Root.IsAlbumMode}" ColumnDefinitions="*,Auto">
       <controls:RecyclingListBox Classes="screenScroll"
                x:Name="TrackListBox"
                controls:ScreenScroll.Header="{Binding #Root.ListHeader}"

@@ -75,7 +75,7 @@
                                          Width="64" Height="64" />
                   <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Artist}" FontSize="{DynamicResource PhoneText14}" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Artist}" Classes="quiet" FontSize="{DynamicResource PhoneText14}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <materialIcons:MaterialIcon Grid.Column="2" Classes="drillIn" Kind="ChevronRight" />
                 </Grid>
@@ -95,7 +95,7 @@
            than silently looking like the whole match set. -->
       <TextBlock IsVisible="{Binding Search.HasMoreResults}"
                  Text="Showing partial results - refine your search to see more."
-                 FontSize="{DynamicResource PhoneText12}" Opacity="0.5" TextWrapping="Wrap"
+                 Classes="quiet" FontSize="{DynamicResource PhoneText12}" TextWrapping="Wrap"
                  Margin="16,14,16,20" />
     </StackPanel>
   </ScrollViewer>

@@ -81,7 +81,7 @@ public class PeerPairingService
     private static async Task<string> DescribeRejectionAsync(
         DiscoveredDevice device, HttpResponseMessage response, ILogger logger)
     {
-        var served = await ReadServerErrorAsync(response, logger);
+        var served = await ReadServerErrorAsync(device, response, logger);
         if (served != null)
             return served;
 
@@ -94,17 +94,17 @@ public class PeerPairingService
         };
     }
 
-    private static async Task<string?> ReadServerErrorAsync(HttpResponseMessage response, ILogger logger)
+    private static async Task<string?> ReadServerErrorAsync(DiscoveredDevice device, HttpResponseMessage response, ILogger logger)
     {
         try
         {
             // A problem document (FlowerProblem): the server's own sentence
-            // when it wrote one, and for a bad code the title it gives that
-            // code. Every other refusal is described better by the status
+            // when it wrote one, and for a bad code what to do about it. Every other refusal is described better by the status
             // below than by a generic title.
             var problem = FlowerProblem.TryRead(await response.Content.ReadAsStringAsync());
             return problem?.Detail is { Length: > 0 } detail ? detail
-                : problem?.Code == ProblemCodes.PairingCodeInvalid ? problem.Title
+                : problem?.Code == ProblemCodes.PairingCodeInvalid
+                    ? $"That code didn't work. It may have expired or been used already. Ask the person who runs {device.Alias} for a new one."
                 : null;
         }
         catch (Exception ex)

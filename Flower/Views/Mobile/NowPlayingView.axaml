@@ -217,7 +217,7 @@
     <!-- .onArt: the back and menu circles take the on-colour look
          (IconButtons.axaml), the sheet's colour showing through. -->
     <Grid x:Name="TopBar" Classes="onArt" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="10,0">
-      <Border Grid.Column="0" Classes="floating" Width="40">
+      <Border Grid.Column="0" Classes="floating" Width="44">
         <Button Classes="pill"
                 AutomationProperties.Name="Close"
                 Command="{Binding CloseSheetCommand}"

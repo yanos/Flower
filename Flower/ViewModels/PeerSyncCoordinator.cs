@@ -1149,6 +1149,10 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         if (PairingInvite.TryParse(trimmed) is { } invite)
             return await AddServerFromInviteAsync(invite);
 
+        // A link cut short is no address, so nothing is dialled or saved.
+        if (trimmed.StartsWith(PairingInvite.Scheme + ":", StringComparison.OrdinalIgnoreCase))
+            return new ManualServerResult(null, NetworkDiscoveryService.ExplainUnresolvable(trimmed));
+
         if (!_appSettings.ManualServerAddresses.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
         {
             _appSettings.ManualServerAddresses.Add(trimmed);
@@ -1161,8 +1165,8 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
         return device switch
         {
             { IsResponding: true } => new ManualServerResult(device, null),
-            null => new ManualServerResult(null, NetworkDiscoveryService.ExplainUnresolvable(trimmed)),
-            _ => new ManualServerResult(null, device.LastFailure),
+            null => new ManualServerResult(null, NetworkDiscoveryService.ExplainUnresolvable(trimmed), IsSaved: true),
+            _ => new ManualServerResult(null, device.LastFailure, IsSaved: true),
         };
     }
 
@@ -1584,5 +1588,15 @@ public sealed class PeerSyncCoordinator : ViewModelBase, IDisposable
 // What adding a server by address or by pairing link came to: the server when
 // one answered, why not when none did, and the invite when the text was one -
 // which carries the code too, so the caller can pair in the same gesture
-// without asking for it again.
-public sealed record ManualServerResult(DiscoveredDevice? Server, string? Failure, PairingInvite? Invite = null);
+// without asking for it again. IsSaved: the address did not answer, and is kept
+// to be tried again.
+public sealed record ManualServerResult(
+    DiscoveredDevice? Server, string? Failure, PairingInvite? Invite = null, bool IsSaved = false)
+{
+    // One sentence for why, and one for what became of the address.
+    public string StatusText(string address)
+    {
+        var why = Failure ?? $"Nothing answered at {address}.";
+        return IsSaved ? $"{why} The address is saved, in case the server is only switched off." : why;
+    }
+}

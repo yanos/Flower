@@ -443,13 +443,13 @@ public partial class MobileMainView : UserControl
             UpdateTabBarOnArt();
     }
 
-    // Over Now Playing, and over an album's page, both always washed in a
+    // Over Now Playing, and over an album's or a playlist's page, all washed in a
     // cover's colour, the tab oval lets that colour through and draws
     // everything on it white (the .onArt styles in the XAML) - and so does
     // the mini player over an album, Now Playing being where it tucks away.
     private void UpdateTabBarOnArt()
     {
-        var onAlbum = _tabsSource?.IsShowingAlbumTrackList == true;
+        var onAlbum = _tabsSource is { IsShowingAlbumTrackList: true } or { IsShowingPlaylistTracks: true };
         TabBar.Classes.Set("onArt", NowPlayingSheet.IsOpen || onAlbum);
         // No tab is the one showing while the sheet is over them all.
         TabBar.Classes.Set("underSheet", NowPlayingSheet.IsOpen);

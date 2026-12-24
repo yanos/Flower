@@ -48,7 +48,7 @@
         </Grid>
 
         <TextBlock Text="{Binding ConfirmDeleteFileMessage}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
         <Button Classes="deleteAction primary" Content="Delete" Command="{Binding ConfirmDeleteFileCommand}" />
         <Button Classes="deleteAction secondary" Content="Cancel" Command="{Binding CancelDeleteFileCommand}" />
