@@ -9,7 +9,10 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
+using Flower.Logging;
 using Flower.ViewModels;
+
+using Microsoft.Extensions.Logging;
 
 namespace Flower.Views;
 
@@ -27,6 +30,9 @@ namespace Flower.Views;
 // _lastLineStart to the end.
 public partial class LogViewer : UserControl
 {
+    // Built by XAML, so there is no constructor to inject one through.
+    private static readonly ILogger Logger = AppLogging.CreateLogger<LogViewer>();
+
     // The ViewModel currently subscribed to, which is not simply DataContext:
     // this control is subscribed only while it is actually on screen. Without
     // that, every reopened Log window would leave its editor attached to the
@@ -193,9 +199,18 @@ public partial class LogViewer : UserControl
         if (file == null)
             return;
 
-        await using var stream = await file.OpenWriteAsync();
-        await using var writer = new StreamWriter(stream);
-        await writer.WriteAsync(viewer.ExportText);
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream);
+            await writer.WriteAsync(viewer.ExportText);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not export the log");
+            if (TopLevel.GetTopLevel(this) is Window owner)
+                await ConfirmDialogWindow.ShowMessageAsync(owner, "Log Not Exported", $"The log couldn't be saved. {ex.Message}");
+        }
     }
 
     private bool IsScrolledToBottom()

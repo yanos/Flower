@@ -1,3 +1,5 @@
+using System;
+
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -37,8 +39,17 @@ public partial class ServerTabs : UserControl
 
     private async void Copy_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string text } && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (sender is not Button { Tag: string text } || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+            return;
+
+        try
+        {
             await clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            (DataContext as ServerPageViewModel)?.Settings?.ReportCopyFailed(ex);
+        }
     }
 
     private void Forget_Click(object? sender, RoutedEventArgs e) => SetConfirming(sender, true);

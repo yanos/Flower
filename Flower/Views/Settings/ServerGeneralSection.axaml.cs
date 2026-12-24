@@ -36,10 +36,13 @@ public partial class ServerGeneralSection : UserControl
 
         using (file)
         {
-            await using var stream = await file.OpenReadAsync();
-            using var bytes = new MemoryStream();
-            await stream.CopyToAsync(bytes);
-            await settings.SetIconPictureAsync(bytes.ToArray());
+            await settings.SetIconPictureAsync(async () =>
+            {
+                await using var stream = await file.OpenReadAsync();
+                using var bytes = new MemoryStream();
+                await stream.CopyToAsync(bytes);
+                return bytes.ToArray();
+            });
         }
     }
 }

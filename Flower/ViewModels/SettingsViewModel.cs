@@ -198,8 +198,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private bool IconPictureChanged => _newIconPicture != null || _removesIconPicture;
 
     // Shrunk here, so what the server gets and what is shown are the same.
-    public Task SetIconPictureAsync(byte[] picture) => RunAsync(async ct =>
+    public Task SetIconPictureAsync(byte[] picture) => SetIconPictureAsync(() => Task.FromResult(picture));
+
+    public Task SetIconPictureAsync(Func<Task<byte[]>> read) => RunAsync(async ct =>
     {
+        byte[] picture;
+        try
+        {
+            picture = await read();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not read the picture chosen for the server");
+            ErrorMessage = "That file couldn't be read.";
+            return;
+        }
+
         if (await Task.Run(() => ServerIconPicture.Prepare(picture), ct) is not { } png)
         {
             ErrorMessage = "That file isn't a picture Flower can read.";
@@ -1575,6 +1589,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             IsBusy = false;
         }
+    }
+
+    // A browser refuses the clipboard to a page served over plain http.
+    public void ReportCopyFailed(Exception ex)
+    {
+        _logger?.LogWarning(ex, "Could not copy to the clipboard");
+        ErrorMessage = "Couldn't copy to the clipboard. Select the text and copy it instead.";
     }
 
     private readonly ILogger<SettingsViewModel>? _logger;
