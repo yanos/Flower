@@ -16,8 +16,8 @@ namespace Flower.Controls;
 //
 // The blur is BackdropBlur's. Border.Render is sealed, so it cannot be drawn
 // before the Border's own; it is a visual child of its own instead, the first,
-// so it draws after the fill and rim and before the content, covering the
-// whole inside of the rim whatever the Padding. It has the oval's place, size
+// so it draws after the fill and before the content, covering the whole inside
+// of the rim whatever the Padding, and then draws the rim (Rim) round itself. It has the oval's place, size
 // and transform - a mini player sliding away takes its blur with it.
 //
 // Styled as a Border (StyleKeyOverride), so every Border.floating style and
@@ -45,6 +45,20 @@ public class FrostedBorder : Border
     {
         get => GetValue(TintProperty);
         set => SetValue(TintProperty, value);
+    }
+
+    public static readonly StyledProperty<IBrush?> RimProperty =
+        AvaloniaProperty.Register<FrostedBorder, IBrush?>(nameof(Rim));
+
+    /// <summary>
+    /// The outline, BorderThickness wide, in place of BorderBrush: drawn over
+    /// the blur. A Border's own is under it, and blurred in with what is
+    /// behind, it left pale smudges where the ends curve.
+    /// </summary>
+    public IBrush? Rim
+    {
+        get => GetValue(RimProperty);
+        set => SetValue(RimProperty, value);
     }
 
     private readonly Frost _frost;
@@ -77,7 +91,7 @@ public class FrostedBorder : Border
         base.OnPropertyChanged(change);
         if (change.Property == BackgroundProperty || change.Property == BorderThicknessProperty
             || change.Property == CornerRadiusProperty || change.Property == BlurRadiusProperty
-            || change.Property == TintProperty)
+            || change.Property == TintProperty || change.Property == RimProperty)
             _frost.InvalidateVisual();
     }
 
@@ -92,6 +106,20 @@ public class FrostedBorder : Border
         }
 
         public override void Render(DrawingContext context)
+        {
+            DrawFrost(context);
+
+            var thickness = _owner.BorderThickness.Left;
+            if (_owner.Rim is not { } brush || thickness <= 0)
+                return;
+            var line = new Rect(Bounds.Size).Deflate(thickness / 2);
+            if (line.Width <= 0 || line.Height <= 0)
+                return;
+            var corner = Math.Max(Math.Min(_owner.CornerRadius.TopLeft, Math.Min(Bounds.Width, Bounds.Height) / 2) - thickness / 2, 0);
+            context.DrawRectangle(null, new Pen(brush, thickness), line, corner, corner);
+        }
+
+        private void DrawFrost(DrawingContext context)
         {
             if (_owner.BlurRadius <= 0 || !SeesThrough(_owner.Background))
                 return;
