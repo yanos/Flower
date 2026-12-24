@@ -19,10 +19,9 @@
 
   <UserControl.Styles>
     <Style Selector="TextBlock.section-header">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
-      <Setter Property="LetterSpacing" Value="0.8" />
+      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
       <Setter Property="Margin" Value="4,24,0,8" />
     </Style>
     <!-- Each list is a card lighter than the page, the rows on it split by a
@@ -157,9 +156,10 @@
         <!-- A heading, so the serif and the frame's colour - see ScreenTitle. -->
         <TextBlock Text="Navigation bar"
                    FontFamily="{DynamicResource AppDisplayFontFamily}"
-                   FontSize="{DynamicResource PhoneText34}"
+                   FontSize="{DynamicResource PhoneText40}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource AppChromeBrush}"
+                   TextWrapping="Wrap"
                    Margin="4,0,0,4" />
         <TextBlock Text="Choose which sections to display and reorder them."
                    FontSize="{DynamicResource PhoneText15}"
@@ -167,7 +167,7 @@
                    TextWrapping="Wrap"
                    Margin="4,0,0,0" />
 
-        <TextBlock Classes="section-header" Text="VISIBLE SECTIONS" />
+        <TextBlock Classes="section-header" Text="Visible sections" />
         <Border Classes="card">
           <ItemsControl x:Name="VisibleList"
                         Classes="tabRows"
@@ -176,7 +176,7 @@
         </Border>
 
         <StackPanel IsVisible="{Binding HasHiddenTabs}">
-          <TextBlock Classes="section-header" Text="HIDDEN SECTIONS" />
+          <TextBlock Classes="section-header" Text="Hidden sections" />
           <Border Classes="card">
             <ItemsControl Classes="tabRows"
                           ItemsSource="{Binding HiddenTabRows}"
@@ -184,7 +184,7 @@
           </Border>
         </StackPanel>
 
-        <TextBlock Classes="section-header" Text="LABELS" />
+        <TextBlock Classes="section-header" Text="Labels" />
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto" MinHeight="50" Margin="16,0,14,0">
             <TextBlock Grid.Column="0"

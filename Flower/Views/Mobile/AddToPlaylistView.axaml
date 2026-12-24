@@ -175,7 +175,7 @@
               <TextBlock Classes="sectionLabel" Text="Recent" />
               <ItemsControl ItemsSource="{Binding RecentPlaylistTargets}"
                             ItemTemplate="{StaticResource PlaylistTargetRow}" />
-              <TextBlock Classes="sectionLabel" Text="All Playlists" />
+              <TextBlock Classes="sectionLabel" Text="All playlists" />
             </StackPanel>
 
             <ItemsControl Classes="tree"

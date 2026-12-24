@@ -227,7 +227,7 @@ public partial class MobileMainViewModel
         if (SortScreenFor(frame) is { } screen)
         {
             var (current, ascending) = SortOf(screen);
-            sections.Add(new ScreenMenuSection("Sort By", BrowseSort.SortsFor(screen)
+            sections.Add(new ScreenMenuSection("Sort by", BrowseSort.SortsFor(screen)
                 .Select(order => new ScreenMenuEntry(BrowseSort.LabelFor(order), BrowseSort.IconFor(order),
                     () => ChooseSort(screen, order),
                     Direction: order != current ? null

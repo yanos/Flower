@@ -85,8 +85,8 @@
        bar and the back and menu buttons, blurred where it is (BackdropBlur)
        and faded out down the band (AppHeaderBlurMask) - so a list scrolled
        up under the header loses its detail gradually, and is soft behind the
-       buttons and the clock. As tall as the status bar and the band, plus the
-       fade's own length below them (HeaderBlurHeight, from MobileMainView);
+       buttons and the clock. As tall as the status bar and the band
+       (HeaderBlurHeight, from MobileMainView), so it is gone by the page's title;
        and not hit-testable, so everything it covers still takes touches. -->
   <controls:BackdropBlur VerticalAlignment="Top"
                          Height="{DynamicResource HeaderBlurHeight}"

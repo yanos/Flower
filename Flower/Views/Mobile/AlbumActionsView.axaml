@@ -86,6 +86,7 @@
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
           <controls:AlbumArtView Grid.Column="0"
                                   AlbumArt="{Binding AlbumActionTarget.AlbumArt}"
+                                  Covers="{Binding AlbumActionTarget.Collage.CoverArt, FallbackValue={x:Null}}"
                                   Width="52" Height="52" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding AlbumActionTarget.Name}"

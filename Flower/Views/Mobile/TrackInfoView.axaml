@@ -10,7 +10,7 @@
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.TrackInfoView"
              x:DataType="vm:MobileMainViewModel"
-             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+             Background="{DynamicResource AppBackgroundBrush}"
              Padding="{DynamicResource SheetBottomInset}"
              controls:SoftKeyboard.DismissOnTapOutside="True">
 
@@ -73,7 +73,7 @@
     </Style>
     <!-- Cards as on Settings: lighter than the page, and rounded. -->
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}" />
       <Setter Property="Padding" Value="14,14,14,16" />
@@ -487,7 +487,7 @@
             <StackPanel Spacing="10" IsVisible="{Binding #MoreTagsToggle.IsChecked}">
               <TextBlock Classes="group" Text="People" />
               <DockPanel>
-                <TextBlock Classes="lbl" Text="Album Artist" />
+                <TextBlock Classes="lbl" Text="Album artist" />
                 <StackPanel>
                   <controls:TextInput x:Name="AlbumArtistBox" AutomationProperties.Name="Album Artist" Classes="val" Text="{Binding AlbumArtists.Text, Mode=TwoWay}" PlaceholderText="{Binding AlbumArtists.Placeholder}" EmptyClearCommand="{Binding AlbumArtists.ClearCommand}" IsEnabled="{Binding IsEditable}" />
                   <WrapPanel x:Name="AlbumArtistSuggestions" Classes="suggestions" Margin="0,6,0,0" IsVisible="False" />
@@ -505,7 +505,7 @@
                 <controls:TextInput x:Name="ConductorBox" AutomationProperties.Name="Conductor" Classes="val" Text="{Binding Conductor.Text, Mode=TwoWay}" PlaceholderText="{Binding Conductor.Placeholder}" EmptyClearCommand="{Binding Conductor.ClearCommand}" IsEnabled="{Binding IsEditable}" />
               </DockPanel>
               <DockPanel>
-                <TextBlock Classes="lbl" Text="Remixed By" />
+                <TextBlock Classes="lbl" Text="Remixed by" />
                 <controls:TextInput x:Name="RemixedByBox" AutomationProperties.Name="Remixed By" Classes="val" Text="{Binding RemixedBy.Text, Mode=TwoWay}" PlaceholderText="{Binding RemixedBy.Placeholder}" EmptyClearCommand="{Binding RemixedBy.ClearCommand}" IsEnabled="{Binding IsEditable}" />
               </DockPanel>
               <TextBlock Classes="group" Text="Release" />
@@ -603,7 +603,7 @@
                 </StackPanel>
               </Border>
               <!-- Saves first, like stepping to the next song. -->
-              <Button x:Name="ReplaceFileButton" Classes="secondary soft" Content="Replace File…"
+              <Button x:Name="ReplaceFileButton" Classes="secondary soft" Content="Replace file…"
                       Click="ReplaceFile_Click" />
             </StackPanel>
           </StackPanel>
@@ -624,9 +624,9 @@
                      TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6" />
           <Button Classes="primary answer" Content="Save" Click="Save_Click" />
           <Button x:Name="DiscardButton" Classes="secondary answer" Click="Discard_Click">
-            <TextBlock Text="Discard Changes" Foreground="{DynamicResource AppErrorBrush}" />
+            <TextBlock Text="Discard changes" Foreground="{DynamicResource AppErrorBrush}" />
           </Button>
-          <Button Classes="secondary answer" Content="Keep Editing" Click="KeepEditing_Click" />
+          <Button Classes="secondary answer" Content="Keep editing" Click="KeepEditing_Click" />
         </StackPanel>
       </Border>
     </Panel>

@@ -327,7 +327,7 @@
   </LinearGradientBrush>
 
   <!-- The blur behind each screen's header band (ScreenSlot): fully there
-       down the top quarter of it, then fading to nothing a little below
+       down the top quarter of it, then fading to nothing just below
        the back button, so a list scrolling up under the header goes soft
        gradually rather than at a line. -->
   <LinearGradientBrush x:Key="AppHeaderBlurMask" StartPoint="0%,0%" EndPoint="0%,100%">

@@ -16,7 +16,7 @@ public static class MobileTabs
     // Every tab there is, in the order Settings lists the ones not shown -
     // History beside the Queue, as the desktop sidebar has them. One more
     // than the bar holds (MaxShown), so at least one is always left to the
-    // Navigation Bar page; out of the box that is History.
+    // Navigation Bar page.
     public static readonly IReadOnlyList<MobileTab> All =
     [
         MobileTab.Home, MobileTab.Songs, MobileTab.Albums, MobileTab.Artists,
@@ -29,14 +29,13 @@ public static class MobileTabs
     public const int MaxShown = 7;
 
     // Home first, so it is where the app opens - the first tab in the bar is.
-    // Songs, Albums, Artists in the desktop sidebar's order, so the library
+    // Albums, then Artists, in the desktop sidebar's order, so the library
     // reads the same way round on both.
-    // Seven is one past what is drawn at full size, so the bar starts compact;
-    // any tab can be taken out of it in Settings.
+    // Five, so each has room for a thumb and its label. Songs, Queue and
+    // History are turned on in Settings.
     public static readonly IReadOnlyList<MobileTab> Default =
     [
-        MobileTab.Home, MobileTab.Songs, MobileTab.Albums, MobileTab.Artists,
-        MobileTab.Playlists, MobileTab.Queue, MobileTab.Search,
+        MobileTab.Home, MobileTab.Albums, MobileTab.Artists, MobileTab.Playlists, MobileTab.Search,
     ];
 
     // What the oval holds at full size with every label on one line on a

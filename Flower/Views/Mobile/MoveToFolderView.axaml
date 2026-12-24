@@ -42,7 +42,7 @@
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
           <materialIcons:MaterialIcon Grid.Column="0" Kind="FolderMoveOutline" Width="24" Height="24" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="Move to Folder" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" />
+            <TextBlock Text="Move to folder" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" />
             <TextBlock Text="{Binding MovingPlaylistName}"
                        FontSize="{DynamicResource PhoneText13}" Classes="quiet"
                        TextTrimming="CharacterEllipsis" />

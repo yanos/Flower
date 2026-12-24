@@ -230,7 +230,7 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 - **Control Off** (#CFC5C0 / #625956): the filled track of a switch that is off.
 
 ### States
-- **Danger** (#8E1C30 / #F2909F): what cannot be undone (Unpair, a delete), in words only. Its 10% tint sits behind a softer destructive button.
+- **Danger** (#8E1C30 / #F2909F): what cannot be undone (Unpair, a delete), in words, and as the fill of the phone dialogs' confirming button (`.primary.danger`). Its 10% tint sits behind a softer destructive button.
 - **Success** (#2F8A55, text #24613B on #E3F0E7; dark #4CB57A, text #8AD6A8 on #1E3528).
 - **Warning** (text #7A4A0B on #FBEBD3; dark #F0C77F on #3A2C14): the library-write banner, and the log's warning level.
 - **Log levels** have their own fills and texts (info #E4ECF6 / #24497A, error #F8E0E3 with Danger text). They are used only in the log viewer.
@@ -309,7 +309,7 @@ Today's controls are quiet until touched. A control is plain at rest, a grey was
 ### Buttons
 - **Primary** (`Button.standard.primary`): ink fill, Surface text, 36px high, 16px sides, 10px corners, Geist SemiBold 13px. Hover and pressed: Ink Soft. Disabled: 50% opacity.
 - **Secondary** (`Button.standard.secondary`): Surface fill, 1px Control Border, ink text, Geist Medium 13px. Hover and pressed: Hover fill.
-- **Danger** (`.secondary.danger`): the secondary shape with Danger text. Its icon stays the frame's colour.
+- **Danger** (`.secondary.danger`): the secondary shape with Danger text. In a phone dialog that deletes or removes, the confirming button is `.primary.danger`: Danger fill, on-ink text. Its icon stays the frame's colour.
 - **Small** (`.small`): 28px high, 10px sides, 8px corners, 12px text.
 - **Play** (`Button.play`, `Button.pagePlay`): Velvet fill with white text and icon, 44px high, 22px corners, padded 18px before and 22px after. Hover and pressed: Velvet Deep. It starts listening, and it is the only filled red control.
 - **Pill** (`Button.pill`): an icon in a transparent circle with 8px padding; Hover wash on pointer. `.selected` turns the icon Velvet (Search on the phone). A transport toggle that is on (`.active`: repeat, shuffle) is ink on a Selected wash, never Velvet. `.circle` adds a 1px ring in Control Border.

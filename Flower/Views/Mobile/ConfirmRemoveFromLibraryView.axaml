@@ -62,7 +62,7 @@
                    FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap"
                    Foreground="{DynamicResource AppErrorBrush}" />
 
-        <Button Classes="removeAction primary" Content="Remove" Command="{Binding Removal.ConfirmCommand}"
+        <Button Classes="removeAction primary danger" Content="Remove" Command="{Binding Removal.ConfirmCommand}"
                 IsEnabled="{Binding !Removal.IsRemoving}" />
         <Button Classes="removeAction secondary" Content="Cancel" Command="{Binding Removal.CancelCommand}" />
       </StackPanel>

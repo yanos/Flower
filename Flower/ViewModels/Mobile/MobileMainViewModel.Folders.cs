@@ -107,7 +107,7 @@ public partial class MobileMainViewModel
     {
         var all = Main.Library.Playlists;
         var current = PlaylistTree.ParentOf(playlist, all);
-        var choices = new List<FolderChoice> { new(null, "Top Level", 0, current == null) };
+        var choices = new List<FolderChoice> { new(null, "Top level", 0, current == null) };
         choices.AddRange(PlaylistTree.FoldersFor([playlist], all)
             .Select(row => new FolderChoice(row.Playlist, row.Playlist.Name, row.Depth, row.Playlist == current)));
         return choices;

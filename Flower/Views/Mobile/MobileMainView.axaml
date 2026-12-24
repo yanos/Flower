@@ -35,7 +35,7 @@
       <!-- How tall each screen's header blur is (ScreenSlot): the status
            bar, the header band, and the fade below them. Replaced from the
            code-behind with the safe area. -->
-      <x:Double x:Key="HeaderBlurHeight">76</x:Double>
+      <x:Double x:Key="HeaderBlurHeight">52</x:Double>
       <Thickness x:Key="ScreenStackBleed">0,0,0,0</Thickness>
       <!-- The screen stack bleeds over the landscape side insets as the
            sheets do (SheetBleed), so an album's wash reaches either edge;
@@ -539,9 +539,9 @@
           </StackPanel.IsVisible>
           <materialIcons:MaterialIcon Kind="{Binding EmptyStateIcon}" Classes="chrome" Width="40" Height="40" Opacity="0.35" HorizontalAlignment="Center" />
           <TextBlock Text="{Binding EmptyStateTitle}"
-                     FontSize="{DynamicResource PhoneText17}"
+                     FontFamily="{DynamicResource AppDisplayFontFamily}"
+                     FontSize="{DynamicResource PhoneText22}"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource AppTextSecondaryBrush}"
                      HorizontalAlignment="Center"
                      TextAlignment="Center"
                      TextWrapping="Wrap" />

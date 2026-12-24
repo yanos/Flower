@@ -51,7 +51,7 @@ public sealed class VibePlaylistEditorViewModel : ViewModelBase
 
     public bool IsNew => _isNew;
 
-    public string Title => _isNew ? "New Vibe Playlist" : "Edit Vibe Playlist";
+    public string Title => _isNew ? "New vibe playlist" : "Edit vibe playlist";
 
     private string _name;
     public string Name

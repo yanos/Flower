@@ -111,7 +111,7 @@ public sealed class SmartPlaylistEditorViewModel : ViewModelBase
 
     public bool IsNew => _isNew;
 
-    public string Title => _isNew ? "New Smart Playlist" : "Edit Smart Playlist";
+    public string Title => _isNew ? "New smart playlist" : "Edit smart playlist";
 
     // ── Header ────────────────────────────────────────────────────────────────
 

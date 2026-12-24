@@ -10,10 +10,8 @@
              x:DataType="vm:MobileMainViewModel">
 
   <UserControl.Styles>
-    <!-- The desktop dialog's two buttons (ConfirmDialogWindow): the ink fill
-         for what is being asked (Button.primary) - even when it takes
-         something away, since red is playback's and danger is said in words -
-         and the outline for Cancel (Button.secondary), with the corners every
+    <!-- The danger colour for what is being asked (Button.primary.danger),
+         the outline for Cancel (Button.secondary), with the corners every
          button with words has. -->
     <Style Selector="Button.deleteAction">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -50,7 +48,7 @@
         <TextBlock Text="{Binding ConfirmDeleteFileMessage}"
                    FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
-        <Button Classes="deleteAction primary" Content="Delete" Command="{Binding ConfirmDeleteFileCommand}" />
+        <Button Classes="deleteAction primary danger" Content="Delete" Command="{Binding ConfirmDeleteFileCommand}" />
         <Button Classes="deleteAction secondary" Content="Cancel" Command="{Binding CancelDeleteFileCommand}" />
       </StackPanel>
       </ScrollViewer>

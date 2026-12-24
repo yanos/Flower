@@ -148,6 +148,16 @@
     <Setter Property="Foreground" Value="{DynamicResource AppOnInkBrush}" />
   </Style>
 
+  <!-- That action when it deletes or removes something, in the phone's
+       dialogs: the danger colour in place of the ink. -->
+  <Style Selector="Button.primary.danger /template/ ContentPresenter#PART_ContentPresenter, Button.primary.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppDangerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppOnInkBrush}" />
+  </Style>
+  <Style Selector="Button.primary.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.8" />
+  </Style>
+
   <!-- Every other button with words in it: the surface inside the control
      outline, the hover grey under the pointer and the finger, the page's
      words on it. On the presenter, for the same reason as Button.primary. -->

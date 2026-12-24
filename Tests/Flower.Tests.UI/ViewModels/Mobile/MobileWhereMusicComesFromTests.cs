@@ -66,6 +66,17 @@ public class MobileWhereMusicComesFromTests : PinnedDataDirectory
     }
 
     [AvaloniaFact]
+    public void A_library_with_songs_and_no_playlists_says_how_to_make_one()
+    {
+        using var scope = Build(paired: false, new Track { Title = "Kept", Path = "/kept.mp3" });
+        scope.Mobile.SelectTabCommand.Execute(nameof(MobileTab.Playlists));
+
+        UiWait.Settle(() => scope.Mobile.ShowsEmptyMessage, "never said why it is empty");
+        Assert.Equal("No playlists yet", scope.Mobile.EmptyStateTitle);
+        Assert.Contains("New", scope.Mobile.EmptyStateMessage);
+    }
+
+    [AvaloniaFact]
     public void A_server_gets_a_moment_to_answer_before_the_screens_say_it_does_not()
     {
         using var scope = Build(paired: true, new Track { Title = "Kept", Path = "/kept.mp3" });

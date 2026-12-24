@@ -119,7 +119,7 @@ public partial class TrackInfoView : UserControl
         // rather than editable and ignored on Save.
         SaveButton.IsVisible = info.IsEditable;
         ReplaceFileButton.IsVisible = vm.Main.CanReplaceFiles(info.Tracks);
-        ReplaceFileButton.Content = info.Tracks.Count == 1 ? "Replace File…" : "Replace Files…";
+        ReplaceFileButton.Content = info.Tracks.Count == 1 ? "Replace file…" : "Replace files…";
 
         _suggestions[0].Pool = info.ArtistSuggestions;
         _suggestions[1].Pool = info.AlbumSuggestions;

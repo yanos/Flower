@@ -61,7 +61,7 @@
         <Button Classes="confirmAction secondary" Command="{Binding KeepRemotePlaylistCommand}">
           <TextBlock Text="{Binding PlaylistConflict.KeepRemote}" TextTrimming="CharacterEllipsis" />
         </Button>
-        <Button Classes="confirmAction secondary" Content="Decide Later" Command="{Binding DecidePlaylistConflictLaterCommand}" />
+        <Button Classes="confirmAction secondary" Content="Decide later" Command="{Binding DecidePlaylistConflictLaterCommand}" />
       </StackPanel>
       </ScrollViewer>
     </Border>

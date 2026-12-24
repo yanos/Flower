@@ -24,12 +24,11 @@
        ListBox - search results are bounded by the query, not the whole
        library, so virtualization isn't worth the extra complexity here. -->
   <UserControl.Styles>
-    <!-- Each section's name: Inter at the size of the rows under it,
-         set apart by weight and a greyer tone rather than by being small. -->
+    <!-- Each section's name, in the serif as Home's shelves are. -->
     <Style Selector="TextBlock.sectionHeader">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
+      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText22}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Opacity" Value="0.7" />
       <Setter Property="Margin" Value="16,16,16,6" />
     </Style>
     <!-- The chevron at the end of an album row: it opens a screen, where a

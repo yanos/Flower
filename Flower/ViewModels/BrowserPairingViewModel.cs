@@ -23,7 +23,7 @@ public sealed class BrowserPairingViewModel : ViewModelBase
         "Pairing lets this browser play music from this server. You need a pairing code, which an administrator "
         + "of the server creates:\n\n"
         + "  •  In the Flower app on a computer: select the server in the sidebar and press Generate Pairing Code.\n"
-        + "  •  In the Flower app on a phone: Settings, then Generate Pairing Code.\n"
+        + "  •  In the Flower app on a phone: Settings, then Create pairing code.\n"
         + "  •  In a browser that is already paired as an administrator: Server Settings, Devices, Generate Pairing Code.\n\n"
         + "Tick Administrator when creating it if this browser should also be able to change the server's settings. "
         + "Without it, this browser can play music but won't see the settings.\n\n"

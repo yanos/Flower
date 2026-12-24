@@ -25,8 +25,13 @@ public class MobileTabSettingsTests
     [Fact]
     public void Toggling_tabs_keeps_between_one_and_the_maximum()
     {
-        Assert.Equal(MobileTabs.Default, MobileTabs.Toggle(MobileTabs.Default, MobileTab.History));
-        var tabs = MobileTabs.Toggle(MobileTabs.Default, MobileTab.Search);
+        MobileTab[] full =
+        [
+            MobileTab.Home, MobileTab.Songs, MobileTab.Albums, MobileTab.Artists,
+            MobileTab.Playlists, MobileTab.Queue, MobileTab.Search,
+        ];
+        Assert.Equal(full, MobileTabs.Toggle(full, MobileTab.History));
+        var tabs = MobileTabs.Toggle(full, MobileTab.Search);
         tabs = MobileTabs.Toggle(tabs, MobileTab.History);
         Assert.Equal(MobileTabs.MaxShown, tabs.Count);
         Assert.Equal(MobileTab.History, tabs[^1]);

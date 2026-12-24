@@ -16,7 +16,7 @@
 
   <UserControl.Styles>
     <!-- Each section is a card lighter than the page, as on the Navigation
-         Bar page: a heading in small capitals at its top, then rows that each
+         Bar page: a heading in the serif at its top, then rows that each
          lead with an icon in a disc of the accent. The page is the app's own
          background, as every screen behind this one is, and a card the
          surface above it. -->
@@ -27,13 +27,10 @@
       <Setter Property="Padding" Value="16" />
       <Setter Property="Margin" Value="16,0,16,14" />
     </Style>
-    <!-- Capitals are typed into each header's Text: Avalonia has no text
-         transform to do it here. -->
     <Style Selector="TextBlock.section-header">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
-      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.badge">
@@ -217,7 +214,7 @@
            is about that server; reaching a different one is Add Server. -->
       <Border x:Name="ServerCard" Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Classes="section-header" Text="SERVER" />
+          <TextBlock Classes="section-header" Text="Server" />
 
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow"
                 IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
@@ -247,30 +244,30 @@
                    MainViewModel.IsPairedServerTrustConfirmed), not just been
                    pointed at. Desktop's sidebar carries the same three states
                    in the same glyph. -->
-              <StackPanel Orientation="Horizontal" Spacing="5">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
                 <controls:ConnectionStatusIcon
                     IsConnected="{Binding Main.IsPairedServerTrustConfirmed}"
                     IsBusy="{Binding Main.IsPairedServerBusy}"
                     IsUnreachable="{Binding Main.ShowPairedServerUnreachableWarning}"
                     IconSize="13"
                     VerticalAlignment="Center" />
-                <TextBlock IsVisible="{Binding Main.LastSyncedDisplay, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
+                <TextBlock Grid.Column="1" IsVisible="{Binding Main.LastSyncedDisplay, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
                            Text="{Binding Main.LastSyncedDisplay}"
                            Classes="note" TextWrapping="NoWrap"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" />
-              </StackPanel>
+                <!-- Kept in words as well as the glyph: a phone off the network
+                     is the common case, and a bare icon would not say why. See
+                     MainViewModel.ShowPairedServerUnreachableWarning. -->
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding Main.ShowPairedServerUnreachableWarning}"
+                           Classes="warning"
+                           Text="Can't reach server" />
+              </Grid>
               <!-- Pairing requested but not yet approved by the server - see
                    MainViewModel.IsPairedServerAwaitingApproval. -->
               <TextBlock Text="Waiting for approval…"
                          Classes="note"
                          IsVisible="{Binding Main.IsPairedServerAwaitingApproval}" />
-              <!-- Kept in words as well as the glyph: a phone off the network
-                   is the common case, and a bare icon would not say why. See
-                   MainViewModel.ShowPairedServerUnreachableWarning. -->
-              <TextBlock IsVisible="{Binding Main.ShowPairedServerUnreachableWarning}"
-                         Classes="warning"
-                         Text="Can't reach server" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Button Classes="secondary soft danger" Content="Unpair"
@@ -308,7 +305,7 @@
           <StackPanel Spacing="12"
                       IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
             <!-- On by default. See AppSettings.ShareNowPlaying. -->
-            <Border Classes="divider" Margin="58,0,0,0" />
+            <Border Classes="divider" />
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
               <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
                 <materialIcons:MaterialIcon Kind="MusicNote" />
@@ -324,7 +321,7 @@
             <!-- Off by default: songs added on this phone go up to the server
                  on its own network and wait otherwise, rather than spending a
                  data plan unasked. See AppSettings.UploadWhenAwayFromHome. -->
-            <Border Classes="divider" Margin="58,0,0,0" />
+            <Border Classes="divider" />
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
               <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
                 <materialIcons:MaterialIcon Kind="CloudUploadOutline" />
@@ -342,7 +339,7 @@
               <!-- On by default: whether this phone offers to make a Vibe
                    Playlist at all (AppSettings.UseVibePlaylists). The server's
                    own settings say how it makes them. -->
-              <Border Classes="divider" Margin="58,0,0,0" />
+              <Border Classes="divider" />
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
                 <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
                   <materialIcons:MaterialIcon Kind="CreationOutline" />
@@ -359,7 +356,7 @@
               <!-- Off by default: when the queue runs out, the server finds songs
                    like the last few - and only while the server offers it
                    (MainViewModel.CanEditEndlessPlay). See AppSettings.EndlessPlay. -->
-              <Border Classes="divider" Margin="58,0,0,0" />
+              <Border Classes="divider" />
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
                 <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
                   <materialIcons:MaterialIcon Kind="AllInclusive" />
@@ -384,7 +381,7 @@
               x:DataType="fvm:ServerUpdateViewModel"
               IsVisible="{Binding IsOffered, FallbackValue=False}">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section-header" Text="SERVER UPDATES" Margin="0,0,0,4" />
+          <TextBlock Classes="section-header" Text="Server updates" Margin="0,0,0,4" />
           <StackPanel IsEnabled="{Binding CanChangeChannel}">
             <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsStable}" Content="Stable" />
             <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsBeta}" Content="Beta" />
@@ -421,7 +418,7 @@
             <Border Classes="badge small">
               <materialIcons:MaterialIcon Kind="LinkVariant" />
             </Border>
-            <TextBlock Classes="section-header" Text="PAIR A DEVICE" />
+            <TextBlock Classes="section-header" Text="Pair a device" />
           </StackPanel>
 
           <!-- The checkbox rides alongside the button rather than under it: it
@@ -519,7 +516,7 @@
            spacing alone. -->
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Classes="section-header" Text="THIS PHONE" />
+          <TextBlock Classes="section-header" Text="This phone" />
 
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow">
             <Border Grid.Column="0" Classes="badge">
@@ -533,7 +530,7 @@
             </StackPanel>
           </Grid>
 
-          <Border Classes="divider" Margin="58,4,0,4" />
+          <Border Classes="divider" Margin="0,4" />
 
           <!-- Radio buttons rather than desktop's ComboBox: each choice is one
                tap, with no popup to open first. Stacked, since three side by
@@ -551,7 +548,7 @@
           </Grid>
 
           <StackPanel IsVisible="{Binding HasMediaPermissionPrompt}" Spacing="12">
-            <Border Classes="divider" Margin="58,4,0,4" />
+            <Border Classes="divider" Margin="0,4" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow">
               <Border Grid.Column="0" Classes="badge">
                 <materialIcons:MaterialIcon Kind="MusicNote" />
@@ -574,7 +571,7 @@
 
       <Border Classes="card">
         <StackPanel Spacing="8">
-          <TextBlock Classes="section-header" Text="APPEARANCE" />
+          <TextBlock Classes="section-header" Text="Appearance" />
           <!-- Which tabs the bar at the bottom shows, and in what order, is a
                page of its own (NavigationBarSettingsView): a list of seven with
                switches and handles is more than this one should carry. -->
@@ -589,7 +586,7 @@
                                           Foreground="{DynamicResource AppTextValueBrush}" />
             </Grid>
           </Button>
-          <Border Classes="divider" Margin="58,0,0,0" />
+          <Border Classes="divider" />
           <!-- How much Home's shelves hold - see AppSettings.
                HomeContinuePlayingLimit; desktop sets the same three on Settings'
                General tab - and the order they come in on the page, dragged by
@@ -639,7 +636,7 @@
             <TextBlock Classes="note"
                        Text="0 hides that shelf. Drag a row by its handle to move that shelf on the page." />
           </StackPanel>
-          <Border Classes="divider" Margin="58,0,0,0" />
+          <Border Classes="divider" />
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
             <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
               <materialIcons:MaterialIcon Kind="Album" />
@@ -657,7 +654,7 @@
            SavesArtInAlbumFolder): this phone's own setting. -->
       <Border x:Name="AlbumArtCard" Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Classes="section-header" Text="ALBUM ART" />
+          <TextBlock Classes="section-header" Text="Album art" />
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
             <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
               <materialIcons:MaterialIcon Kind="FolderImage" />
@@ -680,7 +677,7 @@
             <Border Classes="badge small">
               <materialIcons:MaterialIcon Kind="Plus" />
             </Border>
-            <TextBlock Classes="section-header" Text="ADD A SERVER" />
+            <TextBlock Classes="section-header" Text="Add a server" />
           </StackPanel>
 
           <!-- Bootstrap only: a server this phone has never shared a network
@@ -750,7 +747,7 @@
 
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Classes="section-header" Text="PRIVACY" />
+          <TextBlock Classes="section-header" Text="Privacy" />
           <!-- On by default, as on a desktop: a crash goes to Flower's
                developer, stripped of anything that names a person, a song or
                a server (CrashReporting, AppSettings.SendCrashReports). -->
@@ -769,7 +766,7 @@
                AppSettings.ShareLogsWithPairedServer. -->
           <StackPanel Spacing="12"
                       IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
-            <Border Classes="divider" Margin="58,0,0,0" />
+            <Border Classes="divider" />
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
               <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
                 <materialIcons:MaterialIcon Kind="FileDocumentOutline" />
@@ -866,7 +863,7 @@
       <!-- A new GitHub issue with the version already in it (IssueLink),
            opened in the phone's browser. -->
       <HyperlinkButton x:Name="ReportIssueLink"
-                       Content="Report an Issue"
+                       Content="Report an issue"
                        FontSize="{DynamicResource PhoneText12}"
                        HorizontalAlignment="Center"
                        Margin="20,0,20,8" />
@@ -877,7 +874,7 @@
            to Settings otherwise. A plain TextBlock, not a selectable one,
            which would take the drag that scrolls the page. -->
       <Expander x:Name="LicencesExpander"
-                Header="Open-Source Licences"
+                Header="Open-source licences"
                 HorizontalAlignment="Stretch"
                 Margin="20,0,20,24"
                 Expanding="LicencesExpander_OnExpanding">

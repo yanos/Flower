@@ -103,7 +103,7 @@ From an administrator device:
 
 1. Select the server in the sidebar, on a computer or in the browser, then **Devices**. On a phone, open **Settings**.
 2. The device will be a listener. Select **Make administrator** only for one allowed to manage the server.
-3. Select **Create code** and privately send the link. On a phone, this is **Generate Pairing Code**.
+3. Select **Create code** and privately send the link. On a phone, this is **Create pairing code**, in Settings.
 
 Invites last 10 minutes and work on one device. **Prefer a pairing link to a code**: the link checks the server's identity.
 

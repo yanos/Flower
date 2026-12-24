@@ -38,6 +38,12 @@ public class MobileTabsTests : PinnedDataDirectory
     private static MobileTabSettingRow Row(MobileMainViewModel mobile, MobileTab tab) =>
         mobile.VisibleTabRows.Concat(mobile.HiddenTabRows).Single(r => r.Tab == tab);
 
+    private static readonly MobileTab[] FullBar =
+    [
+        MobileTab.Home, MobileTab.Songs, MobileTab.Albums, MobileTab.Artists,
+        MobileTab.Playlists, MobileTab.Queue, MobileTab.Search,
+    ];
+
     [AvaloniaFact]
     public void The_app_opens_on_whichever_tab_is_first()
     {
@@ -50,7 +56,7 @@ public class MobileTabsTests : PinnedDataDirectory
     [AvaloniaFact]
     public void Hiding_and_showing_a_tab_changes_the_bar_and_is_remembered()
     {
-        using var scope = Build();
+        using var scope = Build(FullBar);
         var mobile = scope.Mobile;
 
         var history = Assert.Single(mobile.HiddenTabRows);
@@ -74,7 +80,7 @@ public class MobileTabsTests : PinnedDataDirectory
     [AvaloniaFact]
     public void Hiding_the_tab_on_screen_moves_to_the_first_tab()
     {
-        using var scope = Build();
+        using var scope = Build(FullBar);
         var mobile = scope.Mobile;
         mobile.SelectTabCommand.Execute(nameof(MobileTab.Songs));
 

@@ -52,7 +52,7 @@
         <TextBlock Text="{Binding ConfirmDeletePlaylistMessage}"
                    FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
 
-        <Button Classes="deleteAction primary" Content="Delete" Command="{Binding ConfirmDeletePlaylistCommand}" />
+        <Button Classes="deleteAction primary danger" Content="Delete" Command="{Binding ConfirmDeletePlaylistCommand}" />
         <Button Classes="deleteAction secondary" Content="Cancel" Command="{Binding CancelDeletePlaylistCommand}" />
       </StackPanel>
       </ScrollViewer>

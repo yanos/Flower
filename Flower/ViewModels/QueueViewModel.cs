@@ -94,7 +94,7 @@ public sealed class QueueViewModel : ViewModelBase, IDisposable
     public int UpcomingCount => _rows.Count - PlayedCount;
 
     // What a queue screen says with nothing on it, on both heads.
-    public const string EmptyTitle = "Nothing Queued";
+    public const string EmptyTitle = "Nothing queued";
     public const string EmptyMessage = "Play a song, and what comes after it shows here.";
 
     // Each row's slot in CurrentPlaylist, since the rows start part-way into

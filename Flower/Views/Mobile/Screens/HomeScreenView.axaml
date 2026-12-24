@@ -28,8 +28,9 @@
          page title's 16. The first sits at the top; the others leave room
          above them for the shelf before. -->
     <Style Selector="TextBlock.shelfTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
       <Setter Property="FontSize" Value="{DynamicResource PhoneText24}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="4,8,16,12" />
     </Style>
     <Style Selector="TextBlock.shelfTitle.first">
@@ -95,10 +96,10 @@
             <StackPanel Grid.Column="0" Grid.Row="1"
                         Orientation="Horizontal"
                         Spacing="16">
-              <HyperlinkButton Content="What's Sent"
+              <HyperlinkButton Content="What's sent"
                                NavigateUri="{Binding PrivacyUrl}"
                                Padding="0,8,0,0" />
-              <HyperlinkButton Content="Turn Off"
+              <HyperlinkButton Content="Turn off"
                                Command="{Binding TurnOffCommand}"
                                Padding="0,8,0,0" />
             </StackPanel>
@@ -131,7 +132,7 @@
                        FontSize="{DynamicResource PhoneText14}"
                        TextWrapping="Wrap" />
             <HyperlinkButton Grid.Column="0" Grid.Row="1"
-                             Content="Install and Restart"
+                             Content="Install and restart"
                              Command="{Binding InstallCommand}"
                              IsEnabled="{Binding CanInstall}"
                              IsVisible="{Binding ShowsInstall}"
@@ -165,7 +166,7 @@
                      FontSize="{DynamicResource PhoneText14}"
                      TextWrapping="Wrap" />
           <HyperlinkButton Grid.Column="0" Grid.Row="1"
-                           Content="Show Duplicates"
+                           Content="Show duplicates"
                            Command="{Binding ShowCommand}"
                            Padding="0,8,0,0" />
           <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
@@ -242,7 +243,7 @@
                     Margin="32,96,32,0" Spacing="8" Opacity="0.8"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="HomeOutline" Classes="chrome" Width="40" Height="40" />
-          <TextBlock Text="Nothing here yet" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Nothing here yet" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource PhoneText22}" FontWeight="SemiBold" HorizontalAlignment="Center" />
           <TextBlock Text="Songs you play and albums you add will show up here."
                      FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" TextAlignment="Center" />
         </StackPanel>
@@ -251,7 +252,7 @@
                     Margin="32,96,32,0" Spacing="8" Opacity="0.8"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="Magnify" Classes="chrome" Width="40" Height="40" />
-          <TextBlock Text="No matches" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="No matches" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource PhoneText22}" FontWeight="SemiBold" HorizontalAlignment="Center" />
           <TextBlock Text="Nothing on Home matches the filter."
                      FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" TextAlignment="Center" />
         </StackPanel>

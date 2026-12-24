@@ -1504,6 +1504,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 return "No matches";
             if (Main.Library.Tracks.Count == 0)
                 return "No music yet";
+            if (IsShowingPlaylistPicker)
+                return "No playlists yet";
             return "Nothing here";
         }
     }
@@ -1521,6 +1523,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 return QueueViewModel.EmptyMessage;
             if (ActiveScreenFilter is { } filter)
                 return $"Nothing here matches \"{filter}\".";
+            if (Main.Library.Tracks.Count > 0 && IsShowingPlaylistPicker)
+                return "Tap New to make one, or Add to Playlist in any song's menu.";
             if (Main.Library.Tracks.Count > 0)
                 return "Nothing to show here yet.";
             return EmptyLibraryMessage;

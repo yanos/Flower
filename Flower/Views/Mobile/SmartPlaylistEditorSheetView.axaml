@@ -6,7 +6,7 @@
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="Flower.Views.Mobile.SmartPlaylistEditorSheetView"
              x:DataType="vm:MobileMainViewModel"
-             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+             Background="{DynamicResource AppBackgroundBrush}"
              Padding="{DynamicResource SheetBottomInset}">
 
   <UserControl.Resources>
@@ -16,6 +16,17 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- The page and its card, as Settings has them. -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}" />
+      <Setter Property="Padding" Value="16" />
+      <Setter Property="Margin" Value="16,8,16,0" />
+    </Style>
+  </UserControl.Styles>
 
   <!-- The smart playlist rule editor as a pushed screen: the same controls as
        desktop's window (views:SmartPlaylistEditorView, in its compact layout)
@@ -54,14 +65,17 @@
                   controls:SoftKeyboard.AvoidOcclusion="True">
       <StackPanel Margin="0,0,0,20">
         <TextBlock Text="{Binding SmartPlaylistEditor.Title, FallbackValue=''}"
-                   FontSize="{DynamicResource PhoneText22}"
+                   FontFamily="{DynamicResource AppDisplayFontFamily}"
+                   FontSize="{DynamicResource PhoneText34}"
                    FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppChromeBrush}"
                    Margin="20,0,20,8"
-                   TextTrimming="CharacterEllipsis" />
+                   TextWrapping="Wrap" />
 
-        <views:SmartPlaylistEditorView DataContext="{Binding SmartPlaylistEditor}"
-                                       IsCompact="True"
-                                       Margin="20,8,20,0" />
+        <Border Classes="card">
+          <views:SmartPlaylistEditorView DataContext="{Binding SmartPlaylistEditor}"
+                                         IsCompact="True" />
+        </Border>
 
         <!-- What the rules as typed would pick, in the Songs tab's own rows -
              tapping one plays it, with the preview as the queue. -->
@@ -69,6 +83,7 @@
                    FontSize="{DynamicResource PhoneText13}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource AppTextSecondaryBrush}"
+                   TextWrapping="Wrap"
                    Margin="20,20,20,6" />
         <!-- Virtualized inside the page's own scroller, as the album grids
              are (AlbumGridScreenView): a loose rule matches most of a
