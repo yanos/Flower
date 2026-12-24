@@ -147,12 +147,12 @@
          when there are no names (.iconsOnly, below). -->
     <!-- A little taller than wide, so the pill has room above the icon and
          below the name: the width is what seven tabs across a narrow phone
-         allow, the height is not. The oval (TabOval) leaves 8 round it and
-         12 more at either end, so no pill comes near the oval's rim. -->
+         allow, the height is not. The oval (TabOval) leaves 5 above and below
+         it, and its corners are round enough to sit with the oval's ends. -->
     <Style Selector="Button.tab">
       <Setter Property="Width" Value="52" />
       <Setter Property="Height" Value="56" />
-      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="CornerRadius" Value="20" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
