@@ -52,7 +52,10 @@ public static class PhoneText
         foreach (var (line, size) in Lines)
             resources[$"PhoneLine{line}"] = Math.Ceiling(line * Scaled(size, scale) / size);
 
-        resources["PhoneRowArt"] = Math.Round(RowArt + RowArtGrowth * Math.Max(0, Math.Min(scale, MostScale) - 1));
+        var rowArt = Math.Round(RowArt + RowArtGrowth * Math.Max(0, Math.Min(scale, MostScale) - 1));
+        resources["PhoneRowArt"] = rowArt;
+        // An artist's, which is round.
+        resources["PhoneRowArtRadius"] = rowArt / 2;
 
         // What Fluent gives a button, a text box or a check box with no size
         // of its own.

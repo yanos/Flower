@@ -27,18 +27,9 @@
     <!-- Each section's name, in the serif as Home's shelves are. -->
     <Style Selector="TextBlock.sectionHeader">
       <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText22}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText24}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="16,16,16,6" />
-    </Style>
-    <!-- The chevron at the end of an album row: it opens a screen, where a
-         song row plays. -->
-    <Style Selector="materialIcons|MaterialIcon.drillIn">
-      <Setter Property="Width" Value="24" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="Opacity" Value="0.6" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="Margin" Value="16,8,16,4" />
     </Style>
   </UserControl.Styles>
 
@@ -46,7 +37,9 @@
        results as the query is typed (RecyclingItemsControl); none is
        virtualized, each being capped (SearchViewModel.MaxResultsPerSection). -->
   <ScrollViewer Classes="screenScroll" controls:RubberBandScroll.IsEnabled="True">
-    <StackPanel>
+    <!-- Between sections, on top of each heading's own 8; one with nothing in
+         it takes its gap with it. -->
+    <StackPanel Spacing="20">
       <StackPanel IsVisible="{Binding Search.HasArtistResults}">
         <TextBlock Classes="sectionHeader" Text="Artists" />
         <controls:RecyclingItemsControl ItemsSource="{Binding Search.ArtistResults}">
@@ -64,19 +57,32 @@
         <controls:RecyclingItemsControl ItemsSource="{Binding Search.AlbumResults}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="shared:AlbumTileViewModel">
+              <!-- A song row's cover, text edge and rule, with an artist row's
+                   chevron: it opens a screen, where a song plays. -->
               <Button Classes="pickerRow"
+                      Padding="16,0,8,0"
                       Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).SelectSearchAlbumCommand}"
                       CommandParameter="{Binding AlbumGroupKey}"
                       AutomationProperties.Name="{Binding SpokenName}">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"
+                <Grid ColumnDefinitions="Auto,*,Auto"
                       Classes.dimmed="{Binding IsUnavailable}">
+                  <Border Grid.ColumnSpan="3"
+                          Margin="4,0,12,0"
+                          BorderBrush="{DynamicResource AppDividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          IsHitTestVisible="False" />
                   <controls:AlbumArtView Grid.Column="0" AlbumArt="{Binding AlbumArt}"
-                                         Width="64" Height="64" />
-                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Artist}" Classes="quiet" FontSize="{DynamicResource PhoneText14}" TextTrimming="CharacterEllipsis" />
+                                         Width="{DynamicResource PhoneRowArt}" Height="{DynamicResource PhoneRowArt}"
+                                         Margin="0,8,14,8" />
+                  <StackPanel Grid.Column="1" Spacing="2" Margin="0,8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText17}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Artist}" Classes="quiet" FontSize="{DynamicResource PhoneText15}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
-                  <materialIcons:MaterialIcon Grid.Column="2" Classes="drillIn" Kind="ChevronRight" />
+                  <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight"
+                                              Width="24" Height="24"
+                                              Opacity="0.7"
+                                              Margin="8,0,0,0"
+                                              VerticalAlignment="Center" />
                 </Grid>
               </Button>
             </DataTemplate>
@@ -95,7 +101,7 @@
       <TextBlock IsVisible="{Binding Search.HasMoreResults}"
                  Text="Showing partial results - refine your search to see more."
                  Classes="quiet" FontSize="{DynamicResource PhoneText12}" TextWrapping="Wrap"
-                 Margin="16,14,16,20" />
+                 Margin="16,0,16,20" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

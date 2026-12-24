@@ -26,9 +26,9 @@
   <Grid ColumnDefinitions="Auto,*" MinHeight="60">
     <controls:AlbumArtView x:Name="Cover"
                            Grid.Column="0"
-                           ArtCornerRadius="24"
-                           Width="48" Height="48"
-                           Margin="0,0,14,0" />
+                           ArtCornerRadius="{DynamicResource PhoneRowArtRadius}"
+                           Width="{DynamicResource PhoneRowArt}" Height="{DynamicResource PhoneRowArt}"
+                           Margin="0,4,14,4" />
     <Border Grid.Column="1"
             BorderBrush="{DynamicResource AppDividerBrush}"
             BorderThickness="0,0,0,1">
