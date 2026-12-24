@@ -71,7 +71,10 @@ public sealed class ProgressRing : Control
     {
         base.OnPropertyChanged(change);
         if (change.Property == ValueProperty && Math.Abs(Done - _drawn) * 2 * Math.PI * Radius >= LeastVisibleMove)
+        {
             InvalidateVisual();
+            FrostedBorder.RedrawUnder(this);
+        }
     }
 
     public override void Render(DrawingContext context)

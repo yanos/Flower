@@ -3,6 +3,8 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Flower.Controls;
 
@@ -61,6 +63,14 @@ public class FrostedBorder : Border
         set => SetValue(RimProperty, value);
     }
 
+    /// <summary>
+    /// For something that moves on the glass: redraws all of the oval it is on
+    /// with it. Redrawn in part, the blur takes in the last frame round that
+    /// part, and leaves a pale box. Anything else is put right a frame later.
+    /// </summary>
+    public static void RedrawUnder(Visual moving) =>
+        moving.FindAncestorOfType<FrostedBorder>()?._frost.InvalidateVisual();
+
     private readonly Frost _frost;
 
     public FrostedBorder()
@@ -105,9 +115,31 @@ public class FrostedBorder : Border
             IsHitTestVisible = false;
         }
 
+        // Set for the drawing that answers a partial one, which must not ask
+        // for another: an oval clipped by the screen's edge is always partial.
+        private bool _isRepair;
+
+        // On the render thread.
+        private Action<bool> RepairAfter(bool isRepair)
+        {
+            var isFirst = true;
+            return isWhole =>
+            {
+                var skip = isRepair && isFirst;
+                isFirst = false;
+                if (!isWhole && !skip)
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        _isRepair = true;
+                        InvalidateVisual();
+                    });
+            };
+        }
+
         public override void Render(DrawingContext context)
         {
             DrawFrost(context);
+            _isRepair = false;
 
             var thickness = _owner.BorderThickness.Left;
             if (_owner.Rim is not { } brush || thickness <= 0)
@@ -134,7 +166,8 @@ public class FrostedBorder : Border
             var rounding = Math.Min(_owner.CornerRadius.TopLeft - rim.Left, Math.Min(inside.Width, inside.Height) / 2);
             rounding = Math.Max(rounding, 0);
             context.Custom(new BackdropBlur.BlurOperation(
-                inside, _owner.BlurRadius, (float)rounding, sealedIn: true, alphas: null, offsets: null));
+                inside, _owner.BlurRadius, (float)rounding, sealedIn: true, alphas: null, offsets: null,
+                RepairAfter(_isRepair)));
             if (_owner.Tint is { } tint)
                 context.DrawRectangle(tint, null, inside, rounding, rounding);
         }

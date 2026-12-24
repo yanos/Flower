@@ -83,7 +83,7 @@ public class BackdropBlur : Control
     // sealed in (sealedIn): reading nothing from outside its own area, where
     // the oval's own shadow is - blurred in, it darkened the oval's edges.
     // The header band reads past its edges as it always has.
-    internal sealed class BlurOperation(Rect bounds, double radius, float rounding, bool sealedIn, float[]? alphas, float[]? offsets) : ICustomDrawOperation
+    internal sealed class BlurOperation(Rect bounds, double radius, float rounding, bool sealedIn, float[]? alphas, float[]? offsets, Action<bool>? drawn = null) : ICustomDrawOperation
     {
         public Rect Bounds => bounds;
 
@@ -98,6 +98,16 @@ public class BackdropBlur : Control
         {
         }
 
+        // A pixel of slack for rounding. What is off the screen's edge is
+        // never drawn, and FrostedBorder asks only once for that.
+        private static bool Covers(SKCanvas canvas, SKRect rect)
+        {
+            var clip = canvas.DeviceClipBounds;
+            var drawn = canvas.TotalMatrix.MapRect(rect);
+            return clip.Left <= drawn.Left + 1 && clip.Top <= drawn.Top + 1
+                && clip.Right >= drawn.Right - 1 && clip.Bottom >= drawn.Bottom - 1;
+        }
+
         public void Render(ImmediateDrawingContext context)
         {
             if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature)
@@ -110,6 +120,10 @@ public class BackdropBlur : Control
             // there. The filter is in this control's coordinates; Skia scales
             // it with the canvas to the screen's pixels.
             var sigma = 0.288675f * (float)radius + 0.5f;
+
+            // Only part of it is being redrawn, so the rest of what the blur
+            // reads is the last frame's, already blurred and tinted.
+            drawn?.Invoke(canvas.IsClipRect && Covers(canvas, rect));
 
             canvas.Save();
             if (rounding > 0)
