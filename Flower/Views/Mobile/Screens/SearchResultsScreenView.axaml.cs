@@ -1,6 +1,7 @@
 using System.Windows.Input;
 
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 using Flower.ViewModels.Mobile;
 
@@ -27,6 +28,16 @@ public partial class SearchResultsScreenView : UserControl, ITrackRowHost, IArti
     public SearchResultsScreenView()
     {
         InitializeComponent();
+    }
+
+    // As picking a suggestion does (ScreenSlot): search first, then let the box
+    // go, so the chosen search is the one remembered.
+    private void RecentSearch_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: string query } || DataContext is not MobileMainViewModel vm)
+            return;
+        vm.Search.ApplySuggestionCommand.Execute(query);
+        TopLevel.GetTopLevel(this)?.FocusManager?.Focus(null);
     }
 
     public ICommand? OpenArtistCommand => (DataContext as MobileMainViewModel)?.SelectSearchArtistCommand;

@@ -1443,7 +1443,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
     // Without this, an empty library or an empty search just renders a blank screen.
     // IsShowingSearchPrompt counts as "empty" too - the Search tab before anything is
     // typed has an empty Main.Rows (see ApplyTabSelection/IsShowingSearchPrompt), but
-    // wants its own prompt rather than falling through to "No results".
+    // wants its own prompt rather than falling through to "No results". With past
+    // searches to list, the page shows those instead of the prompt.
     public bool IsContentEmpty =>
         (IsShowingHome && Main.Home.ShowsNothingYet && IsLibraryEmpty) ||
         (IsShowingAlbumGrid && AlbumGridRows.Count == 0) ||
@@ -1451,7 +1452,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         (IsShowingArtistAlbumGrid && ArtistAlbumGridRows.Count == 0) ||
         (IsShowingPlaylistPicker && PlaylistPickerItems.Count == 0 && !IsNamingNewPlaylist) ||
         (IsShowingQueue && QueueRows.Count == 0) ||
-        IsShowingSearchPrompt ||
+        (IsShowingSearchPrompt && !Search.ShowsRecentSearches) ||
         (IsShowingSearchResults && !Search.HasAnyResults) ||
         // Not while the rows for this scope are still being built: until they
         // land, Main.Rows belongs to the screen being left - see
@@ -1646,7 +1647,10 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(MainViewModel.PlaybackNotice))
                 OnPropertyChanged(nameof(MiniPlayerSpokenName));
             if (e.PropertyName == nameof(MainViewModel.RecentSearches))
+            {
                 Search.RefreshSuggestions();
+                RaiseEmptyStateChanged();
+            }
             OnMainChangedForVibes(e.PropertyName);
             OnMainChangedForLibrary(e.PropertyName);
         },

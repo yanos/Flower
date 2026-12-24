@@ -74,6 +74,7 @@ public sealed class SearchViewModel : ViewModelBase
             _query = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasQuery));
+            OnPropertyChanged(nameof(ShowsRecentSearches));
             OnPropertyChanged(nameof(ShowsNoResults));
             QueryChanged?.Invoke(this, EventArgs.Empty);
             ScheduleSuggestions(SuggestionDelay);
@@ -90,6 +91,8 @@ public sealed class SearchViewModel : ViewModelBase
     {
         _query = query;
         OnPropertyChanged(nameof(Query));
+        OnPropertyChanged(nameof(HasQuery));
+        OnPropertyChanged(nameof(ShowsRecentSearches));
     }
 
     // ── Results ──────────────────────────────────────────────────────────
@@ -153,6 +156,13 @@ public sealed class SearchViewModel : ViewModelBase
     {
         _rebuild?.Cancel();
         _rebuild = new CancellationTokenSource();
+        // An empty box has nothing to scan for, and the past searches take the
+        // results' place at once.
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _ = RebuildAsync(_rebuild.Token);
+            return;
+        }
         _ = DebouncedRebuildAsync(_rebuild.Token);
     }
 
@@ -392,8 +402,8 @@ public sealed class SearchViewModel : ViewModelBase
         }
     }
 
-    // The past searches themselves, newest first - the desktop page lists
-    // them while nothing is typed. A copy each time, since the setting's own
+    // The past searches themselves, newest first - listed on the page while
+    // nothing is typed. A copy each time, since the setting's own
     // list changes in place and a binding to it would never hear of it.
     private IReadOnlyList<string> _recentSearches = [];
 
@@ -405,8 +415,11 @@ public sealed class SearchViewModel : ViewModelBase
             _recentSearches = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasRecentSearches));
+            OnPropertyChanged(nameof(ShowsRecentSearches));
         }
     }
 
     public bool HasRecentSearches => _recentSearches.Count > 0;
+
+    public bool ShowsRecentSearches => !HasQuery && HasRecentSearches;
 }

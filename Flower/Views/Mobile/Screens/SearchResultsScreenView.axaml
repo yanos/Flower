@@ -18,8 +18,8 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
-  <!-- Search tab results: Artists/Albums/Songs sections, each hidden when
-       empty - see SearchViewModel. A plain
+  <!-- Past searches until something is typed, then the results:
+       Artists/Albums/Songs sections, each hidden when empty - see SearchViewModel. A plain
        ScrollViewer+StackPanel rather than TrackListScreenView's virtualized
        ListBox - search results are bounded by the query, not the whole
        library, so virtualization isn't worth the extra complexity here. -->
@@ -40,6 +40,45 @@
     <!-- Between sections, on top of each heading's own 8; one with nothing in
          it takes its gap with it. -->
     <StackPanel Spacing="20">
+      <!-- Nothing typed: what was looked for before, to look for again. Cleared
+           from the screen's menu. -->
+      <StackPanel IsVisible="{Binding Search.ShowsRecentSearches}">
+        <TextBlock Classes="sectionHeader" Text="Recent searches" />
+        <ItemsControl ItemsSource="{Binding Search.RecentSearches}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="system:String">
+              <!-- Takes no focus: that would put the keyboard away under the
+                   finger, before the tap has landed. -->
+              <Button Classes="pickerRow"
+                      Focusable="False"
+                      MinHeight="52"
+                      Padding="16,0,8,0"
+                      VerticalContentAlignment="Stretch"
+                      Click="RecentSearch_Click"
+                      AutomationProperties.Name="{Binding}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <Border Grid.ColumnSpan="2"
+                          Margin="4,0,12,0"
+                          BorderBrush="{DynamicResource AppDividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          IsHitTestVisible="False" />
+                  <materialIcons:MaterialIcon Kind="History"
+                                              Width="22" Height="22"
+                                              Margin="4,0,0,0"
+                                              Opacity="0.7"
+                                              VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding}"
+                             FontSize="{DynamicResource PhoneText17}"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,8,12,8"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
       <StackPanel IsVisible="{Binding Search.HasArtistResults}">
         <TextBlock Classes="sectionHeader" Text="Artists" />
         <controls:RecyclingItemsControl ItemsSource="{Binding Search.ArtistResults}">

@@ -58,6 +58,34 @@ public class MobileRecentSearchesTests : PinnedDataDirectory
             e => e.Label == "Clear Recent Searches");
     }
 
+    // Past searches fill the empty page; the prompt is only for a page with
+    // nothing to list.
+    [AvaloniaFact]
+    public void Past_searches_take_the_prompts_place_until_something_is_typed()
+    {
+        using var parts = Build();
+        var vm = parts.Mobile;
+        vm.SelectTabCommand.Execute(nameof(MobileTab.Search));
+        Assert.True(vm.ShowsEmptyMessage);
+        Assert.False(vm.Search.ShowsRecentSearches);
+
+        vm.Main.RememberSearch("radiohead");
+        Assert.False(vm.ShowsEmptyMessage);
+        Assert.True(vm.Search.ShowsRecentSearches);
+
+        vm.Search.Query = "Track";
+        Assert.False(vm.Search.ShowsRecentSearches);
+        UiWait.Settle(() => vm.Search.HasAnyResults, "the search never answered");
+
+        vm.Search.Query = "";
+        Assert.True(vm.Search.ShowsRecentSearches);
+        Assert.False(vm.Search.HasAnyResults);
+
+        vm.Main.ClearRecentSearches();
+        Assert.True(vm.ShowsEmptyMessage);
+        Assert.False(vm.Search.ShowsRecentSearches);
+    }
+
     // Leaving the box with something typed in it is a search of its own.
     [AvaloniaFact]
     public void Leaving_the_box_remembers_what_it_held()
