@@ -65,14 +65,6 @@ public sealed class ScreenStackPanel : Panel
     private const double DirectionRatio = 1.5;
     private const double SwipeThreshold = 60.0;
 
-    // Same duration/tick-rate/easing shape as RubberBandScroll.SpringBackToZero -
-    // deliberately not Avalonia's Animation/KeyFrame machinery, which throws
-    // InvalidCastException on real iOS hardware when a keyframe targets a
-    // plain TranslateTransform (TransformAnimator expects a
-    // TransformOperations-shaped RenderTransform instead) - confirmed on
-    // device, see that class's own doc comment.
-    private const double EasingDurationMs = 280;
-
     private enum SwipeDirection { None, Back, Forward }
 
     private readonly ScreenControlFactory _factory = new();
@@ -692,13 +684,18 @@ public sealed class ScreenStackPanel : Panel
             _oneForward.Opacity = 0;
     }
 
+    // Off the AnimationClock, not Avalonia's Animation/KeyFrame machinery,
+    // which throws InvalidCastException on real iOS hardware when a keyframe
+    // targets a plain TranslateTransform (TransformAnimator expects a
+    // TransformOperations-shaped RenderTransform instead) - see
+    // RubberBandScroll's own doc comment.
     private void EaseTransform(TranslateTransform transform, double target, Action? onFinished)
     {
         _easing?.Dispose();
         _finishEasing = null;
 
         var from = transform.X;
-        var duration = TimeSpan.FromMilliseconds(EasingDurationMs);
+        var duration = TimeSpan.FromMilliseconds(ScreenEasing.DurationMs);
         // Shared per-frame clock rather than a timer per easing - see AnimationClock.
         IDisposable? easing = null;
         // The last frame's work, named so a pointer press can run it early
@@ -720,7 +717,7 @@ public sealed class ScreenStackPanel : Panel
         easing = AnimationClock.Current.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            transform.X = from + (target - from) * EaseOut(t);
+            transform.X = from + (target - from) * ScreenEasing.EaseOut(t);
 
             if (t >= 1.0)
                 Finish();
@@ -732,7 +729,7 @@ public sealed class ScreenStackPanel : Panel
     // Tapping the tab already showing its first screen: the list glides back
     // to the top over the same easing a screen slides in with, rather than
     // jumping there. On the shared clock rather than an Avalonia animation
-    // for the reason EasingDurationMs gives.
+    // for the reason EaseTransform gives.
     private IDisposable? _scrollToTop;
 
     private void ScrollCurrentToTop()
@@ -742,12 +739,12 @@ public sealed class ScreenStackPanel : Panel
             return;
 
         var from = scroller.Offset;
-        var duration = TimeSpan.FromMilliseconds(EasingDurationMs);
+        var duration = TimeSpan.FromMilliseconds(ScreenEasing.DurationMs);
         IDisposable? scrolling = null;
         scrolling = AnimationClock.Current.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            scroller.Offset = new Vector(from.X, from.Y * (1 - EaseOut(t)));
+            scroller.Offset = new Vector(from.X, from.Y * (1 - ScreenEasing.EaseOut(t)));
             if (t < 1.0)
                 return;
             scrolling!.Dispose();
@@ -756,6 +753,4 @@ public sealed class ScreenStackPanel : Panel
         });
         _scrollToTop = scrolling;
     }
-
-    private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
 }

@@ -3,88 +3,57 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
-             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:avc="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
              xmlns:controls="clr-namespace:Flower.Controls"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.ConfirmPairServerView"
              x:DataType="vm:MobileMainViewModel">
 
-  <UserControl.Styles>
-    <!-- The desktop dialog's two buttons (ConfirmDialogWindow): the ink fill
-         for what is being asked (Button.primary) - even when it takes
-         something away, since red is playback's and danger is said in words -
-         and the outline for Cancel (Button.secondary), with the corners every
-         button with words has. -->
-    <Style Selector="Button.peerAction">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="16,12" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="CornerRadius" Value="10" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid>
     <!-- Deliberately no backdrop-tap-to-dismiss -
          an unattended dismissal should not silently start replacing this
          device's library view, so the explicit Cancel button below is the
          only way out other than the pair button. -->
-    <Border Background="{DynamicResource AppScrimBrush}" />
+    <Border Classes="scrim" />
 
     <!-- The keyboard comes up over the bottom of the screen, which is exactly
          where this sheet sits - and the code box is the first thing it covers.
          See Flower.Controls.SoftKeyboard. -->
-    <Border VerticalAlignment="Bottom"
-            controls:SlidingSheet.IsCard="True"
-            controls:SoftKeyboard.AvoidOcclusion="True"
-            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
-            CornerRadius="12,12,0,0"
-            Padding="20,20,20,28">
-      <ScrollViewer>
-      <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
-        <!-- Wraps rather than running off the edge: a name can be any length. -->
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-          <materialIcons:MaterialIcon Kind="Sync" Width="24" Height="24" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Text="{Binding Pairing.ConfirmPairServerTitle}"
-                     FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center"
-                     TextWrapping="Wrap" />
-        </Grid>
+    <controls:SheetCard Classes="question" controls:SoftKeyboard.AvoidOcclusion="True">
+      <controls:SheetQuestion Icon="Sync"
+                              Title="{Binding Pairing.ConfirmPairServerTitle}"
+                              Message="{Binding Pairing.ConfirmPairServerMessage}">
+        <StackPanel>
+          <!-- The code is the whole of the authorization - a server is headless
+               and has nobody to raise an approval prompt in front of. A whole
+               flower:// invite is accepted here too, and is the better thing to
+               paste: it also names the server this device is allowed to end up
+               trusting, which a bare code cannot (see PairingEntry). The length
+               cap is sized for it - at 20 a pasted link was cut into a code that
+               could only fail. -->
+          <controls:TextInput Text="{Binding Pairing.PendingPairingCode}"
+                              PlaceholderText="Code"
+                              AutomationProperties.Name="Pairing code"
+                              IsVisible="{Binding !Pairing.IsPairingFromLink}"
+                              IsEnabled="{Binding !Pairing.IsPairingInProgress}"
+                              controls:SoftKeyboard.ReopenOnTap="True"
+                              MaxLength="400" FontSize="{DynamicResource PhoneText24}" TextAlignment="Center" Padding="12,10" />
 
-        <TextBlock Text="{Binding Pairing.ConfirmPairServerMessage}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
+          <!-- The sheet deliberately stays up through the redeem so this can be
+               read next to the code that caused it - see
+               MobileMainViewModel.SettleCodePairing. The text is the server's own
+               words where it gave any (PeerPairingService.DescribeRejectionAsync). -->
+          <SelectableTextBlock Text="{Binding Main.PairingCodeError}"
+                     IsVisible="{Binding Main.PairingCodeError, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
+                     Foreground="{DynamicResource AppWarningBrush}"
+                     FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" />
 
-        <!-- The code is the whole of the authorization - a server is headless
-             and has nobody to raise an approval prompt in front of. A whole
-             flower:// invite is accepted here too, and is the better thing to
-             paste: it also names the server this device is allowed to end up
-             trusting, which a bare code cannot (see PairingEntry). The length
-             cap is sized for it - at 20 a pasted link was cut into a code that
-             could only fail. -->
-        <controls:TextInput Text="{Binding Pairing.PendingPairingCode}"
-                            PlaceholderText="Code"
-                            AutomationProperties.Name="Pairing code"
-                            IsVisible="{Binding !Pairing.IsPairingFromLink}"
-                            IsEnabled="{Binding !Pairing.IsPairingInProgress}"
-                            controls:SoftKeyboard.ReopenOnTap="True"
-                            MaxLength="400" FontSize="{DynamicResource PhoneText24}" TextAlignment="Center" Padding="12,10" />
-
-        <!-- The sheet deliberately stays up through the redeem so this can be
-             read next to the code that caused it - see
-             MobileMainViewModel.SettleCodePairing. The text is the server's own
-             words where it gave any (PeerPairingService.DescribeRejectionAsync). -->
-        <SelectableTextBlock Text="{Binding Main.PairingCodeError}"
-                   IsVisible="{Binding Main.PairingCodeError, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
-                   Foreground="{DynamicResource AppWarningBrush}"
-                   FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" />
-
-        <Button Classes="peerAction primary" Content="{Binding Pairing.ConfirmPairServerActionLabel}"
-                Command="{Binding Pairing.ConfirmPairServerCommand}"
-                IsEnabled="{Binding Pairing.IsConfirmPairServerEnabled}" />
-        <Button Classes="peerAction secondary" Content="Cancel" Command="{Binding Pairing.CancelPairServerCommand}" />
-      </StackPanel>
-      </ScrollViewer>
-    </Border>
+          <Button Classes="sheetAnswer primary" Content="{Binding Pairing.ConfirmPairServerActionLabel}"
+                  Command="{Binding Pairing.ConfirmPairServerCommand}"
+                  IsEnabled="{Binding Pairing.IsConfirmPairServerEnabled}" />
+          <Button Classes="sheetAnswer secondary" Content="Cancel" Command="{Binding Pairing.CancelPairServerCommand}" />
+        </StackPanel>
+      </controls:SheetQuestion>
+    </controls:SheetCard>
   </Grid>
 </UserControl>

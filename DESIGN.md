@@ -211,6 +211,7 @@ Elevation:
 - Cover: 0 6 20 0 #38000000
 - Dropdown: 0 4 16 0 #33000000
 - Scrim (black at 40%): behind an action sheet.
+- Dim (black at 50%, `AppDimBrush`): over something out of use for now, such as a cover being written.
 - (+1 more)
 Don't:
 - Don't use glossy gradients, decorative glass, or marketing gloss.

@@ -59,32 +59,16 @@
     <!-- A secondary action, as on Settings: the desktop's outlined button
          (Button.secondary) at the phone's size. -->
     <Style Selector="Button.soft">
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="14,9" />
-      <Setter Property="FontWeight" Value="Medium" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="MinHeight" Value="42" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.soft materialIcons|MaterialIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="18" />
-    </Style>
     <!-- Cards as on Settings: lighter than the page, and rounded. -->
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}" />
       <Setter Property="Padding" Value="14,14,14,16" />
       <Setter Property="Margin" Value="16,0,16,14" />
     </Style>
 
-    <Style Selector="TextBlock.cardTitle">
-      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
     <Style Selector="TextBlock.group">
       <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -322,17 +306,17 @@
                            IsVisible="False" />
                 <Border x:Name="ArtBusy"
                         CornerRadius="12"
-                        Background="#80000000"
+                        Background="{DynamicResource AppDimBrush}"
                         IsVisible="False">
                   <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <materialIcons:MaterialIcon Classes="spinning"
                                                 Kind="Loading"
                                                 Width="36" Height="36"
-                                                Foreground="White" />
+                                                Foreground="{DynamicResource AppOnArtBrush}" />
                     <!-- "3/9 files" (TrackInfoViewModel.FilesWritten). -->
                     <TextBlock x:Name="ArtProgress"
                                FontSize="{DynamicResource PhoneText12}"
-                               Foreground="White"
+                               Foreground="{DynamicResource AppOnArtBrush}"
                                HorizontalAlignment="Center" />
                   </StackPanel>
                 </Border>
@@ -616,7 +600,7 @@
     <Panel x:Name="SaveQuestion" Grid.Row="0" Grid.RowSpan="3" x:DataType="info:TrackInfoViewModel"
            DataContext="{Binding #Body.DataContext}"
            IsVisible="{Binding IsAskingToSave, FallbackValue=False}"
-           Background="#80000000">
+           Background="{DynamicResource AppDimBrush}">
       <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
               CornerRadius="16" Padding="20" Margin="24" MaxWidth="400" VerticalAlignment="Center">
         <StackPanel Spacing="10">

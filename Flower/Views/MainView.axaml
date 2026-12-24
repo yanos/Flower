@@ -464,126 +464,48 @@
          the page is next loaded, or the desktop's count next changes. -->
     <!-- One above the other, when both have something to say. -->
     <StackPanel Grid.Row="0">
-    <Border x:Name="LibraryWriteWarningBanner"
-            IsVisible="{Binding HasServerLibraryWriteWarning}"
-            Padding="12,8,8,8"
-            BorderThickness="0,0,0,1"
-            BorderBrush="{DynamicResource AppWarningBrush}"
-            Background="{DynamicResource AppWarningBackgroundBrush}">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <materialIcons:MaterialIcon Grid.Column="0"
-                                    Kind="AlertOutline"
-                                    Width="16" Height="16"
-                                    Margin="0,0,8,0"
-                                    VerticalAlignment="Center"
-                                    Foreground="{DynamicResource AppWarningBrush}"/>
-        <TextBlock Grid.Column="1"
-                   Text="{Binding ServerLibraryWriteWarning}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   VerticalAlignment="Center"/>
-        <Button Grid.Column="2"
-                Command="{Binding DismissServerLibraryWriteWarningCommand}"
-                ToolTip.Tip="Dismiss"
-                Background="Transparent"
-                BorderThickness="0"
-                Padding="4"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center">
-          <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-        </Button>
-      </Grid>
-    </Border>
+    <controls:Notice x:Name="LibraryWriteWarningBanner"
+                     IsVisible="{Binding HasServerLibraryWriteWarning}"
+                     Classes="warning"
+                     Icon="AlertOutline"
+                     Message="{Binding ServerLibraryWriteWarning}"
+                     DismissCommand="{Binding DismissServerLibraryWriteWarningCommand}"/>
 
     <!-- A newer Flower, found by AppUpdatesViewModel: across the page, asking
          rather than acting, because nothing should restart on its own while
          someone is listening. The close button lasts until the next launch,
          and Settings > General still offers it. -->
     <Panel IsVisible="{Binding Updates, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-      <Border x:Name="AppUpdateBanner"
-              DataContext="{Binding Updates}"
-              x:DataType="vm:AppUpdatesViewModel"
-              IsVisible="{Binding ShowsBanner}"
-              Padding="12,8,8,8"
-              BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource AppDividerBrush}"
-              Background="{DynamicResource AppPlaceholderBrush}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-          <materialIcons:MaterialIcon Grid.Column="0"
-                                      Kind="ArrowUpCircleOutline"
-                                      Width="16" Height="16"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="1"
-                     Text="{Binding BannerText}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center"/>
-          <Button Grid.Column="2"
-                  Classes="standard primary small"
-                  Content="Install"
-                  Command="{Binding InstallCommand}"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center"/>
-          <Button Grid.Column="3"
-                  Command="{Binding DismissCommand}"
-                  IsEnabled="{Binding !IsInstalling}"
-                  ToolTip.Tip="Dismiss"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="4"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-          </Button>
-        </Grid>
-      </Border>
+      <controls:Notice x:Name="AppUpdateBanner"
+                       DataContext="{Binding Updates}"
+                       x:DataType="vm:AppUpdatesViewModel"
+                       IsVisible="{Binding ShowsBanner}"
+                       Icon="ArrowUpCircleOutline"
+                       Message="{Binding BannerText}"
+                       DismissCommand="{Binding DismissCommand}"
+                       CanDismiss="{Binding !IsInstalling}">
+        <Button Classes="standard primary small" Content="Install" Command="{Binding InstallCommand}"/>
+      </controls:Notice>
     </Panel>
 
     <!-- An update for the server this device administers
          (ServerUpdateViewModel.ShowsNotice), offered the same way: installing
          restarts the server, so it asks. Server Settings offers it too. -->
     <Panel IsVisible="{Binding PairedServerUpdate, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-      <Border x:Name="ServerUpdateBanner"
-              DataContext="{Binding PairedServerUpdate}"
-              x:DataType="vm:ServerUpdateViewModel"
-              IsVisible="{Binding ShowsNotice}"
-              Padding="12,8,8,8"
-              BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource AppDividerBrush}"
-              Background="{DynamicResource AppPlaceholderBrush}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-          <materialIcons:MaterialIcon Grid.Column="0"
-                                      Kind="ServerNetwork"
-                                      Width="16" Height="16"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="1"
-                     Text="{Binding NoticeText}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center"/>
-          <Button Grid.Column="2"
-                  Classes="standard primary small"
-                  Content="Install and Restart"
-                  Command="{Binding InstallCommand}"
-                  IsEnabled="{Binding CanInstall}"
-                  IsVisible="{Binding ShowsInstall}"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center"/>
-          <Button Grid.Column="3"
-                  Command="{Binding DismissNoticeCommand}"
-                  IsEnabled="{Binding !IsBusy}"
-                  ToolTip.Tip="Dismiss"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="4"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-          </Button>
-        </Grid>
-      </Border>
+      <controls:Notice x:Name="ServerUpdateBanner"
+                       DataContext="{Binding PairedServerUpdate}"
+                       x:DataType="vm:ServerUpdateViewModel"
+                       IsVisible="{Binding ShowsNotice}"
+                       Icon="ServerNetwork"
+                       Message="{Binding NoticeText}"
+                       DismissCommand="{Binding DismissNoticeCommand}"
+                       CanDismiss="{Binding !IsBusy}">
+        <Button Classes="standard primary small"
+                Content="Install and Restart"
+                Command="{Binding InstallCommand}"
+                IsEnabled="{Binding CanInstall}"
+                IsVisible="{Binding ShowsInstall}"/>
+      </controls:Notice>
     </Panel>
 
     <!-- The last run's crash (CrashReportOfferViewModel): a link to a GitHub
@@ -591,134 +513,46 @@
          before sending anything. Either the link or the close button answers
          it for good. -->
     <Panel IsVisible="{Binding CrashReport, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-      <Border x:Name="CrashReportBanner"
-              DataContext="{Binding CrashReport}"
-              x:DataType="vm:CrashReportOfferViewModel"
-              IsVisible="{Binding IsOpen}"
-              Padding="12,8,8,8"
-              BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource AppDividerBrush}"
-              Background="{DynamicResource AppPlaceholderBrush}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-          <materialIcons:MaterialIcon Grid.Column="0"
-                                      Kind="BugOutline"
-                                      Width="16" Height="16"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="1"
-                     Text="{Binding Message}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center"/>
-          <HyperlinkButton Grid.Column="2"
-                           Content="Report on GitHub"
-                           NavigateUri="{Binding IssueUrl}"
-                           Command="{Binding AnswerCommand}"
-                           FontSize="12"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"/>
-          <Button Grid.Column="3"
-                  Command="{Binding AnswerCommand}"
-                  ToolTip.Tip="Dismiss"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="4"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-          </Button>
-        </Grid>
-      </Border>
+      <controls:Notice x:Name="CrashReportBanner"
+                       DataContext="{Binding CrashReport}"
+                       x:DataType="vm:CrashReportOfferViewModel"
+                       IsVisible="{Binding IsOpen}"
+                       Icon="BugOutline"
+                       Message="{Binding Message}"
+                       DismissCommand="{Binding AnswerCommand}">
+        <HyperlinkButton Content="Report on GitHub" NavigateUri="{Binding IssueUrl}" Command="{Binding AnswerCommand}"/>
+      </controls:Notice>
     </Panel>
 
     <!-- That crash reports are on (CrashReportingNoticeViewModel), said once
          to a new install: what is sent is a link away, the switch a button
          away, and closing it keeps reporting on. -->
     <Panel IsVisible="{Binding CrashReportingNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-      <Border DataContext="{Binding CrashReportingNotice}"
-              x:DataType="vm:CrashReportingNoticeViewModel"
-              IsVisible="{Binding IsOpen}"
-              Padding="12,8,8,8"
-              BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource AppDividerBrush}"
-              Background="{DynamicResource AppPlaceholderBrush}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-          <materialIcons:MaterialIcon Grid.Column="0"
-                                      Kind="ShieldOutline"
-                                      Width="16" Height="16"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="1"
-                     Text="{Binding Message}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center"/>
-          <HyperlinkButton Grid.Column="2"
-                           Content="What's Sent"
-                           NavigateUri="{Binding PrivacyUrl}"
-                           FontSize="12"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"/>
-          <Button Grid.Column="3"
-                  Content="Turn Off"
-                  Command="{Binding TurnOffCommand}"
-                  FontSize="12"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center"/>
-          <Button Grid.Column="4"
-                  Command="{Binding KeepCommand}"
-                  ToolTip.Tip="Dismiss"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="4"
-                  Margin="8,0,0,0"
-                  VerticalAlignment="Center">
-            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-          </Button>
-        </Grid>
-      </Border>
+      <controls:Notice DataContext="{Binding CrashReportingNotice}"
+                       x:DataType="vm:CrashReportingNoticeViewModel"
+                       IsVisible="{Binding IsOpen}"
+                       Icon="ShieldOutline"
+                       Message="{Binding Message}"
+                       DismissCommand="{Binding KeepCommand}">
+        <StackPanel>
+          <HyperlinkButton Content="What's Sent" NavigateUri="{Binding PrivacyUrl}"/>
+          <Button Content="Turn Off" Command="{Binding TurnOffCommand}"/>
+        </StackPanel>
+      </controls:Notice>
     </Panel>
 
     <!-- Songs the library holds more than once (DuplicateSongsNoticeViewModel):
          the button opens the Duplicates page, and either answer lasts until
          a duplicate it has not mentioned turns up. -->
-    <Border x:Name="DuplicateSongsBanner"
-            DataContext="{Binding DuplicateSongsNotice}"
-            x:DataType="vm:DuplicateSongsNoticeViewModel"
-            IsVisible="{Binding IsOpen}"
-            Padding="12,8,8,8"
-            BorderThickness="0,0,0,1"
-            BorderBrush="{DynamicResource AppDividerBrush}"
-            Background="{DynamicResource AppPlaceholderBrush}">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-        <materialIcons:MaterialIcon Grid.Column="0"
-                                    Kind="ContentDuplicate"
-                                    Width="16" Height="16"
-                                    Margin="0,0,8,0"
-                                    VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1"
-                   Text="{Binding Message}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   VerticalAlignment="Center"/>
-        <Button Grid.Column="2"
-                Classes="standard primary small"
-                Content="Show Duplicates"
-                Command="{Binding ShowCommand}"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center"/>
-        <Button Grid.Column="3"
-                Command="{Binding DismissCommand}"
-                ToolTip.Tip="Dismiss"
-                Background="Transparent"
-                BorderThickness="0"
-                Padding="4"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center">
-          <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
-        </Button>
-      </Grid>
-    </Border>
+    <controls:Notice x:Name="DuplicateSongsBanner"
+                     DataContext="{Binding DuplicateSongsNotice}"
+                     x:DataType="vm:DuplicateSongsNoticeViewModel"
+                     IsVisible="{Binding IsOpen}"
+                     Icon="ContentDuplicate"
+                     Message="{Binding Message}"
+                     DismissCommand="{Binding DismissCommand}">
+      <Button Classes="standard primary small" Content="Show Duplicates" Command="{Binding ShowCommand}"/>
+    </controls:Notice>
     </StackPanel>
 
     <!-- A list's header: its name in the display serif and how much is in
@@ -1285,7 +1119,7 @@
          OnVibePlaylistEditorRequested; a desktop shows the same view in
          VibePlaylistEditorWindow instead. -->
     <Border x:Name="EditorOverlay" IsVisible="False"
-            Background="#80000000">
+            Background="{DynamicResource AppDimBrush}">
       <Border x:Name="EditorOverlayHost"
               MaxWidth="900" MaxHeight="720" Margin="24"
               CornerRadius="8"

@@ -20,17 +20,8 @@
          Bar page: a heading in the serif, then the desktop's option rows
          (SettingRow, Styles/Settings.axaml) at the phone's sizes. -->
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}" />
       <Setter Property="Padding" Value="16" />
       <Setter Property="Margin" Value="16,0,16,14" />
-    </Style>
-    <Style Selector="TextBlock.section-header">
-      <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Border.card > StackPanel">
       <Setter Property="Spacing" Value="4" />
@@ -142,15 +133,7 @@
          surface was a word with nothing round it. .danger, for Unpair, is
          the same button with its word in the danger colour. -->
     <Style Selector="Button.soft">
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="14,9" />
-      <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.soft materialIcons|MaterialIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="18" />
     </Style>
     <Style Selector="Button.primary.action">
       <Setter Property="CornerRadius" Value="10" />
@@ -229,7 +212,7 @@
       <Border x:Name="ServerCard" Classes="card rows"
               IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="Server" />
+          <TextBlock Classes="cardTitle" Text="Server" />
           <controls:SettingRows>
             <Border>
               <StackPanel Spacing="8">
@@ -343,7 +326,7 @@
               x:DataType="fvm:ServerUpdateViewModel"
               IsVisible="{Binding IsOffered, FallbackValue=False}">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="Server updates" />
+          <TextBlock Classes="cardTitle" Text="Server updates" />
           <controls:SettingRows>
             <Border>
               <StackPanel Spacing="12">
@@ -390,7 +373,7 @@
            nothing here rather than a button the server can only refuse. -->
       <Border Classes="card" IsVisible="{Binding Main.CanInviteDeviceToPairedServer}">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section-header" Text="Pair a device" />
+          <TextBlock Classes="cardTitle" Text="Pair a device" />
 
           <!-- What pairing gives away, then what the code is to grant, then the
                button: the order it is decided in. Said whether or not the switch
@@ -483,7 +466,7 @@
            spacing alone. -->
       <Border Classes="card rows">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="This phone" />
+          <TextBlock Classes="cardTitle" Text="This phone" />
           <controls:SettingRows>
             <Border>
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
@@ -516,7 +499,7 @@
 
       <Border Classes="card rows">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="Appearance" />
+          <TextBlock Classes="cardTitle" Text="Appearance" />
           <controls:SettingRows>
             <controls:SettingRow Classes="wide" Title="Theme">
               <ListBox Classes="segmented" AutomationProperties.Name="Theme"
@@ -601,7 +584,7 @@
            SavesArtInAlbumFolder): this phone's own setting. -->
       <Border x:Name="AlbumArtCard" Classes="card rows">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="Album art" />
+          <TextBlock Classes="cardTitle" Text="Album art" />
           <controls:SettingRow Title="Save covers in the album's folder"
                                Description="Keeps one picture beside the songs instead of a copy inside each file.">
             <ToggleButton Classes="switch touch" IsChecked="{Binding Main.SavesArtInAlbumFolder}" AutomationProperties.Name="Save covers in the album's folder" />
@@ -611,7 +594,7 @@
 
       <Border x:Name="AddServerCard" Classes="card">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section-header" Text="Add a server" />
+          <TextBlock Classes="cardTitle" Text="Add a server" />
 
           <!-- Bootstrap only: a server this phone has never shared a network
                with, and so could never discover. A server paired with at home
@@ -684,7 +667,7 @@
 
       <Border Classes="card rows">
         <StackPanel>
-          <TextBlock Classes="section-header" Text="Privacy" />
+          <TextBlock Classes="cardTitle" Text="Privacy" />
           <controls:SettingRows>
             <!-- On by default, as on a desktop: a crash goes to Flower's
                  developer, stripped of anything that names a person, a song or

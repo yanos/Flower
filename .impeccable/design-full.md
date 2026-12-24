@@ -285,6 +285,7 @@ Flat room, lifted chrome. Surfaces are told apart by tone (Paper, Linen, Surface
 - **Cover** (`0 6 20 0 #38000000`): a cover that is the page's subject (an album page, Now Playing).
 - **Dropdown** (`0 4 16 0 #33000000`): something dropped down over the page, such as recent searches.
 - **Scrim** (black at 40%): behind an action sheet.
+- **Dim** (black at 50%, `AppDimBrush`): over something out of use for now, such as a cover being written.
 - **Frost:** floating ovals blur what is behind them (`FrostedBorder`, 18px blur) under a tint of Surface: 65% in light and 74% in dark.
 
 ### Named Rules
@@ -337,12 +338,17 @@ Track rows are 34px high, with no dividers. The cover column sits outside the ro
 - **Open album** (`OpenAlbumOutline`, `AlbumDetails`): the tile and the card under it are one shape, the tile being the tab: 14px corners on the tab, 18px on the card, 10px where they meet. It takes its cover's colour, or Hover with a Control Border outline when the cover has none or Settings > Appearance > Tint open albums is off. Inside: a 160px cover, a 26px Newsreader title, the artist, year, count and length on one line, Play and Shuffle at the right, and 35px song rows, in two columns from 720px for an album of more than six songs. A compilation names each song's artist and stays in one column.
 - **Album on the Artists page:** the same `AlbumDetails` in a Linen card, with a 220px cover and never tinted.
 - **Song rows on a card:** washes of ink rather than fixed greys, so they read on any tint: 9% under the pointer, 14% playing, 20% picked. Small text is Ink Soft instead of Muted, and ink on a playing or picked row.
-- **Sheet (phone):** Surface with 12px top corners, padded 20px and 28px at the bottom, over a 40% black scrim.
+- **Sheet (phone):** a `.scrim` (black at 40%) and a `SheetCard` over it: Surface with 12px top corners. The scrim is a `Button` where a tap closes the sheet, and a `Border` where only the card's own buttons may answer.
+  - `.menu` holds a `SheetHeader` (art or icon, name, detail line, X) and rows of `Button.action`, 14px by 20px. A long name wraps to four lines, or is cut to one with `.oneLine`.
+  - `.question` holds a `SheetQuestion` (icon, question, explanation) and its answers, `Button.sheetAnswer` with `.primary`, `.primary.danger` or `.secondary`. It is padded 20px, and 28px at the bottom.
+- **Page card (phone):** `Border.card`, Surface with 18px corners and the button shadow, on Settings, Info and the playlist editors. Its heading is `TextBlock.cardTitle` (Newsreader SemiBold 20px) and its smaller actions are `Button.soft`. The navigation bar page uses 14px corners.
+- **Notice** (`Notice`): a message, what can be done about it, and an X. On the desktop it is a strip across the page in Hover with a 16px icon and a line under it; `.warning` takes the Warning colours. On the phone's Home (`.card`) it has 12px corners, no icon, and its links under the message.
+- **Desktop dialog:** the question in `TextBlock.dialogTitle` (14px SemiBold), the explanation in `TextBlock.dialogText` (12px at 75%).
 - **List frame** (`Border.listFrame`): Surface, 1px Control Border, 10px corners, 4px padding.
 
 ### Focus and motion
 - **Focus:** Fluent's default focus visual. Flower does not restyle it.
-- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). An album opening under its row takes 380ms and closing 260ms, eased in and out, with the page's scroll part of the same motion (`ExpansionReveal`). The spinner turns once a second. With the OS reduce-motion setting on, an album opens and closes at once (`ReducedMotion`, on the desktops and in the browser). No other animation honours the setting yet, although PRODUCT.md commits to it for all of them.
+- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). An album opening under its row takes 380ms and closing 260ms, eased in and out, with the page's scroll part of the same motion (`ExpansionReveal`). On the phone a screen, a sheet and a list springing back share 280ms and one ease-out curve (`ScreenEasing`). The spinner turns once a second. With the OS reduce-motion setting on, an album opens and closes at once (`ReducedMotion`, on the desktops and in the browser). No other animation honours the setting yet, although PRODUCT.md commits to it for all of them.
 
 ## Do's and Don'ts
 

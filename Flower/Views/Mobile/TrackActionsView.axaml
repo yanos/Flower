@@ -11,13 +11,6 @@
              x:DataType="vm:MobileMainViewModel">
 
   <UserControl.Styles>
-    <Style Selector="Button.action">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="Padding" Value="20,14" />
-    </Style>
     <Style Selector="Button.quick">
       <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
       <Setter Property="BorderThickness" Value="0" />
@@ -28,9 +21,6 @@
       <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.danger">
-      <Setter Property="Foreground" Value="{DynamicResource AppDangerBrush}" />
     </Style>
   </UserControl.Styles>
 
@@ -59,48 +49,22 @@
 
   <Grid>
     <!-- Dimmed backdrop; tapping it dismisses the sheet -->
-    <Button Command="{Binding CloseSheetCommand}"
-            AutomationProperties.AccessibilityView="Raw"
-            Background="{DynamicResource AppScrimBrush}"
-            BorderThickness="0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch" />
+    <Button Classes="scrim" Command="{Binding CloseSheetCommand}" />
 
     <!-- Action card -->
     <!-- .chromeIcons: every icon on the card, the X and a delete's
          included, in the frame's colour (App.axaml); a delete's words are
          AppDangerBrush. -->
-    <Border VerticalAlignment="Bottom"
-            Classes="chromeIcons"
-            controls:SlidingSheet.IsCard="True"
-            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
-            CornerRadius="12,12,0,0"
-            Margin="0,72,0,0"
-            Padding="0,8,0,16">
+    <controls:SheetCard Classes="menu chromeIcons" Margin="0,72,0,0">
       <DockPanel Margin="{DynamicResource SheetBottomInset}">
         <!-- What the menu acts on - the song's art, title and artist - with
              the X that closes it in the top right corner. -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
-          <controls:AlbumArtView Grid.Column="0"
-                                  AlbumArt="{Binding ActionRow.AlbumArt}"
-                                  Width="52" Height="52" />
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{Binding ActionTarget.Title}"
-                       FontSize="{DynamicResource PhoneText16}"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding ActionTarget.Artists}"
-                       FontSize="{DynamicResource PhoneText13}" Classes="quiet"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-          <Button Grid.Column="2"
-                  AutomationProperties.Name="Close"
-                  Classes="pill"
-                  VerticalAlignment="Top"
-                  Command="{Binding CloseSheetCommand}">
-            <materialIcons:MaterialIcon Kind="Close" Width="22" Height="22" Opacity="0.7" />
-          </Button>
-        </Grid>
+        <controls:SheetHeader DockPanel.Dock="Top"
+                              Title="{Binding ActionTarget.Title}"
+                              Detail="{Binding ActionTarget.Artists}"
+                              CloseCommand="{Binding CloseSheetCommand}">
+          <controls:AlbumArtView AlbumArt="{Binding ActionRow.AlbumArt}" Width="52" Height="52" />
+        </controls:SheetHeader>
 
         <!-- The entries ActionMenus gives, in its order - the same as the
              desktop's context menu - with those that take something away
@@ -138,6 +102,6 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
-    </Border>
+    </controls:SheetCard>
   </Grid>
 </UserControl>

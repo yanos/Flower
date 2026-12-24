@@ -208,12 +208,12 @@
              on the Artwork tab (SetArtBusy). -->
         <Border x:Name="HeaderArtBusy"
                 CornerRadius="{x:Static controls:AlbumArtView.CoverCornerRadius}"
-                Background="#80000000"
+                Background="{DynamicResource AppDimBrush}"
                 IsVisible="False">
           <StackPanel Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
             <materialIcons:MaterialIcon Classes="spinning" Kind="Loading"
-                                        Width="28" Height="28" Foreground="White"/>
-            <TextBlock x:Name="HeaderArtProgress" FontSize="11" Foreground="White" HorizontalAlignment="Center"/>
+                                        Width="28" Height="28" Foreground="{DynamicResource AppOnArtBrush}"/>
+            <TextBlock x:Name="HeaderArtProgress" FontSize="11" Foreground="{DynamicResource AppOnArtBrush}" HorizontalAlignment="Center"/>
           </StackPanel>
         </Border>
       </Panel>
@@ -568,12 +568,12 @@
                            IsVisible="False"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"/>
-                <Border x:Name="ArtBusy" Background="#80000000" IsVisible="False">
+                <Border x:Name="ArtBusy" Background="{DynamicResource AppDimBrush}" IsVisible="False">
                   <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <materialIcons:MaterialIcon Classes="spinning" Kind="Loading"
-                                                Width="48" Height="48" Foreground="White"/>
+                                                Width="48" Height="48" Foreground="{DynamicResource AppOnArtBrush}"/>
                     <!-- "3/9 files" (TrackInfoViewModel.FilesWritten). -->
-                    <TextBlock x:Name="ArtProgress" FontSize="13" Foreground="White" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="ArtProgress" FontSize="13" Foreground="{DynamicResource AppOnArtBrush}" HorizontalAlignment="Center"/>
                   </StackPanel>
                 </Border>
               </Panel>

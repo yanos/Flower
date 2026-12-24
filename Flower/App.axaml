@@ -178,6 +178,8 @@
              see the file. -->
         <StyleInclude Source="avares://Flower/Styles/IconButtons.axaml"/>
         <StyleInclude Source="avares://Flower/Styles/Settings.axaml"/>
+        <StyleInclude Source="avares://Flower/Styles/Notices.axaml"/>
+        <StyleInclude Source="avares://Flower/Styles/Phone.axaml"/>
 
         <!-- Every icon is drawn in the icon grey, rather than inheriting the
              text colour of whatever it sits in. The note Paths and the
@@ -197,7 +199,7 @@
              song and album menus, Add to Playlist, the hamburger's card, the
              cover buttons in the phone's Info); and
              one marked .chrome itself (the "..." on a row, a drag handle,
-             the stepper's minus and plus). An oval holding an icon and its
+             the stepper's minus and plus, the X in a SheetHeader's template). An oval holding an icon and its
              words (Shuffle, New Playlist) holds them in a StackPanel, one step
              further down. Oval icons by child selectors, so a menu card a button drops - its logical
              child - answers to its own marking. The download button marks
@@ -249,6 +251,17 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- A desktop dialog's question, and what it explains under it. -->
+        <Style Selector="TextBlock.dialogTitle">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBlock.dialogText">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.75"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <!-- A TabControl whose tabs are one segmented control over the page:
              the settings screen's. The picked tab is a raised chip of the

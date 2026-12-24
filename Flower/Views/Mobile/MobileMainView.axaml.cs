@@ -276,7 +276,7 @@ public partial class MobileMainView : UserControl
         _miniPlayerEasing = AnimationClock.Current.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / MiniPlayerTuckMs);
-            var p = 1 - Math.Pow(1 - t, 3);
+            var p = ScreenEasing.EaseOut(t);
             // The way there is read every frame rather than once: a mini player
             // that has only just appeared (a track started a moment ago) has not
             // been laid out yet when the sheet opens, and its bounds say it is

@@ -58,138 +58,59 @@
            button answers it for good. Atop Home, the first page a phone
            opens on. -->
       <Panel IsVisible="{Binding Main.CrashReport, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-        <Border DataContext="{Binding Main.CrashReport}"
-                x:DataType="fvm:CrashReportOfferViewModel"
-                IsVisible="{Binding IsOpen}"
-                Margin="16,0,16,12"
-                Padding="14,10,6,10"
-                CornerRadius="12"
-                Background="{DynamicResource AppPlaceholderBrush}">
-          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Column="0" Grid.Row="0"
-                       Text="{Binding Message}"
-                       FontSize="{DynamicResource PhoneText14}"
-                       TextWrapping="Wrap" />
-            <HyperlinkButton Grid.Column="0" Grid.Row="1"
-                             Content="Report on GitHub"
-                             NavigateUri="{Binding IssueUrl}"
-                             Command="{Binding AnswerCommand}"
-                             Padding="0,8,0,0" />
-            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
-                    Command="{Binding AnswerCommand}"
-                    AutomationProperties.Name="Dismiss"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="8"
-                    VerticalAlignment="Top">
-              <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
-            </Button>
-          </Grid>
-        </Border>
+        <controls:Notice DataContext="{Binding Main.CrashReport}"
+                         x:DataType="fvm:CrashReportOfferViewModel"
+                         IsVisible="{Binding IsOpen}"
+                         Classes="card"
+                         Message="{Binding Message}"
+                         DismissCommand="{Binding AnswerCommand}">
+          <HyperlinkButton Content="Report on GitHub" NavigateUri="{Binding IssueUrl}" Command="{Binding AnswerCommand}"/>
+        </controls:Notice>
       </Panel>
 
       <!-- That crash reports are on, said once, as on a desktop's banner
            (CrashReportingNoticeViewModel). Closing it keeps them on. -->
       <Panel IsVisible="{Binding Main.CrashReportingNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-        <Border DataContext="{Binding Main.CrashReportingNotice}"
-                x:DataType="fvm:CrashReportingNoticeViewModel"
-                IsVisible="{Binding IsOpen}"
-                Margin="16,0,16,12"
-                Padding="14,10,6,10"
-                CornerRadius="12"
-                Background="{DynamicResource AppPlaceholderBrush}">
-          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Column="0" Grid.Row="0"
-                       Text="{Binding Message}"
-                       FontSize="{DynamicResource PhoneText14}"
-                       TextWrapping="Wrap" />
-            <StackPanel Grid.Column="0" Grid.Row="1"
-                        Orientation="Horizontal"
-                        Spacing="16">
-              <HyperlinkButton Content="What's sent"
-                               NavigateUri="{Binding PrivacyUrl}"
-                               Padding="0,8,0,0" />
-              <HyperlinkButton Content="Turn off"
-                               Command="{Binding TurnOffCommand}"
-                               Padding="0,8,0,0" />
-            </StackPanel>
-            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
-                    Command="{Binding KeepCommand}"
-                    AutomationProperties.Name="Dismiss"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="8"
-                    VerticalAlignment="Top">
-              <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
-            </Button>
-          </Grid>
-        </Border>
+        <controls:Notice DataContext="{Binding Main.CrashReportingNotice}"
+                         x:DataType="fvm:CrashReportingNoticeViewModel"
+                         IsVisible="{Binding IsOpen}"
+                         Classes="card"
+                         Message="{Binding Message}"
+                         DismissCommand="{Binding KeepCommand}">
+          <StackPanel>
+            <HyperlinkButton Content="What's sent" NavigateUri="{Binding PrivacyUrl}"/>
+            <HyperlinkButton Content="Turn off" Command="{Binding TurnOffCommand}"/>
+          </StackPanel>
+        </controls:Notice>
       </Panel>
 
       <!-- An update for the server this phone administers, as on a desktop's
            banner (ServerUpdateViewModel.ShowsNotice). -->
       <Panel IsVisible="{Binding Main.PairedServerUpdate, Converter={x:Static avc:ObjectConverters.IsNotNull}}">
-        <Border DataContext="{Binding Main.PairedServerUpdate}"
-                x:DataType="fvm:ServerUpdateViewModel"
-                IsVisible="{Binding ShowsNotice}"
-                Margin="16,0,16,12"
-                Padding="14,10,6,10"
-                CornerRadius="12"
-                Background="{DynamicResource AppPlaceholderBrush}">
-          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Column="0" Grid.Row="0"
-                       Text="{Binding NoticeText}"
-                       FontSize="{DynamicResource PhoneText14}"
-                       TextWrapping="Wrap" />
-            <HyperlinkButton Grid.Column="0" Grid.Row="1"
-                             Content="Install and restart"
-                             Command="{Binding InstallCommand}"
-                             IsEnabled="{Binding CanInstall}"
-                             IsVisible="{Binding ShowsInstall}"
-                             Padding="0,8,0,0" />
-            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
-                    Command="{Binding DismissNoticeCommand}"
-                    IsEnabled="{Binding !IsBusy}"
-                    AutomationProperties.Name="Dismiss"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="8"
-                    VerticalAlignment="Top">
-              <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
-            </Button>
-          </Grid>
-        </Border>
+        <controls:Notice DataContext="{Binding Main.PairedServerUpdate}"
+                         x:DataType="fvm:ServerUpdateViewModel"
+                         IsVisible="{Binding ShowsNotice}"
+                         Classes="card"
+                         Message="{Binding NoticeText}"
+                         DismissCommand="{Binding DismissNoticeCommand}"
+                         CanDismiss="{Binding !IsBusy}">
+          <HyperlinkButton Content="Install and restart"
+                           Command="{Binding InstallCommand}"
+                           IsEnabled="{Binding CanInstall}"
+                           IsVisible="{Binding ShowsInstall}"/>
+        </controls:Notice>
       </Panel>
 
       <!-- Songs the library holds more than once, as on a desktop's banner
            (DuplicateSongsNoticeViewModel). -->
-      <Border DataContext="{Binding Main.DuplicateSongsNotice}"
-              x:DataType="fvm:DuplicateSongsNoticeViewModel"
-              IsVisible="{Binding IsOpen}"
-              Margin="16,0,16,12"
-              Padding="14,10,6,10"
-              CornerRadius="12"
-              Background="{DynamicResource AppPlaceholderBrush}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-          <TextBlock Grid.Column="0" Grid.Row="0"
-                     Text="{Binding Message}"
-                     FontSize="{DynamicResource PhoneText14}"
-                     TextWrapping="Wrap" />
-          <HyperlinkButton Grid.Column="0" Grid.Row="1"
-                           Content="Show duplicates"
-                           Command="{Binding ShowCommand}"
-                           Padding="0,8,0,0" />
-          <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
-                  Command="{Binding DismissCommand}"
-                  AutomationProperties.Name="Dismiss"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="8"
-                  VerticalAlignment="Top">
-            <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
-          </Button>
-        </Grid>
-      </Border>
+      <controls:Notice DataContext="{Binding Main.DuplicateSongsNotice}"
+                       x:DataType="fvm:DuplicateSongsNoticeViewModel"
+                       IsVisible="{Binding IsOpen}"
+                       Classes="card"
+                       Message="{Binding Message}"
+                       DismissCommand="{Binding DismissCommand}">
+        <HyperlinkButton Content="Show duplicates" Command="{Binding ShowCommand}"/>
+      </controls:Notice>
 
       <Grid>
         <!-- One virtualizing list of rows - each shelf's heading, then its

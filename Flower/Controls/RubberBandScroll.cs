@@ -399,12 +399,12 @@ public static class RubberBandScroll
         state.Animation?.Dispose();
 
         var from = state.Transform.Y;
-        var duration = TimeSpan.FromMilliseconds(280);
+        var duration = TimeSpan.FromMilliseconds(ScreenEasing.DurationMs);
         IDisposable? animation = null;
         animation = AnimationClock.Current.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            SetStretch(state, from * (1 - EaseOut(t)));
+            SetStretch(state, from * (1 - ScreenEasing.EaseOut(t)));
 
             if (t >= 1.0)
             {
@@ -417,8 +417,6 @@ public static class RubberBandScroll
         });
         state.Animation = animation;
     }
-
-    private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
 }
 
 // How far a pull down past the top has gone towards opening what it opens -

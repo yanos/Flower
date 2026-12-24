@@ -6,14 +6,8 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False">
   <StackPanel Margin="20" Spacing="14">
-    <TextBlock x:Name="HeadlineText"
-               FontWeight="SemiBold"
-               FontSize="14"
-               TextWrapping="Wrap"/>
-    <TextBlock x:Name="MessageText"
-               TextWrapping="Wrap"
-               Opacity="0.75"
-               FontSize="12"/>
+    <TextBlock x:Name="HeadlineText" Classes="dialogTitle"/>
+    <TextBlock x:Name="MessageText" Classes="dialogText"/>
 
     <!-- Only for a confirmation that carries a choice of its own - "also
          delete the files" on Remove from Library. Hidden otherwise. -->

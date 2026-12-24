@@ -55,11 +55,6 @@ public enum SheetEntrance { FromRight, FromBottom }
 // RubberBandScroll's own doc comment.
 public sealed class SlidingSheet : ContentControl
 {
-    // Matches ScreenStackPanel.EasingDurationMs - a sheet and a pushed screen
-    // are the same gesture as far as the user is concerned, so they should
-    // take the same time to arrive.
-    private const double EasingDurationMs = 280;
-
     public static readonly StyledProperty<bool> IsOpenProperty =
         AvaloniaProperty.Register<SlidingSheet, bool>(nameof(IsOpen));
 
@@ -365,7 +360,7 @@ public sealed class SlidingSheet : ContentControl
             return;
         }
 
-        var duration = TimeSpan.FromMilliseconds(EasingDurationMs);
+        var duration = TimeSpan.FromMilliseconds(ScreenEasing.DurationMs);
         IDisposable? easing = null;
 
         // The last frame's work, named so a finger landing mid-slide can run it
@@ -387,7 +382,7 @@ public sealed class SlidingSheet : ContentControl
         easing = Clock.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            apply(EaseOut(t));
+            apply(ScreenEasing.EaseOut(t));
 
             if (t >= 1.0)
                 Finish();
@@ -590,6 +585,4 @@ public sealed class SlidingSheet : ContentControl
 
         Ease(p => DragTo(from * (1 - p)), Settle);
     }
-
-    private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
 }

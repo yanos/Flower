@@ -267,6 +267,12 @@
 
   <!-- Dimmed behind a card raised over the screen (the action sheets). -->
   <SolidColorBrush x:Key="AppScrimBrush" Color="{DynamicResource PaletteScrim}" Opacity="0.4" />
+  <!-- Over something out of use for now: a cover being written, a page under
+       a question of its own. What is on it is AppOnArtBrush. -->
+  <SolidColorBrush x:Key="AppDimBrush" Color="{DynamicResource PaletteScrim}" Opacity="0.5" />
+  <!-- A small button on a cover, whatever the cover's colour; its icon is
+       AppOnArtBrush. -->
+  <SolidColorBrush x:Key="AppOnCoverButtonBrush" Color="{DynamicResource PaletteScrim}" Opacity="0.55" />
   <!-- Washed over the blur inside each frosted oval (FrostedBorder): the
        theme's surface, seen through. A cover still shows through, so words on it
        are ink (AppChromeBrush) - the muted grey falls to 3:1 there. -->

@@ -3,7 +3,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
-             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:controls="clr-namespace:Flower.Controls"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.PlaylistConflictView"
@@ -11,59 +10,30 @@
 
   <!-- The phone's PlaylistConflictWindow. A tap on the backdrop is Decide
        Later: it leaves both versions as they are. -->
-  <UserControl.Styles>
-    <Style Selector="Button.confirmAction">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="16,12" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="CornerRadius" Value="10" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid>
-    <Button Command="{Binding DecidePlaylistConflictLaterCommand}"
-            AutomationProperties.AccessibilityView="Raw"
-            Background="{DynamicResource AppScrimBrush}"
-            BorderThickness="0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch" />
+    <Button Classes="scrim" Command="{Binding DecidePlaylistConflictLaterCommand}" />
 
-    <Border VerticalAlignment="Bottom"
-            controls:SlidingSheet.IsCard="True"
-            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
-            CornerRadius="12,12,0,0"
-            Padding="20,20,20,28">
-      <ScrollViewer>
-      <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
-        <!-- Wraps rather than running off the edge: a name can be any length. -->
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-          <materialIcons:MaterialIcon Kind="PlaylistEdit" Width="24" Height="24" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Text="{Binding PlaylistConflict.Headline}"
-                     FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center"
-                     TextWrapping="Wrap" />
-        </Grid>
+    <controls:SheetCard Classes="question">
+      <controls:SheetQuestion Icon="PlaylistEdit"
+                              Title="{Binding PlaylistConflict.Headline}"
+                              Message="{Binding PlaylistConflict.Explanation}">
+        <StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Text="This device" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding PlaylistConflict.LocalSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding PlaylistConflict.RemoteName}" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding PlaylistConflict.RemoteSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
+          </StackPanel>
 
-        <TextBlock Text="{Binding PlaylistConflict.Explanation}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
-
-        <StackPanel Spacing="2">
-          <TextBlock Text="This device" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding PlaylistConflict.LocalSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
+          <Button Classes="sheetAnswer primary" Content="{Binding PlaylistConflict.KeepLocal}" Command="{Binding KeepLocalPlaylistCommand}" />
+          <Button Classes="sheetAnswer secondary" Command="{Binding KeepRemotePlaylistCommand}">
+            <TextBlock Text="{Binding PlaylistConflict.KeepRemote}" TextTrimming="CharacterEllipsis" />
+          </Button>
+          <Button Classes="sheetAnswer secondary" Content="Decide later" Command="{Binding DecidePlaylistConflictLaterCommand}" />
         </StackPanel>
-        <StackPanel Spacing="2">
-          <TextBlock Text="{Binding PlaylistConflict.RemoteName}" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding PlaylistConflict.RemoteSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
-        </StackPanel>
-
-        <Button Classes="confirmAction primary" Content="{Binding PlaylistConflict.KeepLocal}" Command="{Binding KeepLocalPlaylistCommand}" />
-        <Button Classes="confirmAction secondary" Command="{Binding KeepRemotePlaylistCommand}">
-          <TextBlock Text="{Binding PlaylistConflict.KeepRemote}" TextTrimming="CharacterEllipsis" />
-        </Button>
-        <Button Classes="confirmAction secondary" Content="Decide later" Command="{Binding DecidePlaylistConflictLaterCommand}" />
-      </StackPanel>
-      </ScrollViewer>
-    </Border>
+      </controls:SheetQuestion>
+    </controls:SheetCard>
   </Grid>
 </UserControl>

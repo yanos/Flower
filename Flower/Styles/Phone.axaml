@@ -1,0 +1,152 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:controls="clr-namespace:Flower.Controls">
+
+  <!-- What the phone's sheets and pages share. A sheet is a .scrim over the
+       screen, then a SheetCard (Controls/PhoneSheets.cs). -->
+
+  <!-- ── Sheets ──────────────────────────────────────────────────────── -->
+
+  <!-- The dimmed screen behind a card. A Button where a tap on it closes the
+       sheet; a Border where only the card's own buttons may answer. -->
+  <Style Selector="Border.scrim">
+    <Setter Property="Background" Value="{DynamicResource AppScrimBrush}"/>
+  </Style>
+  <Style Selector="Button.scrim">
+    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+    <Setter Property="Background" Value="{DynamicResource AppScrimBrush}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+  </Style>
+
+  <Style Selector="controls|SheetCard">
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}"/>
+    <Setter Property="CornerRadius" Value="12,12,0,0"/>
+  </Style>
+  <!-- Rows run edge to edge and pad themselves. -->
+  <Style Selector="controls|SheetCard.menu">
+    <Setter Property="Padding" Value="0,8,0,16"/>
+  </Style>
+  <Style Selector="controls|SheetCard.question">
+    <Setter Property="Padding" Value="20,20,20,28"/>
+  </Style>
+
+  <Style Selector="controls|SheetHeader">
+    <Setter Property="Margin" Value="20,8,8,8"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"/>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Name="TitleText"
+                       Text="{TemplateBinding Title}"
+                       FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold"
+                       TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Name="DetailText"
+                       Text="{TemplateBinding Detail}"
+                       FontSize="{DynamicResource PhoneText13}"
+                       Foreground="{DynamicResource AppTextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <Button Grid.Column="2"
+                  AutomationProperties.Name="Close"
+                  Classes="pill"
+                  Command="{TemplateBinding CloseCommand}">
+            <!-- .chrome itself: the card's .chromeIcons does not reach into a template. -->
+            <materialIcons:MaterialIcon Classes="chrome" Kind="Close" Width="22" Height="22" Opacity="0.7"/>
+          </Button>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <!-- A style, since Button.pill's own outranks a value in the template. -->
+  <Style Selector="controls|SheetHeader /template/ Button.pill">
+    <Setter Property="VerticalAlignment" Value="Top"/>
+  </Style>
+  <!-- Over a list, which needs the room more than a long name does. -->
+  <Style Selector="controls|SheetHeader.oneLine /template/ TextBlock#TitleText">
+    <Setter Property="TextWrapping" Value="NoWrap"/>
+  </Style>
+
+  <Style Selector="controls|SheetQuestion">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ScrollViewer>
+          <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
+            <!-- Wraps rather than running off the edge: a name can be any length. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <materialIcons:MaterialIcon Kind="{TemplateBinding Icon}" Width="24" Height="24" VerticalAlignment="Top"/>
+              <TextBlock Grid.Column="1"
+                         Text="{TemplateBinding Title}"
+                         FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold"
+                         VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </Grid>
+            <TextBlock Text="{TemplateBinding Message}"
+                       FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap"/>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"/>
+          </StackPanel>
+        </ScrollViewer>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="controls|SheetQuestion > StackPanel">
+    <Setter Property="Spacing" Value="14"/>
+  </Style>
+
+  <!-- An answer, the card's width: .primary for what is being asked, with
+       .danger where it takes something away, .secondary for the others. -->
+  <Style Selector="Button.sheetAnswer">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="16,12"/>
+    <Setter Property="FontSize" Value="{DynamicResource PhoneText16}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="CornerRadius" Value="10"/>
+  </Style>
+
+  <!-- A row of a menu sheet. One that takes something away says so in the
+       danger colour. -->
+  <Style Selector="controls|SheetCard Button.action">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Padding" Value="20,14"/>
+  </Style>
+  <Style Selector="controls|SheetCard Button.action TextBlock.danger">
+    <Setter Property="Foreground" Value="{DynamicResource AppDangerBrush}"/>
+  </Style>
+
+  <!-- ── Pages of cards (Settings, Info, the playlist editors) ───────── -->
+
+  <!-- Lighter than the page. Each page sets its own padding and margin. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}"/>
+    <Setter Property="CornerRadius" Value="18"/>
+    <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}"/>
+  </Style>
+  <Style Selector="TextBlock.cardTitle">
+    <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}"/>
+    <Setter Property="FontSize" Value="{DynamicResource PhoneText20}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <!-- A secondary action on a card: Button.secondary at the phone's size. -->
+  <Style Selector="Button.soft">
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="14,9"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.soft materialIcons|MaterialIcon">
+    <Setter Property="Width" Value="18"/>
+    <Setter Property="Height" Value="18"/>
+  </Style>
+</Styles>

@@ -7,14 +7,8 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False">
   <StackPanel Margin="20" Spacing="14">
-    <TextBlock x:Name="HeadlineText"
-               FontWeight="SemiBold"
-               FontSize="14"
-               TextWrapping="Wrap"/>
-    <TextBlock x:Name="ExplanationText"
-               TextWrapping="Wrap"
-               Opacity="0.75"
-               FontSize="12"/>
+    <TextBlock x:Name="HeadlineText" Classes="dialogTitle"/>
+    <TextBlock x:Name="ExplanationText" Classes="dialogText"/>
 
     <Border Classes="listFrame" Padding="10">
       <StackPanel Spacing="4">

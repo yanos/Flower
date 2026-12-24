@@ -28,9 +28,6 @@
     </Style>
     <!-- The page and its card, as Settings has them. -->
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="BoxShadow" Value="{DynamicResource AppButtonShadow}" />
       <Setter Property="Padding" Value="16" />
       <Setter Property="Margin" Value="16,8,16,0" />
     </Style>

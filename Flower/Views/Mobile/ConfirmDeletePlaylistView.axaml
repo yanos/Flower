@@ -3,7 +3,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
-             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:controls="clr-namespace:Flower.Controls"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.ConfirmDeletePlaylistView"
@@ -15,47 +14,18 @@
        ConfirmDeleteFileView, and deliberately not dismissible by a tap on the
        backdrop for the same reason: the two buttons are the only ways out of
        a destructive choice. -->
-  <UserControl.Styles>
-    <!-- The desktop dialog's two buttons (ConfirmDialogWindow): the ink fill
-         for what is being asked (Button.primary) - even when it takes
-         something away, since red is playback's and danger is said in words -
-         and the outline for Cancel (Button.secondary), with the corners every
-         button with words has. -->
-    <Style Selector="Button.deleteAction">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="16,12" />
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="CornerRadius" Value="10" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid>
-    <Border Background="{DynamicResource AppScrimBrush}" />
+    <Border Classes="scrim" />
 
-    <Border VerticalAlignment="Bottom"
-            controls:SlidingSheet.IsCard="True"
-            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
-            CornerRadius="12,12,0,0"
-            Padding="20,20,20,28">
-      <ScrollViewer>
-      <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
-        <!-- Wraps rather than running off the edge: a name can be any length. -->
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-          <materialIcons:MaterialIcon Kind="PlaylistRemove" Width="24" Height="24" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Text="{Binding ConfirmDeletePlaylistTitle}"
-                     FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center"
-                     TextWrapping="Wrap" />
-        </Grid>
-
-        <TextBlock Text="{Binding ConfirmDeletePlaylistMessage}"
-                   FontSize="{DynamicResource PhoneText14}" Opacity="0.85" TextWrapping="Wrap" />
-
-        <Button Classes="deleteAction primary danger" Content="Delete" Command="{Binding ConfirmDeletePlaylistCommand}" />
-        <Button Classes="deleteAction secondary" Content="Cancel" Command="{Binding CancelDeletePlaylistCommand}" />
-      </StackPanel>
-      </ScrollViewer>
-    </Border>
+    <controls:SheetCard Classes="question">
+      <controls:SheetQuestion Icon="PlaylistRemove"
+                              Title="{Binding ConfirmDeletePlaylistTitle}"
+                              Message="{Binding ConfirmDeletePlaylistMessage}">
+        <StackPanel>
+          <Button Classes="sheetAnswer primary danger" Content="Delete" Command="{Binding ConfirmDeletePlaylistCommand}" />
+          <Button Classes="sheetAnswer secondary" Content="Cancel" Command="{Binding CancelDeletePlaylistCommand}" />
+        </StackPanel>
+      </controls:SheetQuestion>
+    </controls:SheetCard>
   </Grid>
 </UserControl>

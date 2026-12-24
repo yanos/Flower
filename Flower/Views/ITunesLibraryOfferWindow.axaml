@@ -7,24 +7,15 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False">
   <StackPanel Margin="20" Spacing="14">
-    <TextBlock Text="Add your Apple Music/iTunes library?"
-               FontWeight="SemiBold"
-               FontSize="14"
-               TextWrapping="Wrap"/>
+    <TextBlock Text="Add your Apple Music/iTunes library?" Classes="dialogTitle"/>
     <StackPanel Spacing="6">
-      <TextBlock Text="Flower found a Music.app library on this Mac:"
-                 TextWrapping="Wrap"
-                 Opacity="0.75"
-                 FontSize="12"/>
+      <TextBlock Text="Flower found a Music.app library on this Mac:" Classes="dialogText"/>
       <!-- A path has no spaces to break at, so it is trimmed rather than
            wrapped, with the whole of it on hover. -->
       <TextBlock x:Name="FolderText"
                  TextTrimming="PathSegmentEllipsis"
                  FontSize="12"/>
-      <TextBlock Text="Flower plays its songs from that folder. Any of this can be changed later in Settings > Library."
-                 TextWrapping="Wrap"
-                 Opacity="0.75"
-                 FontSize="12"/>
+      <TextBlock Text="Flower plays its songs from that folder. Any of this can be changed later in Settings > Library." Classes="dialogText"/>
     </StackPanel>
 
     <!-- The same two imports as Settings > Library, and on by default for the

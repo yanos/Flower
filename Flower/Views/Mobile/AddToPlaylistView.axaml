@@ -14,10 +14,6 @@
 
   <UserControl.Styles>
     <Style Selector="Button.action">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="Padding" Value="20,8" />
     </Style>
     <!-- The full list's rows are pushed in under their folder, as the
@@ -83,12 +79,7 @@
 
   <Grid>
     <!-- Dimmed backdrop; tapping it dismisses the sheet -->
-    <Button Command="{Binding CloseSheetCommand}"
-            AutomationProperties.AccessibilityView="Raw"
-            Background="{DynamicResource AppScrimBrush}"
-            BorderThickness="0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch" />
+    <Button Classes="scrim" Command="{Binding CloseSheetCommand}" />
 
     <!-- Playlist picker card. Lifted clear of the keyboard, which comes up
          over the bottom of the screen where this sheet sits and covered the
@@ -98,14 +89,7 @@
          See Flower.Controls.SoftKeyboard. -->
     <!-- .chromeIcons: every icon on the card, the X included, in the
          frame's colour (App.axaml). -->
-    <Border VerticalAlignment="Bottom"
-            Classes="chromeIcons"
-            controls:SlidingSheet.IsCard="True"
-            controls:SoftKeyboard.AvoidOcclusion="True"
-            MaxHeight="420"
-            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
-            CornerRadius="12,12,0,0"
-            Padding="0,8,0,16">
+    <controls:SheetCard Classes="menu chromeIcons" controls:SoftKeyboard.AvoidOcclusion="True" MaxHeight="420">
       <DockPanel Margin="{DynamicResource SheetBottomInset}">
         <!-- The same header as the song and album menus (TrackActionsView,
              AlbumActionsView): the art and name of what is being added, with
@@ -113,52 +97,20 @@
              it came from a song's menu; otherwise the album, from the album
              menu or from the album screen's own actions. Only one of the two
              targets is ever set while this sheet is up. -->
-        <Grid DockPanel.Dock="Top"
-              IsVisible="{Binding ActionTarget, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
-              ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
-          <controls:AlbumArtView Grid.Column="0"
-                                  AlbumArt="{Binding ActionRow.AlbumArt}"
-                                  Width="52" Height="52" />
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{Binding ActionTarget.Title}"
-                       FontSize="{DynamicResource PhoneText16}"
-                       FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding ActionTarget.Artists}"
-                       FontSize="{DynamicResource PhoneText13}" Classes="quiet"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-          <Button Grid.Column="2"
-                  AutomationProperties.Name="Close"
-                  Classes="pill"
-                  VerticalAlignment="Top"
-                  Command="{Binding CloseSheetCommand}">
-            <materialIcons:MaterialIcon Kind="Close" Width="22" Height="22" Opacity="0.7" />
-          </Button>
-        </Grid>
-        <Grid DockPanel.Dock="Top"
-              IsVisible="{Binding AlbumActionTarget, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
-              ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
-          <controls:AlbumArtView Grid.Column="0"
-                                  AlbumArt="{Binding AlbumActionTarget.AlbumArt}"
-                                  Width="52" Height="52" />
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{Binding AlbumActionTarget.Name}"
-                       FontSize="{DynamicResource PhoneText16}"
-                       FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding AlbumActionTarget.Artist}"
-                       FontSize="{DynamicResource PhoneText13}" Classes="quiet"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-          <Button Grid.Column="2"
-                  AutomationProperties.Name="Close"
-                  Classes="pill"
-                  VerticalAlignment="Top"
-                  Command="{Binding CloseSheetCommand}">
-            <materialIcons:MaterialIcon Kind="Close" Width="22" Height="22" Opacity="0.7" />
-          </Button>
-        </Grid>
+        <controls:SheetHeader DockPanel.Dock="Top" Classes="oneLine"
+                              IsVisible="{Binding ActionTarget, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
+                              Title="{Binding ActionTarget.Title}"
+                              Detail="{Binding ActionTarget.Artists}"
+                              CloseCommand="{Binding CloseSheetCommand}">
+          <controls:AlbumArtView AlbumArt="{Binding ActionRow.AlbumArt}" Width="52" Height="52" />
+        </controls:SheetHeader>
+        <controls:SheetHeader DockPanel.Dock="Top" Classes="oneLine"
+                              IsVisible="{Binding AlbumActionTarget, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
+                              Title="{Binding AlbumActionTarget.Name}"
+                              Detail="{Binding AlbumActionTarget.Artist}"
+                              CloseCommand="{Binding CloseSheetCommand}">
+          <controls:AlbumArtView AlbumArt="{Binding AlbumActionTarget.AlbumArt}" Width="52" Height="52" />
+        </controls:SheetHeader>
 
         <ScrollViewer>
           <StackPanel>
@@ -184,6 +136,6 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
-    </Border>
+    </controls:SheetCard>
   </Grid>
 </UserControl>

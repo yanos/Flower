@@ -219,7 +219,7 @@ public sealed class HomeShelfRowsHost
         _sliding = Clock.Subscribe(elapsed =>
         {
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / SlideDurationMs);
-            var left = 1 - EaseOut(t);
+            var left = 1 - ScreenEasing.EaseOut(t);
             foreach (var (offset, from) in slides)
             {
                 offset.X = from.X * left;
@@ -277,6 +277,4 @@ public sealed class HomeShelfRowsHost
         var fadingIn = Math.Max(0, 1 - (SlideDurationMs - ms) / DetailsFadeInMs);
         return Math.Clamp(Math.Max(fadingOut, fadingIn), 0, 1);
     }
-
-    private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
 }

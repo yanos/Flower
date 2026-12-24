@@ -2,9 +2,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="Flower.Views.ArtworkViewer"
-             Background="Black"
+             Background="{DynamicResource ViewerBackgroundBrush}"
              Focusable="True"
              Opacity="0">
+
+  <!-- Black whatever the theme, and so the theme's scrim and on-art colours
+       at strengths of its own. -->
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="ViewerBackgroundBrush" Color="{DynamicResource PaletteScrim}" />
+    <SolidColorBrush x:Key="ViewerDimBrush" Color="{DynamicResource PaletteScrim}" Opacity="0.6" />
+    <SolidColorBrush x:Key="ViewerCaptionBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.7" />
+    <SolidColorBrush x:Key="ViewerGlassBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.2" />
+    <SolidColorBrush x:Key="ViewerGlassPressedBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.333" />
+  </UserControl.Resources>
 
   <UserControl.Transitions>
     <Transitions>
@@ -16,7 +26,7 @@
     <!-- Over black whatever the theme, as a photo is shown everywhere else on
          a phone: the words are white and the second button a light glass. -->
     <Style Selector="TextBlock.caption">
-      <Setter Property="Foreground" Value="#B3FFFFFF" />
+      <Setter Property="Foreground" Value="{DynamicResource ViewerCaptionBrush}" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="TextAlignment" Value="Center" />
@@ -41,14 +51,14 @@
       <Setter Property="Opacity" Value="0.35" />
     </Style>
     <Style Selector="Button.glass">
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
     <Style Selector="Button.glass /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#33FFFFFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{DynamicResource ViewerGlassBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
     <Style Selector="Button.glass:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#55FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource ViewerGlassPressedBrush}" />
     </Style>
   </UserControl.Styles>
 
@@ -64,7 +74,7 @@
             Classes="glass"
             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
             Click="Close_Click">
-      <materialIcons:MaterialIcon Kind="Close" Width="22" Height="22" Foreground="White" />
+      <materialIcons:MaterialIcon Kind="Close" Width="22" Height="22" Foreground="{DynamicResource AppOnArtBrush}" />
     </Button>
 
     <!-- The spinner turns while a cover downloads, in place of the
@@ -72,13 +82,13 @@
          it - dimmed, so it reads as taken rather than still on offer. -->
     <Panel Grid.Row="1" Margin="0,8">
       <Image x:Name="Picture" Stretch="Uniform" />
-      <Border x:Name="PictureDim" Background="#99000000" IsVisible="False" />
+      <Border x:Name="PictureDim" Background="{DynamicResource ViewerDimBrush}" IsVisible="False" />
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="20,0">
         <materialIcons:MaterialIcon x:Name="Spinner"
                                     Classes="spinning"
                                     Kind="Loading"
                                     Width="40" Height="40"
-                                    Foreground="White"
+                                    Foreground="{DynamicResource AppOnArtBrush}"
                                     IsVisible="False" />
         <TextBlock x:Name="Status" Classes="caption" IsVisible="False" />
       </StackPanel>
@@ -86,7 +96,7 @@
 
     <StackPanel Grid.Row="2" Spacing="12" Margin="20,8,20,16">
       <TextBlock x:Name="Caption" Classes="caption" />
-      <TextBlock x:Name="Detail" Classes="caption" FontSize="13" Foreground="#80FFFFFF" IsVisible="False" />
+      <TextBlock x:Name="Detail" Classes="caption" FontSize="13" Foreground="{DynamicResource AppOnArtMutedBrush}" IsVisible="False" />
       <!-- Only for a cover that is not the song's yet - one Find Online came
            back with - so taking it is a deliberate tap, never the sheet's own
            Save. The arrows either side step through what was found, as a
@@ -95,13 +105,13 @@
       <Grid x:Name="Choices" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="False">
         <Button Grid.Column="0" x:Name="PreviousButton" Classes="arrow glass" Click="Previous_Click"
                 ToolTip.Tip="Previous cover">
-          <materialIcons:MaterialIcon Kind="ChevronLeft" Width="26" Height="26" Foreground="White" />
+          <materialIcons:MaterialIcon Kind="ChevronLeft" Width="26" Height="26" Foreground="{DynamicResource AppOnArtBrush}" />
         </Button>
         <Button Grid.Column="1" x:Name="UseButton" Classes="choice primary" Click="Use_Click"
                 Content="Use this cover" />
         <Button Grid.Column="2" x:Name="NextButton" Classes="arrow glass" Click="Next_Click"
                 ToolTip.Tip="Next cover">
-          <materialIcons:MaterialIcon Kind="ChevronRight" Width="26" Height="26" Foreground="White" />
+          <materialIcons:MaterialIcon Kind="ChevronRight" Width="26" Height="26" Foreground="{DynamicResource AppOnArtBrush}" />
         </Button>
       </Grid>
     </StackPanel>

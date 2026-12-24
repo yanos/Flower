@@ -112,10 +112,10 @@
               Margin="0,7,7,0"
               HorizontalAlignment="Right" VerticalAlignment="Top"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-              Background="#8C000000"
+              Background="{DynamicResource AppOnCoverButtonBrush}"
               BorderThickness="0"
               Click="Dismiss_Click">
-        <materialIcons:MaterialIcon Kind="Close" Width="16" Height="16" Foreground="White" />
+        <materialIcons:MaterialIcon Kind="Close" Width="16" Height="16" Foreground="{DynamicResource AppOnArtBrush}" />
       </Button>
     </Panel>
     <ProgressBar x:Name="ProgressLine"

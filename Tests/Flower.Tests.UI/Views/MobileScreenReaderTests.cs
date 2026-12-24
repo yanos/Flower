@@ -7,6 +7,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
@@ -42,6 +43,11 @@ public class MobileScreenReaderTests : PinnedDataDirectory
             _vm = MainViewModelHarness.BuildMobile(new Library(tracks), new MainPlaylist(tracks));
             _window = new Window { Width = 400, Height = 800, Content = new MobileMainView { DataContext = Vm } };
             _window.Styles.Add(new FluentTheme());
+            // A sheet's X, and its backdrop being left out, are in here.
+            _window.Styles.Add(new StyleInclude(new Uri("avares://Flower/"))
+            {
+                Source = new Uri("avares://Flower/Styles/Phone.axaml"),
+            });
             _window.Show();
             Vm.SelectTabCommand.Execute(nameof(MobileTab.Songs));
             Vm.PlaylistControl.Play(tracks[0]);
