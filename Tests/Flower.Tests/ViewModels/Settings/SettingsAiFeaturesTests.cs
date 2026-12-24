@@ -26,6 +26,7 @@ public class SettingsAiFeaturesTests
     {
         public SettingsSnapshot Snapshot { get; set; } = new() { VibeEnabled = true, VibeClipsPerSong = 6 };
         public Exception? StatusFailure { get; set; }
+        public Exception? RetryFailure { get; set; }
         public VibeStatusDto Status { get; set; } = Report("UpToDate");
         public List<SettingsDraft> Saved { get; } = [];
         public int Retries { get; private set; }
@@ -46,6 +47,8 @@ public class SettingsAiFeaturesTests
 
         public Task<VibeStatusDto> RetryVibeAsync(CancellationToken ct = default)
         {
+            if (RetryFailure is { } failure)
+                return Task.FromException<VibeStatusDto>(failure);
             Retries++;
             Status = Report("Analysing");
             return Task.FromResult(Status);
@@ -143,6 +146,18 @@ public class SettingsAiFeaturesTests
         Assert.False(settings.AiFeatures.CanEditVibe);
         Assert.Contains("Update it", settings.AiFeatures.StatusError);
         Assert.Null(settings.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task A_retry_the_server_never_answers_says_so()
+    {
+        var (_, settings) = await OpenAsync(b =>
+            b.RetryFailure = new TaskCanceledException("HttpClient.Timeout elapsing", new TimeoutException()));
+
+        await settings.AiFeatures.RetryCommand.ExecuteAsync(null);
+
+        Assert.Contains("Couldn't retry", settings.AiFeatures.StatusError);
+        Assert.DoesNotContain("HttpClient", settings.AiFeatures.StatusError);
     }
 
     [Fact]

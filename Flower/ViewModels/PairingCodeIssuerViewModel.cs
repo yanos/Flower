@@ -101,7 +101,7 @@ public sealed class PairingCodeIssuerViewModel : ViewModelBase
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not issue a pairing code on {Device}", server);
-            Error = ex is ServerAdminException ? ex.Message : "Could not reach that server.";
+            Error = ex is ServerAdminException ? ex.Message : ServerFailure.Unreachable;
         }
         finally
         {

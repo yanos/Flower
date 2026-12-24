@@ -149,7 +149,7 @@ public sealed class ServerAdministrationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not open the settings page for {Device}", device.BaseUri);
-            OpenError = ex is ServerAdminException ? ex.Message : "Could not reach that server.";
+            OpenError = ex is ServerAdminException ? ex.Message : ServerFailure.Unreachable;
         }
         finally
         {

@@ -120,10 +120,10 @@ public class AppUpdatesTests
         var updates = Updates(updater, new AppSettings());
 
         await updates.CheckIfDueAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain("offline", updates.Status);
+        Assert.DoesNotContain("Couldn't check", updates.Status);
 
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)updates.CheckNowCommand).ExecuteAsync(null);
-        Assert.Contains("offline", updates.Status);
+        Assert.Contains("internet connection", updates.Status);
     }
 
     [Fact]

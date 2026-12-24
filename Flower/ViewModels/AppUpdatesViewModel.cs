@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -250,6 +251,12 @@ public sealed class AppUpdatesViewModel : ViewModelBase
     public Task CheckIfDueAsync(CancellationToken ct = default) =>
         IsDue ? CheckAsync(manual: false, ct) : Task.CompletedTask;
 
+    // No status code means nothing answered at all.
+    private static string Reason(Exception ex) =>
+        ex is HttpRequestException { StatusCode: null } || ServerFailure.IsTimeout(ex)
+            ? "Check the internet connection, then try again."
+            : ex.Message;
+
     // A failed check leaves LastUpdateCheck where it was, so the next poll
     // tries again rather than a day later. Only one asked for by hand says
     // why in Settings; an automatic one that fails offline is not news.
@@ -290,7 +297,7 @@ public sealed class AppUpdatesViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Checking for updates failed");
-            Status = manual ? $"Couldn't check for updates: {ex.Message}" : DescribeLastCheck();
+            Status = manual ? $"Couldn't check for updates. {Reason(ex)}" : DescribeLastCheck();
         }
         finally
         {
@@ -338,7 +345,7 @@ public sealed class AppUpdatesViewModel : ViewModelBase
         {
             _logger.LogWarning(ex, "Installing Flower {Version} failed", update.Version);
             IsInstalling = false;
-            InstallStatus = $"Couldn't install Flower {update.Version}: {ex.Message}";
+            InstallStatus = $"Couldn't install Flower {update.Version}. {Reason(ex)}";
         }
     }
 

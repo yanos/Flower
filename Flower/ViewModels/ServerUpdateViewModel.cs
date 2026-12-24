@@ -157,9 +157,9 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         {
             await AskAsync(ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            Say($"Couldn't ask the server about updates: {ex.Message}");
+            Say($"Couldn't ask the server about updates. {ServerFailure.Describe(ex)}");
         }
     }
 
@@ -176,7 +176,7 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
             await AskAsync(ct);
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
             return false;
         }
@@ -211,9 +211,9 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         {
             await CheckAsync(force: true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            Say($"Couldn't ask the server about updates: {ex.Message}");
+            Say($"Couldn't ask the server about updates. {ServerFailure.Describe(ex)}");
         }
     }
 
@@ -242,9 +242,9 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         {
             Show(await backend.SetServerUpdateChannelAsync(channel));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            Say($"Couldn't change the update channel: {ex.Message}");
+            Say($"Couldn't change the update channel. {ServerFailure.Describe(ex)}");
         }
         finally
         {
@@ -291,9 +291,9 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
             Show(before);
             await FollowAsync(before.InstanceId, before.Version);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            Say($"Couldn't {what}: {ex.Message}");
+            Say($"Couldn't {what}. {ServerFailure.Describe(ex)}");
         }
         finally
         {

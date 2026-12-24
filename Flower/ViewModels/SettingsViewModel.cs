@@ -764,7 +764,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             _libraryStatus = await _backend.GetLibraryStatusAsync(ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
             _logger?.LogDebug(ex, "Could not read how the server's library stands");
         }
@@ -786,7 +786,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 await RefreshDevicesAsync(ct);
             await RefreshLibraryStatusAsync(ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
             _logger?.LogDebug(ex, "Could not refresh the server's page");
         }
@@ -1359,7 +1359,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (Exception ex)
         {
             if (fromScratch && requestId == _logRequestId)
-                ShowLogPlaceholder($"(could not read this log: {ex.Message})");
+                ShowLogPlaceholder($"(could not read this log: {ServerFailure.Describe(ex)})");
         }
     }
 
@@ -1589,6 +1589,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private void Fail(Exception ex)
     {
         _logger?.LogWarning(ex, "A settings operation failed: {Message}", ex.Message);
-        ErrorMessage = ex.Message;
+        ErrorMessage = ServerFailure.Describe(ex);
     }
 }

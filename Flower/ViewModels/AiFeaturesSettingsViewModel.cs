@@ -373,9 +373,9 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
             _timer?.Stop();
             StatusError = "This server's version has no semantic audio. Update it to turn these on.";
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            StatusError = _status == null ? $"Couldn't read how far the analysis is: {ex.Message}" : null;
+            StatusError = _status == null ? $"Couldn't read how far the analysis is. {ServerFailure.Describe(ex)}" : null;
         }
     }
 
@@ -386,9 +386,9 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         {
             Show(await _backend.RetryVibeAsync());
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            StatusError = $"Couldn't retry: {ex.Message}";
+            StatusError = $"Couldn't retry. {ServerFailure.Describe(ex)}";
         }
     }
 
@@ -406,9 +406,9 @@ public sealed partial class AiFeaturesSettingsViewModel : ViewModelBase
         {
             Show(await _backend.SetVibePausedAsync(paused));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ServerFailure.IsCancelled(ex))
         {
-            StatusError = paused ? $"Couldn't pause: {ex.Message}" : $"Couldn't resume: {ex.Message}";
+            StatusError = $"Couldn't {(paused ? "pause" : "resume")}. {ServerFailure.Describe(ex)}";
         }
         finally
         {

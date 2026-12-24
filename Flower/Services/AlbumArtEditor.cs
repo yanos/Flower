@@ -287,7 +287,7 @@ public sealed class AlbumArtEditor(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not change the album art for {ArtIds} on {Server}", string.Join(',', artIds), device.BaseUri);
-            return (null, ex is ServerAdminException ? ex.Message : "Could not reach that server.");
+            return (null, ex is ServerAdminException ? ex.Message : ServerFailure.Unreachable);
         }
     }
 

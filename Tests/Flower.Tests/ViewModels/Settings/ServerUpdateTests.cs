@@ -40,6 +40,7 @@ public class ServerUpdateTests
         // What each poll finds, in order, and Status once they are used up.
         public Queue<Func<ServerUpdateDto>> Polls { get; } = new();
         public Exception? ChannelFailure { get; set; }
+        public Exception? RestartFailure { get; set; }
         public int Installs { get; private set; }
         public int Restarts { get; private set; }
 
@@ -65,6 +66,8 @@ public class ServerUpdateTests
         public override Task<ServerUpdateDto> RestartServerAsync(CancellationToken ct = default)
         {
             Restarts++;
+            if (RestartFailure is { } failure)
+                return Task.FromException<ServerUpdateDto>(failure);
             return Task.FromResult(Status with { InstanceId = "before" });
         }
     }
@@ -193,6 +196,33 @@ public class ServerUpdateTests
         Assert.Equal(1, backend.Restarts);
         Assert.Contains("restarted", page.StatusText);
     }
+
+    // HttpClient's own timeout is a TaskCanceledException, which once passed
+    // for the page being left: nothing was said and "Restarting…" stayed up.
+    [Fact]
+    public async Task A_restart_the_server_never_answers_says_so()
+    {
+        var backend = new Backend { RestartFailure = TimedOut() };
+        var page = await OpenAsync(backend);
+
+        await RestartAsync(page);
+        await RestartAsync(page);
+
+        Assert.Contains("Couldn't restart the server", page.StatusText);
+        Assert.False(page.IsBusy);
+    }
+
+    [Fact]
+    public async Task A_quiet_check_that_times_out_is_only_a_failed_check()
+    {
+        var backend = new Backend();
+        var page = await OpenAsync(backend);
+        backend.Polls.Enqueue(() => throw TimedOut());
+
+        Assert.False(await page.CheckQuietlyAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static TaskCanceledException TimedOut() => new("HttpClient.Timeout elapsing", new TimeoutException());
 
     [Fact]
     public async Task Restarting_needs_no_update()

@@ -37,7 +37,7 @@ public static class TaskExtensions
             {
                 await task.ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ServerFailure.IsCancelled(ex))
             {
             }
             catch (Exception ex)
