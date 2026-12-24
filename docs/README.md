@@ -33,6 +33,7 @@ These files contain design notes, plans and completed reviews. Use the guides ab
 - [Updates](UPDATES-PLAN.md)
 - [Library sync](SYNC-PLAN.md)
 - [Playlist sync](PLAYLIST-SYNC-PLAN.md)
+- [Smart playlist editor](SMART-PLAYLIST-EDITOR-PLAN.md)
 - [Vibe Playlists and Endless Play](VIBE-PLAYLIST-PLAN.md)
 - [Online metadata](ONLINE-METADATA-PLAN.md)
 - [Remote-access implementation](REMOTE-ACCESS.md)

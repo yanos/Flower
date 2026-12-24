@@ -61,6 +61,7 @@ is left. Read the relevant one before touching that area.
 - `SETTINGS-REDESIGN-PLAN.md` — Settings as a page in the main window and a page for the server (devices, removed songs, logs); built for desktop and browser, the phone keeps its own layout; mockups in `.impeccable/mocks/settings/`.
 - `UPDATES-PLAN.md` — update channels (Stable, Beta, Dev), Install on the desktops, updating and restarting the server from an administrator's app.
 - `PLAYLIST-SYNC-PLAN.md` — lasting playlist entries, server revisions and three-way merge; fixes UF-18 to UF-24. All three phases are built.
+- `SMART-PLAYLIST-EDITOR-PLAN.md` — the smart playlist editor as a page for desktop and browser, designed and not built: one line with a menu of the library's own values and counts; the phone keeps its sheet; mockups in `.impeccable/mocks/smart-playlist/`.
 - `AUDIO-QUALITY-PLAN.md` — render-path defects and PCM-level tests, the float pipeline and output stage, and the audiophile features (EQ, gapless, hi-res, DSD, low latency); what is left is at the top.
 - `VIBE-PLAYLIST-PLAN.md` — Vibe Playlists and Endless Play (CLAP via ONNX Runtime in `Flower.SemanticAudio.Onnx`, engine in `Flower.Core/SemanticAudio/`).
 - `ONLINE-METADATA-PLAN.md` — lyrics, artist pictures, popularity (`OnlineMetadataEngine`).
