@@ -43,6 +43,8 @@ public partial class MobileMainView : UserControl
 
         SizeChanged += (_, _) => ArrangePills();
         TabGrid.SizeChanged += (_, _) => FitTabNames();
+        MiniPlayerPlayPause.Width = MiniPlayerPlayPause.Height = LeastTarget;
+        MiniPlayerNext.MinWidth = MiniPlayerNext.MinHeight = LeastTarget;
 
         MiniPlayerHost.RenderTransform = _miniPlayerTransform;
         _ = new SwipeUpGesture(MiniPlayerOval, () => (DataContext as MobileMainViewModel)?.OpenNowPlayingCommand.Execute(null));
@@ -545,6 +547,9 @@ public partial class MobileMainView : UserControl
     private const double MostTabNameInRow = 13;
     private const double TabNameSides = 3;
 
+    // The least a finger is asked to hit: each platform's own guideline.
+    private static readonly double LeastTarget = OperatingSystem.IsAndroid() ? 48 : 44;
+
     private void FitTabNames()
     {
         var tabs = TabGrid.Children.OfType<TabButton>().ToList();
@@ -560,19 +565,29 @@ public partial class MobileMainView : UserControl
             TabBar.Classes.Contains("inRow") ? MostTabNameInRow : MostTabName);
         var size = Math.Min(wanted, (column - 1) / longest);
 
-        var larger = size > usual && _tabsSource?.ShowTabLabels != false;
+        var iconsOnly = _tabsSource?.ShowTabLabels == false;
+        var larger = size > usual && !iconsOnly;
+        var usualWidth = tabs.Count > MobileTabs.RoomyShown ? 45d : 52d;
+        var width = Math.Min(column, Math.Max(LeastTarget,
+            larger ? Math.Max(52, longest * size + 2 * TabNameSides) : usualWidth));
         for (var i = 0; i < tabs.Count; i++)
         {
             if (larger)
-            {
                 names[i].FontSize = size;
-                tabs[i].Width = Math.Min(column, Math.Max(52, longest * size + 2 * TabNameSides));
-            }
             else
-            {
                 names[i].ClearValue(TextBlock.FontSizeProperty);
+
+            var widened = larger || LeastTarget > usualWidth;
+            if (widened)
+                tabs[i].Width = width;
+            else
                 tabs[i].ClearValue(WidthProperty);
-            }
+
+            // Without its name a tab is a circle.
+            if (widened && iconsOnly)
+                tabs[i].Height = width;
+            else
+                tabs[i].ClearValue(HeightProperty);
         }
     }
 

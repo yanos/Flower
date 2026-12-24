@@ -741,18 +741,22 @@
         </Button>
         <!-- Play/Pause as a bare glyph, no ring, the size and ink of Next
              beside it (Button.playPause). -->
-        <controls:PlayPauseButton Grid.Column="1"
+        <controls:PlayPauseButton x:Name="MiniPlayerPlayPause"
+                                  Grid.Column="1"
                                   Command="{Binding ToggleMiniPlayerCommand}"
                                   IsPlaying="{Binding PlaylistControl.IsPlaying}"
                                   Width="44" Height="44"
                                   GlyphSize="28"
                                   RingThickness="0"
                                   VerticalAlignment="Center" />
-        <Button Grid.Column="2"
+        <Button x:Name="MiniPlayerNext"
+                Grid.Column="2"
                 Classes="pill"
                 Command="{Binding NextTrackCommand}"
                 AutomationProperties.Name="Next"
                 Padding="8"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
                 VerticalAlignment="Center">
           <materialIcons:MaterialIcon Kind="SkipNext" Width="28" Height="28" />
         </Button>
