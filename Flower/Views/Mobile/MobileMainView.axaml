@@ -199,6 +199,18 @@
     <Style Selector="Button.tab.compact.iconsOnly">
       <Setter Property="Height" Value="45" />
     </Style>
+    <!-- On its side the phone has the mini player and the tabs in one row, as
+         tall as the mini player (ArrangePills). -->
+    <Style Selector="Grid#TabBar.inRow Button.tab">
+      <Setter Property="Height" Value="48" />
+    </Style>
+    <Style Selector="Grid#TabBar.inRow Button.tab.iconsOnly">
+      <Setter Property="Width" Value="48" />
+    </Style>
+    <Style Selector="Grid#TabBar.inRow Button.tab.compact.iconsOnly">
+      <Setter Property="Width" Value="45" />
+      <Setter Property="Height" Value="45" />
+    </Style>
     <Style Selector="Button.tab.iconsOnly TextBlock">
       <Setter Property="IsVisible" Value="False" />
     </Style>
@@ -657,6 +669,10 @@
                  TextTrimming="CharacterEllipsis" />
     </controls:FrostedBorder>
 
+    <!-- One over the other, or side by side when the phone is on its side -
+         see ArrangePills. -->
+    <StackPanel x:Name="Pills" Spacing="8">
+
     <!-- Mini player - an oval of its own, with the same floating look and the
          same length as the tabs under it: one shape repeated, rather than two
          that are nearly the same width. Its art is round to sit in the oval's
@@ -849,6 +865,7 @@
     </Grid>
     </controls:FrostedBorder>
     </Grid>
+    </StackPanel>
     </StackPanel>
 
     <!-- Track actions (row "..." menu) and Track Info sheets -->

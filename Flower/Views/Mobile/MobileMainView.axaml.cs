@@ -8,6 +8,7 @@ using Avalonia.Controls.Platform;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -36,6 +37,8 @@ public partial class MobileMainView : UserControl
         AddHandler(PointerPressedEvent, DismissKeyboardOnEmptyTap, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(ScrollGestureEvent, DismissKeyboardOnScroll, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerPressedEvent, CloseEmptyFilterOnPressElsewhere, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        SizeChanged += (_, _) => ArrangePills();
 
         MiniPlayerHost.RenderTransform = _miniPlayerTransform;
         NowPlayingSheet.PropertyChanged += (_, e) =>
@@ -211,8 +214,8 @@ public partial class MobileMainView : UserControl
     // closes, both alongside the sheet's own slide rather than after it: the
     // oval is drawn over the sheet, so there is nothing to wait for.
     //
-    // It comes to rest centred on the tab oval, which is taller and the same
-    // length, so it is wholly behind it. Faded out over the end of the way down
+    // It comes to rest centred on the tab oval, which is at least its size, so
+    // it is wholly behind it - sideways, when the two are in one row. Faded out over the end of the way down
     // and in over the start of the way up, or its shadow would still ring the
     // tab oval while it sits there. A RenderTransform rather than a margin, so
     // BottomChrome keeps its height and ScreenScrollInset does not move under
@@ -229,8 +232,19 @@ public partial class MobileMainView : UserControl
     private readonly TranslateTransform _miniPlayerTransform = new();
 
     // From where the mini player sits to centred on the tab oval. Both are
-    // children of BottomChrome, so their bounds share one origin.
-    private double MiniPlayerTuckDepth => TabBar.Bounds.Center.Y - MiniPlayerHost.Bounds.Center.Y;
+    // children of Pills, so their bounds share one origin.
+    private Vector MiniPlayerTuck => TabBar.Bounds.Center - MiniPlayerHost.Bounds.Center;
+
+    // How much of that way it has gone.
+    private double _miniPlayerTucked;
+
+    private void PlaceMiniPlayer()
+    {
+        var tuck = MiniPlayerTuck;
+        _miniPlayerTransform.X = tuck.X * _miniPlayerTucked;
+        _miniPlayerTransform.Y = tuck.Y * _miniPlayerTucked;
+        MiniPlayerHost.Opacity = Math.Clamp((1 - _miniPlayerTucked) / MiniPlayerFadeShare, 0, 1);
+    }
 
     private IDisposable? _miniPlayerEasing;
 
@@ -239,23 +253,20 @@ public partial class MobileMainView : UserControl
         _miniPlayerEasing?.Dispose();
         MiniPlayerHost.IsHitTestVisible = !tucked;
 
-        var from = _miniPlayerTransform.Y;
+        var from = _miniPlayerTucked;
+        var to = tucked ? 1 : 0;
 
         _miniPlayerEasing = AnimationClock.Current.Subscribe(elapsed =>
         {
-            // Read every frame rather than once: a mini player that has only
-            // just appeared (a track started a moment ago) has not been laid
-            // out yet when the sheet opens, and its bounds say it is nowhere.
-            var depth = MiniPlayerTuckDepth;
-            var to = tucked ? depth : 0;
             var t = Math.Min(1.0, elapsed.TotalMilliseconds / MiniPlayerTuckMs);
             var p = 1 - Math.Pow(1 - t, 3);
-            _miniPlayerTransform.Y = from + (to - from) * p;
-
-            // Opacity off how far down it is rather than off time, so a reversal
-            // halfway through picks up the fade where the slide actually is.
-            var down = depth > 0 ? _miniPlayerTransform.Y / depth : (tucked ? 1 : 0);
-            MiniPlayerHost.Opacity = Math.Clamp((1 - down) / MiniPlayerFadeShare, 0, 1);
+            // The way there is read every frame rather than once: a mini player
+            // that has only just appeared (a track started a moment ago) has not
+            // been laid out yet when the sheet opens, and its bounds say it is
+            // nowhere. The fade goes by how far it is, not by time, so a
+            // reversal halfway picks it up where the slide is.
+            _miniPlayerTucked = from + (to - from) * p;
+            PlaceMiniPlayer();
 
             if (t >= 1.0)
             {
@@ -287,8 +298,56 @@ public partial class MobileMainView : UserControl
     {
         _bottomChromeHeight = e.NewSize.Height;
         UpdateScreenScrollInset();
-        if (NowPlayingSheet.IsOpen && _miniPlayerEasing == null)
-            _miniPlayerTransform.Y = MiniPlayerTuckDepth;
+        PlaceMiniPlayer();
+    }
+
+    // ── The two pills, stacked or in a row ────────────────────────────────
+    //
+    // Stacked, they took a third of a phone on its side, so there they share
+    // one row, the tabs a little the wider for their names.
+    private const double LeastRowWidth = 600;
+    private const double MostRowHeight = 500;
+    private const double MostRowLength = 760;
+    private const double RowPillHeight = 56;
+    private const double TabPillHeight = 68;
+    private const double TabShareOfRow = 0.57;
+
+    public static bool PillsShareARow(Size screen) =>
+        screen.Width >= LeastRowWidth && screen.Height is > 0 and < MostRowHeight;
+
+    private void ArrangePills()
+    {
+        // Not the whole bottom inset: the home indicator is a thin line at the
+        // very bottom of that inset, so the oval can come most of the way down
+        // into it before it crowds it. On a phone with no inset at all it
+        // still floats clear of the edge.
+        var bottom = Math.Max(TabBarMinimumBottomMargin, _safeArea.Bottom - TabBarInsetOverlap);
+        var inRow = PillsShareARow(Bounds.Size);
+        TabBar.Classes.Set("inRow", inRow);
+        TabOval.Height = inRow ? RowPillHeight : TabPillHeight;
+        TabOval.CornerRadius = new CornerRadius(TabOval.Height / 2);
+
+        if (inRow)
+        {
+            var length = Math.Min(Bounds.Width - _safeArea.Left - _safeArea.Right - 24, MostRowLength) - Pills.Spacing;
+            Pills.Orientation = Orientation.Horizontal;
+            Pills.HorizontalAlignment = HorizontalAlignment.Center;
+            TabBar.Width = Math.Floor(length * TabShareOfRow);
+            MiniPlayerHost.Width = length - TabBar.Width;
+            TabBar.Margin = MiniPlayerHost.Margin = new Thickness(0, 0, 0, bottom);
+        }
+        else
+        {
+            // 12 to each side of both: the two ovals are the same length, which
+            // takes the same margin as well as the same star columns - see
+            // MobileMainView.axaml's comment on either of them.
+            Pills.Orientation = Orientation.Vertical;
+            Pills.HorizontalAlignment = HorizontalAlignment.Stretch;
+            TabBar.Width = MiniPlayerHost.Width = double.NaN;
+            TabBar.Margin = new Thickness(12, 0, 12, bottom);
+            MiniPlayerHost.Margin = new Thickness(12, 0);
+        }
+        UpdateNowPlayingInset();
     }
 
     private double _bottomChromeHeight;
@@ -386,15 +445,7 @@ public partial class MobileMainView : UserControl
         Resources["StatusBarInset"] = new Thickness(0, safeArea.Top, 0, 0);
         Resources["HeaderBlurHeight"] = safeArea.Top + ScreenSlot.HeaderHeight;
         UpdateScreenScrollInset();
-        // Not the whole bottom inset: the home indicator is a thin line at the
-        // very bottom of that inset, so the oval can come most of the way down
-        // into it before it crowds it. On a phone with no inset at all it
-        // still floats clear of the edge.
-        // 12 to each side, the mini player's own margin: the two ovals are the
-        // same length, which takes the same margin as well as the same star
-        // columns - see MobileMainView.axaml's comment on either of them.
-        TabBar.Margin = new Thickness(12, 0, 12, Math.Max(TabBarMinimumBottomMargin, safeArea.Bottom - TabBarInsetOverlap));
-        UpdateNowPlayingInset();
+        ArrangePills();
 
         // Every sheet's background runs down to the very bottom edge, under
         // the home indicator, and only what is on it keeps clear of the inset -

@@ -93,6 +93,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     // and a gap above them. A constant rather than ScreenScrollInset's bottom,
     // which grows when the first song starts and would resize the cover with it.
     private const double BottomChrome = 152;
+    private const double BottomChromeInARow = 84;
 
     // The stacked header under its art - name, artist, buttons - and two songs.
     private const double RoomUnderStackedArt = 233;
@@ -154,7 +155,7 @@ public partial class TrackListScreenView : UserControl, ITrackRowHost
     private void SizeArt()
     {
         var top = GetValue(ScrollInsetProperty).Top;
-        var room = Bounds.Height - top - BottomChrome;
+        var room = Bounds.Height - top - (MobileMainView.PillsShareARow(Bounds.Size) ? BottomChromeInARow : BottomChrome);
         IsWideAlbumLayout = Bounds.Width >= WideAlbumLayoutMinWidth;
         PinnedArtMargin = new Thickness(16, top + PinnedArtTopGap, 16, 0);
         PinnedArtSize = Math.Max(0, Math.Min(room - PinnedArtTopGap, Bounds.Width * PinnedArtMaxWidthFraction));
