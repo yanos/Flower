@@ -240,7 +240,7 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 
 **The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.
 
-**The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, or from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it.
+**The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it, or from the desktop's open album (`ArtBackdrop.CardTint`), pale in light and deep in dark, with ink over it. A black-and-white or missing cover tints nothing.
 
 **The One Source Rule.** A colour value lives only in `Theme.axaml`, as a palette colour with a light and a dark value under one name. A fainter version of a colour is that colour at an opacity, never a second value. The browser's loading page (`Flower.Web/wwwroot/app.css`) is the only restatement.
 
@@ -333,13 +333,15 @@ Track rows are 34px high, with no dividers. The cover column sits outside the ro
 
 ### Cards and sheets
 - **Album card:** a cover with 6px corners, a Geist SemiBold title at 15px to 17px, and a Muted artist line. A 4px Velvet progress line appears when the album is partly heard (Continue Playing).
-- **Expanded album card:** 18px corners, a Newsreader title at 28px, and a compact track table with 12px Medium headings.
+- **Open album** (`OpenAlbumOutline`, `AlbumDetails`): the tile and the card under it are one shape, the tile being the tab: 14px corners on the tab, 18px on the card, 10px where they meet. It takes its cover's colour, or Hover with a Control Border outline when the cover has none or Settings > Appearance > Tint open albums is off. Inside: a 160px cover, a 26px Newsreader title, the artist, year, count and length on one line, Play and Shuffle at the right, and 35px song rows, in two columns from 720px for an album of more than six songs. A compilation names each song's artist and stays in one column.
+- **Album on the Artists page:** the same `AlbumDetails` in a Linen card, with a 220px cover and never tinted.
+- **Song rows on a card:** washes of ink rather than fixed greys, so they read on any tint: 9% under the pointer, 14% playing, 20% picked. Small text is Ink Soft instead of Muted, and ink on a playing or picked row.
 - **Sheet (phone):** Surface with 12px top corners, padded 20px and 28px at the bottom, over a 40% black scrim.
 - **List frame** (`Border.listFrame`): Surface, 1px Control Border, 10px corners, 4px padding.
 
 ### Focus and motion
 - **Focus:** Fluent's default focus visual. Flower does not restyle it.
-- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). The spinner turns once a second. The app does not yet honour the OS reduce-motion setting, although PRODUCT.md commits to it.
+- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). An album opening under its row takes 380ms and closing 260ms, eased in and out, with the page's scroll part of the same motion (`ExpansionReveal`). The spinner turns once a second. The app does not yet honour the OS reduce-motion setting, although PRODUCT.md commits to it.
 
 ## Do's and Don'ts
 

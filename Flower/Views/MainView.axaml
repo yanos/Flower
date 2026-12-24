@@ -1049,76 +1049,7 @@
                           CornerRadius="18"
                           Padding="28"
                           Margin="0,0,0,28">
-                    <Grid ColumnDefinitions="220,*" ColumnSpacing="32">
-                      <StackPanel Grid.Column="0" Spacing="14" VerticalAlignment="Top">
-                        <controls:AlbumArtView AlbumArt="{Binding Tile.AlbumArt}"
-                                               Width="220" Height="220"/>
-                        <StackPanel Spacing="4">
-                          <TextBlock Classes="sectionTitle"
-                                     Text="{Binding Tile.Name}"
-                                     FontSize="22"
-                                     ToolTip.Tip="{Binding Tile.Name}"/>
-                          <TextBlock Text="{Binding Meta}"
-                                     FontSize="13"
-                                     TextWrapping="Wrap"
-                                     Foreground="{DynamicResource AppTextSecondaryBrush}"/>
-                        </StackPanel>
-                        <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
-                          <Button Classes="play pagePlay"
-                                  Click="ArtistAlbumPlay_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <materialIcons:MaterialIcon Kind="Play" Width="20" Height="20"/>
-                              <TextBlock Text="Play" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                          </Button>
-                          <Border Classes="outlined" Width="44" Height="44">
-                            <Button Classes="pill" Padding="12" HorizontalAlignment="Center"
-                                    ToolTip.Tip="Shuffle album"
-                                    Click="ArtistAlbumShuffle_Click">
-                              <materialIcons:MaterialIcon Classes="chrome" Kind="Shuffle" Width="18" Height="18"/>
-                            </Button>
-                          </Border>
-                          <!-- The album's own indicator, shown while it has
-                               songs to fetch (TrackDownloadButton). -->
-                          <Border Classes="outlined" Width="44" Height="44"
-                                  IsVisible="{Binding #AlbumCardDownload.IsVisible}">
-                            <controls:TrackDownloadButton x:Name="AlbumCardDownload"
-                                                          DataContext="{Binding Tile}"
-                                                          HorizontalAlignment="Center"
-                                                          VerticalAlignment="Center"
-                                                          IconSize="18"
-                                                          IconPadding="12"
-                                                          Label="Download album"
-                                                          DownloadRequested="ArtistAlbumDownload_Requested"/>
-                          </Border>
-                          <Border Classes="outlined" Width="44" Height="44">
-                            <Button Classes="pill" Padding="12" HorizontalAlignment="Center"
-                                    ToolTip.Tip="More"
-                                    Click="ArtistAlbumMenu_Click">
-                              <materialIcons:MaterialIcon Classes="chrome" Kind="DotsVertical" Width="18" Height="18"/>
-                            </Button>
-                          </Border>
-                        </WrapPanel>
-                      </StackPanel>
-                      <StackPanel Grid.Column="1">
-                        <!-- The songs' column names over a hairline; the
-                             widths are AlbumTrackList's row template's - the
-                             number, the download well, the title, the time,
-                             the "...". -->
-                        <Border BorderThickness="0,0,0,1"
-                                BorderBrush="{DynamicResource AppBorderBrush}"
-                                Height="36"
-                                Margin="0,0,0,6"
-                                Padding="8,0,36,0">
-                          <Grid ColumnDefinitions="Auto,20,*,Auto" VerticalAlignment="Center">
-                            <TextBlock Grid.Column="0" Text="#" MinWidth="26" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource AppTextSecondaryBrush}"/>
-                            <TextBlock Grid.Column="2" Text="Title" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource AppTextSecondaryBrush}"/>
-                            <TextBlock Grid.Column="3" Text="Duration" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource AppTextSecondaryBrush}"/>
-                          </Grid>
-                        </Border>
-                        <controls:AlbumTrackList ShowsNumbers="True"/>
-                      </StackPanel>
-                    </Grid>
+                    <controls:AlbumDetails CoverSize="220" ShowsMenu="True"/>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

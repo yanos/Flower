@@ -86,6 +86,33 @@ public abstract class AlbumTracksViewModel : ViewModelBase
             RefreshJoins();
             OnPropertyChanged();
             OnPropertyChanged(nameof(TrackRows));
+            OnAlbumChanged();
+        }
+    }
+
+    // Its songs were replaced, for what is worked out from them.
+    protected virtual void OnAlbumChanged()
+    {
+    }
+
+    // Each song's artist in a column of its own.
+    public virtual bool NamesArtists => false;
+
+    // Whether the songs may run down two columns, where there is width for it.
+    public virtual bool CanSplit => false;
+
+    // How many songs the first of two columns holds, or 0 in one column. Set
+    // by the list, which knows its width (AlbumTrackList).
+    private int _columnBreak;
+    public int ColumnBreak
+    {
+        get => _columnBreak;
+        set
+        {
+            if (_columnBreak == value)
+                return;
+            _columnBreak = value;
+            RefreshJoins();
         }
     }
 
@@ -143,11 +170,16 @@ public abstract class AlbumTracksViewModel : ViewModelBase
         for (var i = 0; i < _trackRows.Count; i++)
         {
             var row = _trackRows[i];
-            // A disc header between two lit rows parts them.
-            row.JoinsAbove = row.IsLit && i > 0 && _trackRows[i - 1].IsLit && row.DiscHeader == null;
-            row.JoinsBelow = row.IsLit && i + 1 < _trackRows.Count && _trackRows[i + 1].IsLit && _trackRows[i + 1].DiscHeader == null;
+            row.JoinsAbove = row.IsLit && Touches(i) && _trackRows[i - 1].IsLit;
+            row.JoinsBelow = row.IsLit && Touches(i + 1) && _trackRows[i + 1].IsLit;
         }
     }
+
+    // Whether the row at this index sits right under the one before it: a disc
+    // header, or the top of the second column, parts them.
+    private bool Touches(int index) =>
+        index > 0 && index < _trackRows.Count && _trackRows[index].DiscHeader == null
+        && (_columnBreak == 0 || index != _columnBreak);
 
     // A song was picked in this list, so a page holding several of them (the
     // Artists page's album cards) can clear the others - one selection at a
@@ -229,6 +261,18 @@ public abstract class AlbumTracksViewModel : ViewModelBase
         if (next == current)
             return;
         SelectTrack(_trackRows[next], toggle: false, rangeSelect: extend);
+    }
+
+    // Left and Right between the two columns, along the same line. False when
+    // there is no column that way.
+    public bool MoveAcross(bool right)
+    {
+        var current = _currentRow != null ? _trackRows.IndexOf(_currentRow) : -1;
+        if (_columnBreak == 0 || current < 0 || right != current < _columnBreak)
+            return false;
+        var target = right ? Math.Min(current + _columnBreak, _trackRows.Count - 1) : current - _columnBreak;
+        SelectTrack(_trackRows[target], toggle: false, rangeSelect: false);
+        return true;
     }
 
     public IReadOnlyList<Track> SelectedTracks =>

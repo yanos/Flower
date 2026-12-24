@@ -2,7 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Flower.Controls"
              xmlns:vm="clr-namespace:Flower.ViewModels"
-             x:Class="Flower.Controls.AlbumGridView">
+             x:Class="Flower.Controls.AlbumGridView"
+             AutomationProperties.Name="Albums"
+             AutomationProperties.ControlTypeOverride="List">
 
   <!-- Row-chunked album art grid - the same virtualizing list of rows the
        phone's Albums grids are (see AlbumGridScreenView), at a computed
@@ -19,7 +21,7 @@
        Not scrolled to whatever takes the focus: a tile's "..." is a button
        and an open album's song list takes the focus on a click, and either
        pulled the page about under the pointer. The one scroll an album asks
-       for is AlbumGridView.RevealExpanded's. -->
+       for is ExpansionReveal's. -->
   <ScrollViewer x:Name="Scroller"
                 BringIntoViewOnFocusChange="False"
                 HorizontalScrollBarVisibility="Disabled"

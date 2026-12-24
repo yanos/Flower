@@ -9,7 +9,7 @@ namespace Flower.ViewModels;
 // ApplyExpansion rather than being part of that rebuild, so expanding a row
 // doesn't require rebuilding every row's Tiles list too. The expanded album's
 // songs - selection, availability, the playing mark - are AlbumTracksViewModel's.
-public sealed class AlbumGridRowViewModel : AlbumTracksViewModel
+public sealed class AlbumGridRowViewModel : AlbumCardViewModel
 {
     public required IReadOnlyList<AlbumTileViewModel> Tiles { get; init; }
 
@@ -30,13 +30,15 @@ public sealed class AlbumGridRowViewModel : AlbumTracksViewModel
                 return;
             _expandedTile = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(ExpandedYear));
+            OnPropertyChanged(nameof(ShownAlbum));
+            OnPropertyChanged(nameof(LinksArtist));
+            OnAlbumChanged();
         }
     }
 
-    // The line under the artist: the year alone, and nothing when the album
-    // has none.
-    public string? ExpandedYear => string.IsNullOrWhiteSpace(_expandedTile?.Year) ? null : _expandedTile.Year;
+    public override AlbumTileViewModel? ShownAlbum => _expandedTile;
+
+    public override bool LinksArtist => _expandedTile?.ArtistPage != null;
 
     private bool _isExpanded;
     public bool IsExpanded

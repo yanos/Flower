@@ -161,6 +161,12 @@
   <SolidColorBrush x:Key="AppHoverBrush" Color="{DynamicResource PaletteBackgroundHover}" />
   <!-- What is picked: a row, the page in the sidebar, a drop target. -->
   <SolidColorBrush x:Key="AppSelectedBrush" Color="{DynamicResource PaletteBackgroundSelected}" />
+  <!-- An album's songs, on a card that may be tinted by its cover: the ink
+       at a strength of its own, so each reads on any hue. -->
+  <SolidColorBrush x:Key="AppSongHoverBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.09" />
+  <SolidColorBrush x:Key="AppSongHeadingLineBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.2" />
+  <SolidColorBrush x:Key="AppSongPlayingBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.14" />
+  <SolidColorBrush x:Key="AppSongSelectedBrush" Color="{DynamicResource PaletteTextPrimary}" Opacity="0.2" />
   <!-- The square standing in for a missing cover. -->
   <SolidColorBrush x:Key="AppPlaceholderBrush" Color="{DynamicResource PaletteBackgroundHover}" />
   <!-- A panel's edge, the rule between rows. -->

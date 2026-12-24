@@ -2,41 +2,43 @@ using System;
 using System.ComponentModel;
 
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Threading;
 
 using Flower.ViewModels;
 
 namespace Flower.Controls;
 
-// The album card under a row of covers (AlbumGridRowViewModel), its songs drawn
-// by AlbumTrackList, which handles its own clicks, keys and menus. Rows are
+// The album card under a row of covers (AlbumGridRowViewModel); what is in it is
+// AlbumDetails'. Rows are
 // recycled as the list scrolls, so DataContext changes repeatedly on the same
 // card - the PropertyChanged subscription below is swapped, not just added,
 // each time to avoid leaking one per recycle.
 public partial class AlbumExpansionCard : UserControl
 {
-    // The open album's cover was right-clicked. Bubbles to MainView, which
-    // builds the menu, as AlbumCard.MenuRequested does.
-    public static readonly RoutedEvent<RoutedEventArgs> MenuRequestedEvent =
-        RoutedEvent.Register<AlbumExpansionCard, RoutedEventArgs>("MenuRequested", RoutingStrategies.Bubble);
-
     private AlbumGridRowViewModel? _row;
 
     public AlbumExpansionCard()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Expansion.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == RevealDecorator.RevealProperty)
+                ShowDetails();
+        };
     }
 
-    // Where the card will end once it has finished opening, measured from its
-    // own top - a reveal scrolls to what the card will be, not what it is
-    // mid-animation (ExpansionReveal).
-    public double ExpandedBottom => Expansion.Bounds.Top + Expansion.FullHeight;
+    // How much of the card shows, from 0 to 1 - or past it, for a moment, when
+    // an album gives way to a shorter one (ExpansionReveal).
+    public double Reveal
+    {
+        get => Expansion.Reveal;
+        set => Expansion.Reveal = value;
+    }
 
-    // How tall the card is drawn right now, mid-animation included - what a
-    // card closing above another takes away from everything under it.
+    // How tall the card is once open, however much of it shows now.
+    public double FullHeight => Expansion.FullHeight;
+
+    // How tall the card is drawn right now, mid-animation included.
     public double CurrentHeight => Expansion.Bounds.Height;
 
     public bool IsOpen => _row?.IsExpanded == true;
@@ -55,73 +57,25 @@ public partial class AlbumExpansionCard : UserControl
         if (_row != null)
             _row.PropertyChanged += Row_PropertyChanged;
 
-        var transitions = Expansion.Transitions;
-        Expansion.Transitions = null;
-        ShowExpansion();
-        Expansion.Transitions = transitions;
+        Reveal = IsOpen ? 1 : 0;
+        ShowDetails();
     }
 
+    // Opening and closing are the page's to animate, along with the scroll
+    // that goes with them (ExpansionReveal). The album only has to be there
+    // for the page to find out how tall it is.
     private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(AlbumGridRowViewModel.IsExpanded))
-            return;
-
-        if (_row?.IsExpanded == true)
-            OpenAfterLayout();
-        else
-            ShowExpansion();
+        if (e.PropertyName == nameof(AlbumGridRowViewModel.IsExpanded))
+            ShowDetails();
     }
 
-    // Opening waits for the card to be laid out with its album first. The row
-    // is told it is open before it is handed its songs (AlbumGridView.
-    // ApplyExpansion), and building their rows makes the first frame a slow
-    // one: a transition started before it had run most of its time by the
-    // next frame, and the card all but leapt open while closing - which has
-    // nothing to build - eased shut over the whole 220ms.
-    private void OpenAfterLayout()
+    // The album comes up out of the card's colour as the card unfolds, and
+    // sinks back into it ahead of the card closing. Folded away, it is out of
+    // the way of Tab and of screen readers too, not just out of sight.
+    private void ShowDetails()
     {
-        var row = _row;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!ReferenceEquals(_row, row) || row?.IsExpanded != true)
-                return;
-            Expansion.UpdateLayout();
-            ShowExpansion();
-        });
-    }
-
-    // Scrolling the album into view is not the card's business: it cannot
-    // tell the user opening it from a rebuild or a recycle, and used to
-    // scroll on all three - see ExpansionReveal.
-    private void ShowExpansion() => Expansion.Reveal = _row?.IsExpanded == true ? 1 : 0;
-
-    private void Art_ContextRequested(object? sender, ContextRequestedEventArgs e)
-    {
-        e.Handled = true;
-        RaiseEvent(new RoutedEventArgs(MenuRequestedEvent, this));
-    }
-
-    private void Play_Click(object? sender, RoutedEventArgs e) => Play(shuffle: false);
-
-    private void Shuffle_Click(object? sender, RoutedEventArgs e) => Play(shuffle: true);
-
-    private void Play(bool shuffle)
-    {
-        if (_row is { ExpandedTracks.Count: > 0 } row)
-            this.FindDataContext<MainViewModel>()?.PlayTracks(row.ExpandedTracks, shuffle);
-    }
-
-    // The open album's artist line, to their page.
-    private void Artist_Click(object? sender, RoutedEventArgs e)
-    {
-        if (_row?.ExpandedTile?.ArtistPage is { } artist && this.FindDataContext<MainViewModel>() is { } main)
-            _ = main.ShowArtistAsync(artist);
-    }
-
-    // Every song of the album not yet here, behind the tile's own icon.
-    private void Download_Requested(object? sender, DownloadIndicatorViewModel indicator)
-    {
-        if (_row is { ExpandedTracks.Count: > 0 } row && this.FindDataContext<MainViewModel>() is { } main)
-            _ = main.Downloads.DownloadAlbumAsync(indicator, row.ExpandedTracks);
+        Details.IsVisible = IsOpen || Reveal > 0;
+        Details.Opacity = Math.Clamp((Reveal - 0.1) / 0.5, 0, 1);
     }
 }

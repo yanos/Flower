@@ -6,7 +6,8 @@ using Avalonia.Controls;
 namespace Flower.Controls;
 
 // Shows a fraction of its child's height, from the top: 0 nothing, 1 all of
-// it. Animating Reveal (a DoubleTransition) opens and closes the child to
+// it, more than 1 all of it with room under it. Animating Reveal
+// (ExpansionReveal) opens and closes the child to
 // whatever height it really is, where animating Height needs a number to head
 // for - which the Albums grid's open album used to get by estimating its song
 // rows at 34px each, and was wrong whenever the rows were not. The child is
@@ -37,7 +38,7 @@ public sealed class RevealDecorator : Decorator
         if (Child is not { } child)
             return default;
         child.Measure(availableSize.WithHeight(double.PositiveInfinity));
-        var reveal = Math.Clamp(Reveal, 0, 1);
+        var reveal = Math.Max(Reveal, 0);
         return new Size(child.DesiredSize.Width, child.DesiredSize.Height * reveal);
     }
 

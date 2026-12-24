@@ -169,12 +169,13 @@ public partial class MainView : UserControl
         // The arrows and Enter, once a press has given the grid the focus.
         AlbumGrid.TileMovedTo += (_, tile) => _viewModel?.MoveToAlbum(tile);
         AlbumGrid.TileActivated += (_, tile) => ActivateAlbumTile(tile);
+        AlbumGrid.CloseRequested += (_, _) => _viewModel?.Browser.CollapseExpandedAlbum();
 
         // The "..." on every album tile - the grid's and Home's (AlbumCard).
         AddHandler(AlbumCard.MenuRequestedEvent, AlbumCard_MenuRequested);
 
         // A right-click on an open album's cover - the grid's and Home's.
-        AddHandler(AlbumExpansionCard.MenuRequestedEvent, AlbumExpansionCard_MenuRequested);
+        AddHandler(AlbumDetails.MenuRequestedEvent, AlbumDetails_MenuRequested);
 
         // Home's covers: a right-click opens the tile's menu, as the "..."
         // does, and a drag carries the album to the sidebar. Each cover is a
@@ -618,7 +619,9 @@ public partial class MainView : UserControl
     {
         if (sender is not AlbumGridView grid || _viewModel is not { } vm)
             return;
-        var tile = grid.HitTestTile(e.Source);
+        // The menu key has no pointer to say which tile: the one the keys are on.
+        var tile = e.TryGetPosition(grid, out _) ? grid.HitTestTile(e.Source)
+            : ReferenceEquals(e.Source, grid) ? grid.CurrentTile : null;
         if (tile == null)
             return;
 
@@ -654,14 +657,15 @@ public partial class MainView : UserControl
         OpenHomeTileMenu(card, tile);
     }
 
-    // An open album's cover: the album menu over that album alone, whatever
-    // tiles or songs are selected.
-    private void AlbumExpansionCard_MenuRequested(object? sender, RoutedEventArgs e)
+    // An album's cover or "...", opened under a row of covers or on the
+    // Artists page: the album menu over that album alone, whatever tiles or
+    // songs are selected.
+    private void AlbumDetails_MenuRequested(object? sender, RoutedEventArgs e)
     {
-        if (e.Source is not AlbumExpansionCard { DataContext: AlbumGridRowViewModel { ExpandedTile: { } tile } row } card)
+        if (e.Source is not Control { DataContext: AlbumCardViewModel { ShownAlbum: { } tile } album } target)
             return;
         e.Handled = true;
-        PlatformContextMenu.Open(BuildAlbumContextMenu(row.ExpandedTracks.ToList(), tile), card);
+        PlatformContextMenu.Open(BuildAlbumContextMenu(album.ExpandedTracks.ToList(), tile), target);
     }
 
     private void OpenHomeTileMenu(AlbumCard card, AlbumTileViewModel tile)
@@ -774,42 +778,6 @@ public partial class MainView : UserControl
         _homeDragging = false;
         if (wasDragging)
             ResetDragVisuals();
-    }
-
-    // An album card's play circle on the Artists page: the album from its
-    // first song, queued on its own the way a double-click on one of its songs
-    // queues it (MainViewModel.PlayTrackInAlbum).
-    private void ArtistAlbumPlay_Click(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is ArtistAlbumSectionViewModel { ExpandedTracks: [var first, ..] } album)
-            _viewModel?.PlayTrackInAlbum(album.ExpandedTracks, first);
-    }
-
-    private void ArtistAlbumShuffle_Click(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is ArtistAlbumSectionViewModel { ExpandedTracks.Count: > 0 } album)
-            _viewModel?.PlayTracks(album.ExpandedTracks, shuffle: true);
-    }
-
-    // Every song of the album not yet here, behind its tile's own indicator,
-    // as the Albums grid's open album fetches its own.
-    private void ArtistAlbumDownload_Requested(object? sender, DownloadIndicatorViewModel indicator)
-    {
-        if ((sender as Control)?.DataContext is not AlbumTileViewModel tile || _viewModel is not { } vm)
-            return;
-        var album = vm.ArtistPage.Albums.FirstOrDefault(a => a.Tile == tile);
-        if (album is { ExpandedTracks.Count: > 0 })
-            vm.Downloads.DownloadAlbumAsync(indicator, album.ExpandedTracks).Forget(Logger, "Downloading an artist's album");
-    }
-
-    // An album card's "...": the album menu over that album alone, as a Home
-    // tile's opens it - the Artists page has no selection of albums either.
-    private void ArtistAlbumMenu_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control button || button.DataContext is not ArtistAlbumSectionViewModel album)
-            return;
-        var tracks = album.ExpandedTracks.ToList();
-        PlatformContextMenu.Open(BuildAlbumContextMenu(tracks, album.Tile), button);
     }
 
     // ── Per-view scroll position + selection ────────────────────────────────────

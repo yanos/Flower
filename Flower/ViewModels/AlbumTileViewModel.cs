@@ -54,6 +54,9 @@ public sealed class AlbumTileViewModel : DownloadIndicatorViewModel, AlbumArtLoa
     public string? Year { get; init; }
     public string Heading => string.IsNullOrWhiteSpace(Year) ? Name : $"{Name} ({Year})";
 
+    // What a screen reader says for the tile.
+    public string SpokenName => string.IsNullOrEmpty(Artist) ? Name : $"{Name}, {Artist}";
+
     // Settable rather than init-only, and only by ApplyBuilt below: a rebuild
     // reuses the tile already on screen instead of allocating a fresh one (see
     // AlbumTileMerge), so the three things a rebuild can actually change about
@@ -171,6 +174,15 @@ public sealed class AlbumTileViewModel : DownloadIndicatorViewModel, AlbumArtLoa
     {
         get => _isExpanded;
         set { if (_isExpanded != value) { _isExpanded = value; OnPropertyChanged(); } }
+    }
+
+    // Desktop-only - where the arrow keys are in the Albums grid, while the
+    // keyboard is what moves about it (AlbumGridView).
+    private bool _hasKeyboardFocus;
+    public bool HasKeyboardFocus
+    {
+        get => _hasKeyboardFocus;
+        set { if (_hasKeyboardFocus != value) { _hasKeyboardFocus = value; OnPropertyChanged(); } }
     }
 
     // Same lazy-load-on-first-bind pattern as TrackRowViewModel.AlbumArt, kept

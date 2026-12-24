@@ -32,6 +32,17 @@ public sealed class ExpandedTrackRowViewModel : DownloadIndicatorViewModel, Albu
     public string ArtistAndAlbumText =>
         string.Join(" \u2014 ", new[] { Track.Artists, Track.Album }.Where(s => !string.IsNullOrEmpty(s)));
 
+    // What a screen reader says for the row.
+    public string SpokenName
+    {
+        get
+        {
+            var length = $"{(int)Track.Duration.TotalMinutes}:{Track.Duration.Seconds:00}";
+            var state = IsCurrentlyPlaying ? "playing" : IsUnavailable ? "not available" : null;
+            return string.Join(", ", new[] { TrackNumberText, Track.Title, Track.Artists, length, state }.Where(s => !string.IsNullOrEmpty(s)));
+        }
+    }
+
     // The song's cover at the left of the row, where the list holds songs
     // from more than one album (AlbumTracksViewModel.ShowsArt) - one album's
     // own list has its cover beside it already.

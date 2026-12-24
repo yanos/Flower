@@ -30,3 +30,8 @@ export function getOrigin() {
 export function reload() {
     globalThis.location.reload();
 }
+
+// Whether the reader asked for less motion - see ReducedMotion.
+export function prefersReducedMotion() {
+    return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}

@@ -23,6 +23,11 @@
     <Style Selector="controls|AlbumTileControl:pointerover Border#HoverBorder">
       <Setter Property="IsVisible" Value="True"/>
     </Style>
+    <!-- Tab passes the tiles by, whose "..." the menu key opens: the grid is
+         one stop, and the open album the next. -->
+    <Style Selector="controls|AlbumCard Button">
+      <Setter Property="IsTabStop" Value="False"/>
+    </Style>
   </UserControl.Styles>
 
   <Panel>
@@ -36,10 +41,17 @@
     <!-- The album's tile, the phone's own (AlbumCard) with the desktop's
          captions: its "..." raises AlbumCard.MenuRequested, which MainView
          answers with the same menu a right-click on the tile opens.
-         Downloading the album is in that menu. Opened, the tile takes the
-         selected tint (Show), which is what points at the album card below. -->
+         Downloading the album is in that menu. Opened, the tile is the card's
+         tab (OpenAlbumOutline) and draws nothing of its own. -->
     <controls:AlbumCard x:Name="TileContent"
                         Classes="desktop"
                         Margin="8"/>
+    <!-- Where the arrow keys are, while they are what moves about the grid. -->
+    <Border x:Name="FocusRing"
+            IsVisible="False"
+            IsHitTestVisible="False"
+            BorderBrush="{DynamicResource AppInkBrush}"
+            BorderThickness="2"
+            CornerRadius="14"/>
   </Panel>
 </UserControl>

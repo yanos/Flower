@@ -36,7 +36,9 @@ public static class ArtBackdrop
 
     private static readonly ConditionalWeakTable<Bitmap, Bitmap> Tinies = new();
     private static readonly ConditionalWeakTable<Bitmap, Bitmap> Softs = new();
+    // NoColor for a bitmap that could not be measured.
     private static readonly ConditionalWeakTable<Bitmap, object> Tints = new();
+    private static readonly object NoColor = new();
 
     // What Now Playing falls back to with no cover to take a colour from: the
     // theme's hover accent, its deepest red (Theme.axaml), darkened the way a
@@ -90,18 +92,52 @@ public static class ArtBackdrop
     // is, so a large pale background does not outvote a smaller vivid subject;
     // the winning bucket's pixels are averaged. A cover with no colour at all
     // (black and white) comes back grey, which is what it is.
-    public static Color DominantColor(Bitmap? source)
+    public static Color DominantColor(Bitmap? source) => CoverColor(source) ?? FallbackTint;
+
+    // The same, or null with no cover to measure.
+    private static Color? CoverColor(Bitmap? source)
     {
         if (source is null)
-            return FallbackTint;
+            return null;
 
         if (Tints.TryGetValue(source, out var known))
-            return (Color)known;
+            return known as Color?;
 
-        var tint = Measure(source) ?? FallbackTint;
-        Tints.AddOrUpdate(source, tint);
+        var tint = Measure(source);
+        Tints.AddOrUpdate(source, tint ?? NoColor);
         return tint;
     }
+
+    // The desktop's open album (OpenAlbumOutline): its background and outline
+    // in its cover's hue, pale in light and deep in dark. Null for a missing
+    // cover or a black-and-white one, whose hue is an accident of rounding -
+    // the caller has a grey for those.
+    public static (Color Fill, Color Line)? CardTint(Bitmap? cover, bool dark) =>
+        CoverColor(cover) is { } color ? CardTint(color, dark) : null;
+
+    // Below this much between a colour's strongest and weakest channel, it is
+    // a grey.
+    private const int LeastColor = 20;
+
+    public static (Color Fill, Color Line)? CardTint(Color cover, bool dark)
+    {
+        var strongest = Math.Max(cover.R, Math.Max(cover.G, cover.B));
+        var weakest = Math.Min(cover.R, Math.Min(cover.G, cover.B));
+        if (strongest - weakest < LeastColor)
+            return null;
+
+        var hsl = cover.ToHsl();
+        // Quieter the nearer it is to the Play button's red, which sits on it.
+        var fromRed = Math.Abs((hsl.H - PlayHue + 540) % 360 - 180);
+        var quieter = 1 - 0.3 * Math.Max(0, 1 - fromRed / 40);
+        var saturation = Math.Min(hsl.S * 0.6, dark ? 0.26 : 0.32) * quieter;
+
+        Color At(double lightness) => new HslColor(1, hsl.H, saturation, lightness).ToRgb();
+        return dark ? (At(0.18), At(0.33)) : (At(0.89), At(0.75));
+    }
+
+    // PaletteAccent's hue (Theme.axaml).
+    private const double PlayHue = 350;
 
     // The tiny copy's pixels, top row first, four bytes each, and whether
     // they are RGBA (rather than BGRA) - whichever the platform's decoder

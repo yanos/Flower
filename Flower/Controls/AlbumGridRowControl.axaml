@@ -6,10 +6,15 @@
              x:DataType="vm:AlbumGridRowViewModel"
              x:CompileBindings="True">
 
-  <StackPanel Margin="0,0,0,16">
+  <Panel Margin="0,0,0,16">
+  <!-- Behind both: the open album's tile and card as one shape. -->
+  <controls:OpenAlbumOutline TabHeight="{Binding #TileRow.Bounds.Height}"
+                             GreyFill="{DynamicResource PaletteBackgroundHover}"
+                             GreyLine="{DynamicResource PaletteBorderControl}"/>
+  <StackPanel>
     <!-- The row's tiles, kept as the grid hands the row album after album
          (TileRowPanel). -->
-    <controls:TileRowPanel Columns="{Binding Columns}" Items="{Binding Tiles}">
+    <controls:TileRowPanel x:Name="TileRow" Columns="{Binding Columns}" Items="{Binding Tiles}">
       <controls:TileRowPanel.ItemTemplate>
         <DataTemplate>
           <controls:AlbumTileControl/>
@@ -20,4 +25,5 @@
     <!-- The album opened in this row (AlbumExpansionCard). -->
     <controls:AlbumExpansionCard x:Name="Card"/>
   </StackPanel>
+  </Panel>
 </UserControl>

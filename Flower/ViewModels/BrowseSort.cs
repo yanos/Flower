@@ -144,8 +144,10 @@ public static class BrowseSort
             .ToDictionary(g => g.Key, g => g.ToList(), ArtistNames.Comparer);
 
     // An album's earliest year - a reissue's bonus tracks carry the reissue's.
-    public static string? YearOf(AlbumTileViewModel tile) =>
-        tile.Tracks.Select(t => t.Year).Where(y => !string.IsNullOrWhiteSpace(y)).Min();
+    public static string? YearOf(AlbumTileViewModel tile) => YearOf(tile.Tracks);
+
+    public static string? YearOf(IEnumerable<Track> tracks) =>
+        tracks.Select(t => t.Year).Where(y => !string.IsNullOrWhiteSpace(y)).Min();
 
     private static IOrderedEnumerable<T> Order<T, TKey>(
         IEnumerable<T> items, Func<T, TKey> key, bool ascending) =>

@@ -1,5 +1,6 @@
 using System;
 
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 
 using Flower.ViewModels;
@@ -27,8 +28,20 @@ public partial class AlbumTileControl : UserControl
     private void Show()
     {
         var tile = DataContext as AlbumTileViewModel;
-        // The album open below the row is marked as a selected one is.
-        SelectionBorder.IsVisible = tile?.IsSelected == true || tile?.IsExpanded == true;
+        var isOpen = tile?.IsExpanded == true;
+        SelectionBorder.IsVisible = tile?.IsSelected == true && !isOpen;
+        HoverBorder.Opacity = isOpen ? 0 : 1;
+        FocusRing.IsVisible = tile?.HasKeyboardFocus == true;
         TileContent.Tile = tile;
+
+        if (isOpen != _wasOpen && ReferenceEquals(tile, _shown))
+            (ControlAutomationPeer.FromElement(this) as AlbumTileAutomationPeer)?.ExpandedChanged(isOpen);
+        _wasOpen = isOpen;
+        _shown = tile;
     }
+
+    private AlbumTileViewModel? _shown;
+    private bool _wasOpen;
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new AlbumTileAutomationPeer(this);
 }

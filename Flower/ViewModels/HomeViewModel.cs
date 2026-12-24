@@ -241,12 +241,17 @@ public sealed class HomeViewModel : ViewModelBase, IDisposable
             return;
         if (_expandedAlbumKey == tile.Key)
         {
-            ExpandedAlbumTracks = [];
-            ExpandedAlbumKey = null;
+            CloseAlbum();
             return;
         }
         ExpandedAlbumTracks = LibraryBrowserViewModel.ExpandedTracksFor(tile);
         ExpandedAlbumKey = tile.Key;
+    }
+
+    public void CloseAlbum()
+    {
+        ExpandedAlbumTracks = [];
+        ExpandedAlbumKey = null;
     }
 
     // What the open album's songs are greyed and marked by.

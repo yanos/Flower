@@ -80,10 +80,10 @@
     <Style Selector="Button.homeTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
     </Style>
-    <!-- A Recently Added cover whose album is open below it, tinted as an
-         open tile in the Albums grid is. -->
+    <!-- A Recently Added cover whose album is open below it is the card's tab
+         (OpenAlbumOutline), and draws nothing over it. -->
     <Style Selector="Button.homeTile.expanded /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource AppSelectedBrush}" />
+      <Setter Property="Background" Value="Transparent" />
     </Style>
   </UserControl.Styles>
 
@@ -132,6 +132,7 @@
                   <Button Classes="homeTile"
                           Command="{Binding Home.ResumeCommand}"
                           CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Tile.SpokenName}"
                           ToolTip.Tip="{Binding ResumeTip}">
                     <Button.ContextMenu>
                       <ContextMenu>
@@ -169,15 +170,21 @@
 
           <!-- Recently Added: a click opens the album under its row, as the
                Albums grid does (HomeViewModel.ToggleAlbumCommand,
-               AlbumExpansionCard), and again closes it. The open cover takes
-               the selected tint, which points at the card. -->
+               AlbumExpansionCard), and again closes it. The open cover and
+               the card are one shape (OpenAlbumOutline). -->
           <DataTemplate DataType="vm:HomeAlbumRow">
-            <StackPanel Margin="0,0,0,8">
-              <controls:TileRowPanel Columns="{Binding Columns}" Items="{Binding Tiles}">
+            <Panel Margin="0,0,0,16">
+            <controls:OpenAlbumOutline DataContext="{Binding Album}"
+                                       TabHeight="{Binding #TileRow.Bounds.Height}"
+                                       GreyFill="{DynamicResource PaletteBackgroundHover}"
+                                       GreyLine="{DynamicResource PaletteBorderControl}"/>
+            <StackPanel>
+              <controls:TileRowPanel x:Name="TileRow" Columns="{Binding Columns}" Items="{Binding Tiles}">
                 <controls:TileRowPanel.ItemTemplate>
                   <DataTemplate x:DataType="vm:AlbumTileViewModel">
                     <Button Classes="homeTile"
                             Classes.expanded="{Binding IsExpanded}"
+                            AutomationProperties.Name="{Binding SpokenName}"
                             Command="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).ToggleAlbumCommand}"
                             CommandParameter="{Binding}">
                       <controls:AlbumCard Classes="desktop" Tile="{Binding}" />
@@ -185,8 +192,9 @@
                   </DataTemplate>
                 </controls:TileRowPanel.ItemTemplate>
               </controls:TileRowPanel>
-              <controls:AlbumExpansionCard DataContext="{Binding Album}" Margin="0,0,0,8" />
+              <controls:AlbumExpansionCard DataContext="{Binding Album}" />
             </StackPanel>
+            </Panel>
           </DataTemplate>
 
           <!-- Recently Played's songs, two to a row with a gutter between -

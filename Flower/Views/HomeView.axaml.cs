@@ -21,7 +21,7 @@ public partial class HomeView : UserControl
 
     private readonly HomeShelfRowsHost _rows;
     private HomeViewModel? _home;
-    private IDisposable? _reveal;
+    private readonly ExpansionReveal _reveal;
 
     // For a test to step the covers' slide by hand.
     internal HomeShelfRowsHost ShelfRows => _rows;
@@ -29,11 +29,24 @@ public partial class HomeView : UserControl
     public HomeView()
     {
         InitializeComponent();
+        _reveal = new ExpansionReveal(Scroller);
         _rows = new HomeShelfRowsHost(Rows, width => HomeShelfRowsHost.DesktopColumnsFor(width, CellWidth),
             songColumns: 2, historyLink: true);
         DataContextChanged += (_, _) => Attach(DataContext as HomeViewModel);
-        // Scrolling by hand mid-reveal takes over from it.
-        Scroller.AddHandler(PointerWheelChangedEvent, (_, _) => StopReveal(), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    // Escape closes the open album, as in the Albums grid, and goes back to its
+    // cover.
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None || _home?.ExpandedAlbumKey is not { } open)
+            return;
+        var cover = Rows.GetVisualDescendants().OfType<Button>().FirstOrDefault(b =>
+            b.IsEffectivelyVisible && b.Classes.Contains("expanded") && (b.DataContext as AlbumTileViewModel)?.Key == open);
+        _home.CloseAlbum();
+        cover?.Focus();
+        e.Handled = true;
     }
 
     private void Attach(HomeViewModel? home)
@@ -45,46 +58,12 @@ public partial class HomeView : UserControl
             _home.PropertyChanged += Home_PropertyChanged;
     }
 
-    // A Recently Added album opened: scrolled so its songs show, as the
-    // Albums grid scrolls one (ExpansionReveal). Posted, as the card's own
-    // opening is, so the card has its album when it is measured.
+    // A Recently Added album opened or closed, as the Albums grid opens and
+    // closes one (AlbumGridView.OnPropertyChanged) - posted for its reasons.
     private void Home_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(HomeViewModel.ExpandedAlbumKey))
-            return;
-        if (_home?.ExpandedAlbumKey == null)
-        {
-            StopReveal();
-            return;
-        }
-
-        Dispatcher.UIThread.Post(RevealOpened);
-    }
-
-    private void RevealOpened()
-    {
-        StopReveal();
-        Scroller.UpdateLayout();
-
-        var cards = Rows.GetVisualDescendants().OfType<AlbumExpansionCard>().Where(c => c.IsEffectivelyVisible).ToList();
-        if (cards.FirstOrDefault(c => c.IsOpen) is not { } card || card.GetVisualParent() is not Control row
-            || card.TranslatePoint(default, Scroller) is not { } at)
-            return;
-
-        // What a card closing above the one opening still holds, read now
-        // rather than when it was told to close, as the Albums grid reads it
-        // (AlbumGridView.RevealExpanded) - it gives that back to everything
-        // under it as it folds.
-        var shift = cards
-            .Where(c => !c.IsOpen && c.CurrentHeight > 0 && c.TranslatePoint(default, Scroller) is { } p && p.Y < at.Y)
-            .Sum(c => c.CurrentHeight);
-        _reveal = ExpansionReveal.Start(Scroller, row, card.Bounds.Top + card.ExpandedBottom, shift);
-    }
-
-    private void StopReveal()
-    {
-        _reveal?.Dispose();
-        _reveal = null;
+        if (e.PropertyName == nameof(HomeViewModel.ExpandedAlbumKey))
+            Dispatcher.UIThread.Post(_reveal.Run, DispatcherPriority.Send);
     }
 
     // A Recently Played song's menu, from its "..." or a right-click - the

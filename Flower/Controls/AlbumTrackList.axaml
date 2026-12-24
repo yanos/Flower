@@ -8,6 +8,8 @@
              x:DataType="vm:AlbumTracksViewModel"
              x:CompileBindings="True"
              x:Name="Root"
+             AutomationProperties.Name="Songs"
+             AutomationProperties.ControlTypeOverride="List"
              Focusable="True">
 
   <!-- One album's songs as a short list of their own, numbered: the Albums
@@ -17,7 +19,9 @@
        selects, Ctrl/Cmd and Shift extend, the arrows move, Enter or a
        double-click plays the album from that song, and a right-click - or
        the row's "..." - opens the song menu. The state is the DataContext's
-       (AlbumTracksViewModel). -->
+       (AlbumTracksViewModel). A long album runs down two columns where there
+       is width for them, and a compilation names each song's artist; which,
+       and how wide, is worked out in the code-behind's MeasureOverride. -->
   <UserControl.Resources>
     <converters:DurationConverter x:Key="DurationConverter"/>
 
@@ -39,7 +43,7 @@
         <TextBlock Classes="discHeader"
                    Text="{Binding DiscHeader}"
                    IsVisible="{Binding DiscHeader, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-        <Border Classes="expandedTrack" Background="Transparent"
+        <controls:SongRowBorder Classes="expandedTrack" Background="Transparent"
                 PointerEntered="TrackRow_PointerEntered"
                 PointerExited="TrackRow_PointerExited"
                 PointerPressed="TrackRow_PointerPressed"
@@ -49,15 +53,32 @@
             <Border Classes="highlight"
                     Classes.joinAbove="{Binding JoinsAbove}"
                     Classes.joinBelow="{Binding JoinsBelow}"
-                    IsVisible="{Binding IsHovered}"
                     IsHitTestVisible="False"
-                    Background="{DynamicResource AppHoverBrush}"/>
+                    Background="{DynamicResource AppSongHoverBrush}">
+              <!-- Neither this nor the next shows through a picked row. -->
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="IsHovered"/>
+                  <Binding Path="!IsSelected"/>
+                </MultiBinding>
+              </Border.IsVisible>
+            </Border>
+            <Border Classes="highlight"
+                    IsHitTestVisible="False"
+                    Background="{DynamicResource AppSongPlayingBrush}">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="IsCurrentlyPlaying"/>
+                  <Binding Path="!IsSelected"/>
+                </MultiBinding>
+              </Border.IsVisible>
+            </Border>
             <Border Classes="highlight"
                     Classes.joinAbove="{Binding JoinsAbove}"
                     Classes.joinBelow="{Binding JoinsBelow}"
                     IsVisible="{Binding IsSelected}"
                     IsHitTestVisible="False"
-                    Background="{DynamicResource AppSelectedBrush}"/>
+                    Background="{DynamicResource AppSongSelectedBrush}"/>
             <!-- The currently-playing song is bold, the way the main track
                  list marks it (TrackRowControl's own .playing style). The
                  download button trails the title, as there: the title's star
@@ -65,12 +86,15 @@
                  to fetch gives the title that room back. The time column is
                  as wide as the album's longest time, so "3:31" and "14:52"
                  leave the download icon at the same x. -->
-            <Grid Margin="8,14,4,14"
+            <Grid Classes="songCells"
+                  Classes.withArt="{Binding ShowsArt}"
                   Classes.dimmedTrack="{Binding IsUnavailable}"
+                  Classes.selectedTrack="{Binding IsSelected}"
                   Classes.playingTrack="{Binding IsCurrentlyPlaying}">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto" SharedSizeGroup="TrackTime"/>
                 <ColumnDefinition Width="Auto"/>
@@ -78,10 +102,10 @@
               <TextBlock Grid.Column="0"
                          Text="{Binding TrackNumberText}"
                          IsVisible="{Binding #Root.ShowsNumbers}"
+                         Classes="quiet"
                          MinWidth="26"
                          FontSize="13"
-                         VerticalAlignment="Center"
-                         Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+                         VerticalAlignment="Center"/>
               <!-- The song's cover, where the songs are from every album (the
                    Search page's) - Home's Recently Played rows' size. -->
               <controls:AlbumArtView Grid.Column="0"
@@ -97,28 +121,37 @@
                 <TextBlock Text="{Binding ArtistAndAlbumText}"
                            IsVisible="{Binding #Root.ShowsArtist}"
                            TextTrimming="CharacterEllipsis"
+                           Classes="quiet"
                            FontSize="12"
-                           Margin="0,1,0,0"
-                           Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+                           Margin="0,1,0,0"/>
               </StackPanel>
               <controls:TrackDownloadButton Grid.Column="2" Margin="8,0,0,0"
                                             DownloadRequested="TrackRow_DownloadRequested"/>
-              <TextBlock Grid.Column="3" Text="{Binding Track.Duration, Converter={StaticResource DurationConverter}}"
+              <TextBlock Grid.Column="3" Text="{Binding Track.Artists}"
+                         IsVisible="{Binding #Root.ArtistWidth}"
+                         Width="{Binding #Root.ArtistWidth}"
+                         Classes="trackArtist"
+                         FontSize="14" Margin="16,0,0,0"
+                         TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="4" Text="{Binding Track.Duration, Converter={StaticResource DurationConverter}}"
                          Classes="trackTime"
                          FontSize="14" Margin="8,0,0,0"
                          HorizontalAlignment="Right"
                          VerticalAlignment="Center"/>
               <!-- The song menu, for anyone who does not know to right-click -
                    the phone's rows end in the same "..." (TrackRowTemplate). -->
-              <Button Grid.Column="4" Classes="pill" Padding="4" Margin="6,-6,0,-6"
+              <Button Grid.Column="5" Classes="pill" Padding="4" Margin="6,-6,0,-6"
+                      IsTabStop="False"
                       ToolTip.Tip="More"
+                      AutomationProperties.Name="More"
                       Click="TrackRow_MenuClick">
                 <materialIcons:MaterialIcon Kind="DotsVertical" Width="18" Height="18"
                                             Foreground="{DynamicResource AppTextSecondaryBrush}"/>
               </Button>
             </Grid>
           </Panel>
-        </Border>
+        </controls:SongRowBorder>
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>
@@ -156,6 +189,21 @@
     <Style Selector="Grid.dimmedTrack TextBlock.placeholderGlyph">
       <Setter Property="Foreground" Value="{DynamicResource AppTextDisabledBrush}"/>
     </Style>
+    <!-- As tall as the main track list's rows, near enough, whatever script
+         the title is in; a row with a cover is as tall as that makes it. -->
+    <Style Selector="Grid.songCells">
+      <Setter Property="Margin" Value="8,0,4,0"/>
+      <Setter Property="Height" Value="35"/>
+    </Style>
+    <Style Selector="Grid.songCells.withArt">
+      <Setter Property="Margin" Value="8,14,4,14"/>
+      <Setter Property="Height" Value="NaN"/>
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}"/>
+    </Style>
     <!-- Set here rather than on the elements, so the playing style below
          - a style too - can outrank them. -->
     <Style Selector="TextBlock.trackTitle">
@@ -169,17 +217,57 @@
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}"/>
       <Setter Property="Margin" Value="8,16,0,4"/>
     </Style>
-    <Style Selector="TextBlock.trackTime">
+    <Style Selector="TextBlock.quiet">
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.trackTime, TextBlock.trackArtist">
       <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}"/>
     </Style>
-    <!-- Bold and nothing else, like every other track list: the accent is
+    <!-- The ink itself on a row with a background, which the quieter colours
+         are too faint on. -->
+    <Style Selector="Grid.selectedTrack TextBlock, Grid.playingTrack TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}"/>
+    </Style>
+    <!-- Bold, over the wash, like every other track list: the accent is
          the app's colour for things to press, not for the song playing. -->
     <Style Selector="Grid.playingTrack TextBlock">
       <Setter Property="FontWeight" Value="Bold"/>
     </Style>
   </UserControl.Styles>
 
-  <ItemsControl ItemsSource="{Binding TrackRows}"
-                Grid.IsSharedSizeScope="True"
-                ItemTemplate="{StaticResource TrackRowTemplate}"/>
+  <StackPanel Grid.IsSharedSizeScope="True">
+    <!-- The columns' names, over the widths the rows below them have. The
+         right padding is the rows' "...". -->
+    <Border x:Name="Heading"
+            IsVisible="False"
+            BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource AppSongHeadingLineBrush}"
+            Height="30"
+            Margin="0,0,0,6"
+            Padding="8,0,36,0">
+      <Grid VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto" SharedSizeGroup="TrackTime"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Classes="heading" Text="#" MinWidth="26"/>
+        <TextBlock Grid.Column="1" Classes="heading" Text="Title"/>
+        <TextBlock Grid.Column="2" Classes="heading" Text="Artist"
+                   IsVisible="{Binding #Root.ArtistWidth}"
+                   Width="{Binding #Root.ArtistWidth}"
+                   Margin="16,0,0,0"/>
+        <TextBlock Grid.Column="3" Classes="heading" Text="Duration" Margin="8,0,0,0"/>
+      </Grid>
+    </Border>
+    <ItemsControl ItemsSource="{Binding TrackRows}"
+                  ItemTemplate="{StaticResource TrackRowTemplate}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <controls:TrackColumnsPanel Columns="{Binding $parent[controls:AlbumTrackList].SongColumns}"/>
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+    </ItemsControl>
+  </StackPanel>
 </UserControl>

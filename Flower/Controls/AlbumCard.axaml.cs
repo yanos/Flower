@@ -1,6 +1,7 @@
 using System.Windows.Input;
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -149,13 +150,17 @@ public partial class AlbumCard : UserControl
         else if (change.Property == DismissCommandProperty)
             DismissButton.IsVisible = DismissCommand != null;
         else if (change.Property == DismissTipProperty)
+        {
             ToolTip.SetTip(DismissButton, DismissTip);
+            AutomationProperties.SetName(DismissButton, DismissTip);
+        }
     }
 
     private void Show()
     {
         var tile = Tile;
         Card.Classes.Set("dimmed", tile?.IsUnavailable == true);
+        Classes.Set("open", tile?.IsExpanded == true);
         Art.AlbumArt = tile?.AlbumArt;
         AlbumName.Text = tile?.Name;
         ArtistName.Text = tile?.Artist;

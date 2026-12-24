@@ -30,7 +30,10 @@ public partial class AlbumGridView : UserControl
     // is over at the right.
     private const double CellWidth = 180 + 16;
 
-    private IDisposable? _reveal;
+    private readonly ExpansionReveal _reveal;
+
+    // For a test to step an album's opening by hand.
+    internal ExpansionReveal Reveal => _reveal;
 
     private IReadOnlyList<AlbumTileViewModel> _tiles = Array.Empty<AlbumTileViewModel>();
     private List<AlbumGridRowViewModel> _rows = new();
@@ -134,21 +137,20 @@ public partial class AlbumGridView : UserControl
     public AlbumGridView()
     {
         InitializeComponent();
+        _reveal = new ExpansionReveal(Scroller);
         RowsList.ItemsSource = _rows;
         SizeChanged += (_, e) =>
         {
             if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 1)
                 RebuildRows();
         };
-        // Scrolling by hand mid-reveal takes over from it rather than being
-        // pulled back to where the reveal was going.
-        Scroller.AddHandler(PointerWheelChangedEvent, (_, _) => StopReveal(), RoutingStrategies.Tunnel);
 
         // The grid takes the focus when a tile is pressed (MainView), so the
         // arrows and Enter reach it. Tunnelled, because the ScrollViewer would
         // otherwise spend the arrows on scrolling a line.
         Focusable = true;
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, (_, _) => Ring(null), RoutingStrategies.Tunnel);
     }
 
     // An arrow key moved to this tile - see AlbumGridKeyboard. Selecting it,
@@ -162,19 +164,90 @@ public partial class AlbumGridView : UserControl
     // Which tile the arrows last moved to - see AlbumGridKeyboard.CurrentIndex.
     private AlbumTileViewModel? _keyboardTile;
 
+    // Escape, with an album open.
+    public event EventHandler? CloseRequested;
+
+    // What a click on the tile does.
+    internal void Activate(AlbumTileViewModel tile) => TileActivated?.Invoke(this, tile);
+
+    // The tile the arrows, Enter and the menu key act on.
+    public AlbumTileViewModel? CurrentTile =>
+        AlbumGridKeyboard.CurrentIndex(_tiles, _keyboardTile) is >= 0 and var index ? _tiles[index] : null;
+
+    // The tile ringed while the keyboard is what moves about the grid.
+    private AlbumTileViewModel? _ringed;
+
+    private void Ring(AlbumTileViewModel? tile)
+    {
+        if (ReferenceEquals(_ringed, tile))
+            return;
+        if (_ringed != null)
+            _ringed.HasKeyboardFocus = false;
+        _ringed = tile;
+        if (tile != null)
+            tile.HasKeyboardFocus = true;
+    }
+
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (!ReferenceEquals(e.Source, this))
+        {
+            Ring(null);
+            return;
+        }
+        if (e.NavigationMethod != NavigationMethod.Tab)
+            return;
+
+        // With nothing picked yet, the first album on screen.
+        if (CurrentTile == null && FirstTileOnScreen() is { } first)
+        {
+            _keyboardTile = first;
+            TileMovedTo?.Invoke(this, first);
+        }
+        Ring(CurrentTile);
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        if (ReferenceEquals(e.Source, this))
+            Ring(null);
+    }
+
+    private AlbumTileViewModel? FirstTileOnScreen() =>
+        this.GetVisualDescendants().OfType<AlbumTileControl>()
+            .Where(t => t.IsEffectivelyVisible && t.DataContext is AlbumTileViewModel)
+            .Select(t => (Tile: (AlbumTileViewModel)t.DataContext!, At: t.TranslatePoint(default, Scroller)))
+            .Where(t => t.At is { Y: >= 0 })
+            .OrderBy(t => t.At!.Value.Y).ThenBy(t => t.At!.Value.X)
+            .Select(t => t.Tile)
+            .FirstOrDefault();
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        // An open album's songs have keys of their own (AlbumTrackList), and
-        // a modified arrow is a shortcut (MainView_PreviewKeyDown).
-        if (e.KeyModifiers != KeyModifiers.None
-            || (e.Source as Visual)?.FindAncestorOfType<AlbumTrackList>(includeSelf: true) != null)
+        // A modified arrow is a shortcut (MainView_PreviewKeyDown).
+        if (e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        if (e.Key == Key.Escape && ExpandedKey != null)
+        {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            Focus();
+            Ring(CurrentTile);
+            e.Handled = true;
+            return;
+        }
+
+        // The open album's buttons and songs have keys of their own.
+        if ((e.Source as Visual)?.FindAncestorOfType<AlbumExpansionCard>(includeSelf: true) != null)
             return;
 
         var current = AlbumGridKeyboard.CurrentIndex(_tiles, _keyboardTile);
         if (e.Key == Key.Enter)
         {
             if (current >= 0)
-                TileActivated?.Invoke(this, _tiles[current]);
+                Activate(_tiles[current]);
             e.Handled = current >= 0;
             return;
         }
@@ -189,7 +262,12 @@ public partial class AlbumGridView : UserControl
         var tile = _tiles[target];
         _keyboardTile = tile;
         TileMovedTo?.Invoke(this, tile);
-        RowsList.ScrollIntoView(target / _columns);
+        Ring(tile);
+        // An open album moves along with the arrows, and opening it scrolls to
+        // it - from here, unless its row is too far off to be there yet.
+        var row = target / _columns;
+        if (ExpandedKey != tile.Key || RowsList.ContainerFromIndex(row) == null)
+            RowsList.ScrollIntoView(row);
         e.Handled = true;
     }
 
@@ -216,21 +294,14 @@ public partial class AlbumGridView : UserControl
         }
         else if (change.Property == ExpandedKeyProperty)
         {
-            // The row closing, if another was open - found before ApplyExpansion
-            // marks it closed: the reveal has to allow for it if it sits above
-            // the one opening.
-            var closing = _rows.FindIndex(r => r.IsExpanded);
-
             ApplyExpansion();
 
-            // Only on an album being opened - never on a rebuild, which
-            // re-applies the same expansion to new rows and must leave the
-            // scroll where the user put it. Posted, because the expanded
-            // album's songs (ExpandedTracks) arrive just after its key.
-            if (ExpandedKey != null)
-                Dispatcher.UIThread.Post(() => RevealExpanded(closing));
-            else
-                StopReveal();
+            // Only on an album being opened or closed - never on a rebuild,
+            // which re-applies the same expansion to new rows and must leave
+            // the scroll where the user put it. Posted, because the expanded
+            // album's songs (ExpandedTracks) arrive just after its key, but
+            // ahead of the layout that would show the change outright.
+            Dispatcher.UIThread.Post(_reveal.Run, DispatcherPriority.Send);
         }
         else if (change.Property == ExpandedTracksProperty)
         {
@@ -400,37 +471,8 @@ public partial class AlbumGridView : UserControl
         if (index < 0)
             return;
         RowsList.ScrollIntoView(index);
-        RevealExpanded(-1);
+        _reveal.Run();
     }
-
-    // Scrolls an album just opened so its songs show whole (ExpansionReveal).
-    // What the row closing above it still holds is read here, not when it was
-    // told to close: its transition may already have run a frame, and the
-    // row opening has been laid out against that frame's height.
-    private void RevealExpanded(int closing)
-    {
-        StopReveal();
-
-        // The card has just been handed its album, and measures to it on the
-        // next layout - this one, so FullHeight is that album's.
-        Scroller.UpdateLayout();
-
-        var index = _rows.FindIndex(r => r.IsExpanded);
-        if (RowControlAt(index) is not { } row)
-            return;
-
-        var shift = closing >= 0 && closing < index ? RowControlAt(closing)?.CurrentExpansionHeight ?? 0 : 0;
-        _reveal = ExpansionReveal.Start(Scroller, row, row.ExpandedBottom, shift);
-    }
-
-    private void StopReveal()
-    {
-        _reveal?.Dispose();
-        _reveal = null;
-    }
-
-    private AlbumGridRowControl? RowControlAt(int index) =>
-        index < 0 ? null : RowsList.ContainerFromIndex(index)?.FindDescendantOfType<AlbumGridRowControl>(includeSelf: true);
 
     public void SetScrollOffsetY(double y)
     {

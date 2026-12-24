@@ -55,6 +55,11 @@
       <Setter Property="Opacity" Value="1" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
     </Style>
+    <!-- Open, it sits on its cover's colour (OpenAlbumOutline), where the
+         muted colour is too faint. -->
+    <Style Selector="controls|AlbumCard.desktop.open controls|RowText#ArtistName">
+      <Setter Property="Foreground" Value="{DynamicResource AppTextValueBrush}" />
+    </Style>
     <!-- On the desktop the dismiss cross only shows while the pointer is over
          the tile, the way a Finder tab's close button does - a shelf of
          covers each wearing an X reads as a list of things to get rid of. A
@@ -124,6 +129,7 @@
            without growing the pinned line. -->
       <Button Grid.Row="1" Grid.Column="1" Classes="pill" Padding="4" Margin="4,-7,0,-2"
               ToolTip.Tip="More"
+              AutomationProperties.Name="More"
               Click="Menu_Click">
         <materialIcons:MaterialIcon Classes="chrome" Kind="DotsVertical" Width="20" Height="20" Opacity="0.6" />
       </Button>

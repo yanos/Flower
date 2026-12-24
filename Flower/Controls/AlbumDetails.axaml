@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             x:Class="Flower.Controls.AlbumDetails"
+             x:DataType="vm:AlbumCardViewModel"
+             x:CompileBindings="True"
+             x:Name="Root">
+
+  <!-- An album: its cover, name, artist, year and length with Play beside
+       them, and its songs under those. What is inside both the album opened
+       under a row of covers (AlbumExpansionCard) and an album on the Artists
+       page (MainView); the card round it is the host's. -->
+  <UserControl.Resources>
+    <!-- One step darker than small text is elsewhere: the card may be tinted
+         by any cover, and the usual grey is too faint on some of them. -->
+    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="{DynamicResource PaletteTextSecondary}"/>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- The artist: words that go to their page, underlined under the pointer
+         rather than drawn as a button. -->
+    <Style Selector="Button.albumArtist">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.albumArtist /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.albumArtist:pointerover TextBlock">
+      <Setter Property="TextDecorations" Value="Underline"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+    <controls:AlbumArtView x:Name="Cover"
+                           AlbumArt="{Binding ShownAlbum.AlbumArt}"
+                           VerticalAlignment="Top"
+                           ContextRequested="Cover_ContextRequested"/>
+
+    <StackPanel Grid.Column="1">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" Margin="8,0,8,12">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <!-- The name selects; the artist link copies by right click (CopyText).
+               The line is tall enough for an accent on a capital. -->
+          <SelectableTextBlock Classes="pageTitle"
+                               Text="{Binding ShownAlbum.Name}"
+                               IsTabStop="False"
+                               FontSize="26"
+                               LineHeight="36"
+                               LetterSpacing="-0.3"
+                               TextWrapping="Wrap"
+                               TextTrimming="CharacterEllipsis"
+                               MaxLines="2"/>
+          <DockPanel HorizontalAlignment="Left">
+            <TextBlock DockPanel.Dock="Right"
+                       Text="{Binding Details}"
+                       FontSize="14"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+            <Button Classes="albumArtist"
+                    controls:CopyText.Text="{Binding ShownAlbum.Artist}"
+                    IsHitTestVisible="{Binding LinksArtist}"
+                    IsTabStop="{Binding LinksArtist}"
+                    AutomationProperties.Name="{Binding ShownAlbum.Artist}"
+                    Click="Artist_Click">
+              <TextBlock Text="{Binding ShownAlbum.Artist}"
+                         Foreground="{DynamicResource AppTextPrimaryBrush}"
+                         FontSize="14"
+                         FontWeight="Medium"
+                         TextTrimming="CharacterEllipsis"/>
+            </Button>
+          </DockPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top">
+          <Button Classes="play pagePlay"
+                  AutomationProperties.Name="Play"
+                  Click="Play_Click">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <materialIcons:MaterialIcon Kind="Play" Width="20" Height="20"/>
+              <TextBlock Text="Play" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Border Classes="outlined" Width="44" Height="44">
+            <Button Classes="pill" Padding="12" HorizontalAlignment="Center"
+                    ToolTip.Tip="Shuffle"
+                    AutomationProperties.Name="Shuffle"
+                    Click="Shuffle_Click">
+              <materialIcons:MaterialIcon Classes="chrome" Kind="Shuffle" Width="18" Height="18"/>
+            </Button>
+          </Border>
+          <!-- The tile's own indicator, there only while the album has songs
+               to fetch (TrackDownloadButton). -->
+          <Border Classes="outlined" Width="44" Height="44"
+                  IsVisible="{Binding #Download.IsVisible}">
+            <controls:TrackDownloadButton x:Name="Download"
+                                          DataContext="{Binding ShownAlbum}"
+                                          Label="Download album"
+                                          IconSize="18"
+                                          IconPadding="12"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          DownloadRequested="Download_Requested"/>
+          </Border>
+          <Border Classes="outlined" Width="44" Height="44"
+                  IsVisible="{Binding #Root.ShowsMenu}">
+            <Button Classes="pill" Padding="12" HorizontalAlignment="Center"
+                    ToolTip.Tip="More"
+                    AutomationProperties.Name="More"
+                    Click="Menu_Click">
+              <materialIcons:MaterialIcon Classes="chrome" Kind="DotsVertical" Width="18" Height="18"/>
+            </Button>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <controls:AlbumTrackList ShowsNumbers="True" ShowsHeading="True"/>
+    </StackPanel>
+  </Grid>
+</UserControl>

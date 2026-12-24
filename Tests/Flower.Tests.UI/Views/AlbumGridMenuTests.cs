@@ -121,9 +121,7 @@ public class AlbumGridMenuTests : PinnedDataDirectory
         var row = (AlbumGridRowViewModel)card.DataContext!;
         row.SelectTrack(row.TrackRows[1], toggle: false, rangeSelect: false);
         // Opened outright: what is under test is where the click lands.
-        var reveal = card.GetVisualDescendants().OfType<RevealDecorator>().First();
-        reveal.Transitions = null;
-        reveal.Reveal = 1;
+        window.GetVisualDescendants().OfType<AlbumGridView>().First().Reveal.Finish();
         window.UpdateLayout();
         Dispatcher.UIThread.RunJobs();
         return (window, card);
