@@ -118,6 +118,11 @@ namespace Flower.Persistence
         // player's controls usually are.
         public PlaybackControlsPlacement PlaybackControlsPlacement { get; set; } = PlaybackControlsPlacement.Bottom;
 
+        // Whether the album opened under a row of covers takes its cover's
+        // colour (OpenAlbumOutline), or stays grey. The phone has no such
+        // choice: its album page is always the cover's colour.
+        public bool TintOpenAlbums { get; set; } = true;
+
         // What Home's shelves hold, on every head - set in Settings (the
         // desktop's General tab, the phone's Home card) and read by
         // HomeViewModel. Continue Playing is capped at so many albums, Recently

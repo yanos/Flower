@@ -32,6 +32,10 @@
               <ListBoxItem>Bottom</ListBoxItem>
             </ListBox>
           </controls:SettingRow>
+          <controls:SettingRow Title="Tint open albums"
+                               Description="Matches an open album's background to its cover.">
+            <ToggleButton Classes="switch" IsChecked="{Binding Device.TintOpenAlbums, Mode=TwoWay}" AutomationProperties.Name="Tint open albums"/>
+          </controls:SettingRow>
         </controls:SettingRows>
       </Border>
     </StackPanel>

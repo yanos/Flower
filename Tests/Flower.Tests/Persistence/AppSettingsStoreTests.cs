@@ -109,6 +109,17 @@ public class AppSettingsStoreTests : IsolatedHome
         Assert.True(loaded.IsShuffleEnabled);
     }
 
+    // Written by a build from before there was such a choice, and by one since.
+    [Theory]
+    [InlineData("{}", true)]
+    [InlineData("""{ "TintOpenAlbums": false }""", false)]
+    public void Open_albums_are_tinted_until_turned_off(string saved, bool tints)
+    {
+        File.WriteAllText(AppSettingsStore.StorePath, saved);
+
+        Assert.Equal(tints, new AppSettingsStore().Load().TintOpenAlbums);
+    }
+
     [Fact]
     public async Task AppSettingsStore_round_trips_last_view_state()
     {

@@ -707,6 +707,20 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         }
     }
 
+    // Settings' Tint open albums - see AppSettings.TintOpenAlbums.
+    public bool TintOpenAlbums
+    {
+        get => _appSettings.TintOpenAlbums;
+        set
+        {
+            if (_appSettings.TintOpenAlbums == value)
+                return;
+            _appSettings.TintOpenAlbums = value;
+            SaveSettings();
+            OnPropertyChanged();
+        }
+    }
+
     // Home's three settings - see AppSettings.HomeContinuePlayingLimit. Set
     // from Settings on either head; applied to the shelves at once, and saved.
     public int HomeContinuePlayingLimit

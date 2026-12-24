@@ -13,7 +13,8 @@
              xmlns:conv="clr-namespace:Flower.Converters"
              mc:Ignorable="d"
              x:Class="Flower.Views.MainView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             controls:OpenAlbumOutline.TintsFromCover="{Binding TintOpenAlbums}">
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
