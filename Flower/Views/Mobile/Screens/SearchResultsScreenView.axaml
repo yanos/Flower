@@ -27,7 +27,7 @@
     <!-- Each section's name: Inter at the size of the rows under it,
          set apart by weight and a greyer tone rather than by being small. -->
     <Style Selector="TextBlock.sectionHeader">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Opacity" Value="0.7" />
       <Setter Property="Margin" Value="16,16,16,6" />
@@ -74,8 +74,8 @@
                   <controls:AlbumArtView Grid.Column="0" AlbumArt="{Binding AlbumArt}"
                                          Width="64" Height="64" />
                   <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontSize="16" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Artist}" FontSize="14" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Artist}" FontSize="{DynamicResource PhoneText14}" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <materialIcons:MaterialIcon Grid.Column="2" Classes="drillIn" Kind="ChevronRight" />
                 </Grid>
@@ -95,7 +95,7 @@
            than silently looking like the whole match set. -->
       <TextBlock IsVisible="{Binding Search.HasMoreResults}"
                  Text="Showing partial results - refine your search to see more."
-                 FontSize="12" Opacity="0.5" TextWrapping="Wrap"
+                 FontSize="{DynamicResource PhoneText12}" Opacity="0.5" TextWrapping="Wrap"
                  Margin="16,14,16,20" />
     </StackPanel>
   </ScrollViewer>

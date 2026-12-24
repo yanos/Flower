@@ -16,7 +16,7 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="Padding" Value="16,12" />
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="CornerRadius" Value="10" />
     </Style>
@@ -35,24 +35,26 @@
             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
             CornerRadius="12,12,0,0"
             Padding="20,20,20,28">
+      <ScrollViewer>
       <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <materialIcons:MaterialIcon Kind="PlaylistEdit" Width="24" Height="24" />
-          <TextBlock Text="{Binding PlaylistConflict.Headline}"
-                     FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                     TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+        <!-- Wraps rather than running off the edge: a name can be any length. -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <materialIcons:MaterialIcon Kind="PlaylistEdit" Width="24" Height="24" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" Text="{Binding PlaylistConflict.Headline}"
+                     FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center"
+                     TextWrapping="Wrap" />
+        </Grid>
 
         <TextBlock Text="{Binding PlaylistConflict.Explanation}"
-                   FontSize="14" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
 
         <StackPanel Spacing="2">
-          <TextBlock Text="This device" FontSize="14" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding PlaylistConflict.LocalSummary}" FontSize="14" TextWrapping="Wrap" />
+          <TextBlock Text="This device" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding PlaylistConflict.LocalSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="2">
-          <TextBlock Text="{Binding PlaylistConflict.RemoteName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding PlaylistConflict.RemoteSummary}" FontSize="14" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PlaylistConflict.RemoteName}" FontSize="{DynamicResource PhoneText14}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding PlaylistConflict.RemoteSummary}" FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Button Classes="confirmAction primary" Content="{Binding PlaylistConflict.KeepLocal}" Command="{Binding KeepLocalPlaylistCommand}" />
@@ -61,6 +63,7 @@
         </Button>
         <Button Classes="confirmAction secondary" Content="Decide Later" Command="{Binding DecidePlaylistConflictLaterCommand}" />
       </StackPanel>
+      </ScrollViewer>
     </Border>
   </Grid>
 </UserControl>

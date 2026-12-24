@@ -31,7 +31,7 @@
       <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="Border.plusPill">
-      <Setter Property="Height" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
       <Setter Property="CornerRadius" Value="16" />
       <Setter Property="Padding" Value="8,0,14,0" />
     </Style>
@@ -40,10 +40,10 @@
       <Setter Property="Height" Value="16" />
     </Style>
     <Style Selector="TextBlock.startLabel">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
     </Style>
     <Style Selector="TextBox.nameBox">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
     </Style>
     <Style Selector="Grid.editorRow">
       <Setter Property="ColumnSpacing" Value="12" />
@@ -61,7 +61,7 @@
       <Setter Property="Spacing" Value="8" />
     </Style>
     <Style Selector="Panel.large Border.plusPill">
-      <Setter Property="Height" Value="40" />
+      <Setter Property="MinHeight" Value="40" />
       <Setter Property="CornerRadius" Value="20" />
       <Setter Property="Padding" Value="12,0,18,0" />
     </Style>
@@ -70,10 +70,10 @@
       <Setter Property="Height" Value="20" />
     </Style>
     <Style Selector="Panel.large TextBlock.startLabel">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText17}" />
     </Style>
     <Style Selector="Panel.large TextBox.nameBox">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText17}" />
     </Style>
     <Style Selector="Panel.large Grid.editorRow">
       <Setter Property="ColumnSpacing" Value="14" />

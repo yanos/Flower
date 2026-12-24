@@ -80,7 +80,7 @@
                  Background="Transparent"
                  IsVisible="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).CurrentPlaylistItem.IsEditing, Converter={x:Static BoolConverters.Not}, FallbackValue=True}"
                  FontFamily="{DynamicResource AppDisplayFontFamily}"
-                 FontSize="28" FontWeight="SemiBold"
+                 FontSize="{DynamicResource PhoneText28}" FontWeight="SemiBold"
                  TextWrapping="Wrap" />
       <controls:PlaylistNameEditor DataContext="{Binding $parent[screens:TrackListScreenView].((vm:MobileMainViewModel)DataContext).CurrentPlaylistItem}"
                                    IsVisible="{Binding IsEditing, FallbackValue=False}"
@@ -97,13 +97,13 @@
               IsHitTestVisible="{Binding ArtistPage, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Text="{Binding Artist}"
                    Foreground="{Binding $parent[ContentControl;1].Foreground}"
-                   FontSize="16" Opacity="0.7"
+                   FontSize="{DynamicResource PhoneText16}" Opacity="0.7"
                    TextWrapping="Wrap" />
       </Button>
       <!-- How many of a playlist's songs this device cannot play (Note). -->
       <TextBlock Text="{Binding Note}"
                  IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 FontSize="13" Opacity="0.55"
+                 FontSize="{DynamicResource PhoneText13}" Opacity="0.55"
                  TextWrapping="Wrap" />
       <!-- Hidden when Settings says so (ShowAlbumButtons), on a playlist as
            on an album: everything in it, a playlist's pencil included, is

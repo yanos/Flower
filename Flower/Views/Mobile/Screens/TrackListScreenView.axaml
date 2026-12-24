@@ -88,7 +88,7 @@
     <!-- In line with the song titles under it (the 24 of the rows' Padding
          above), and further from the disc before than from its own songs. -->
     <Style Selector="TextBlock.discHeader">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Opacity" Value="0.65" />
       <Setter Property="Margin" Value="24,20,16,6" />

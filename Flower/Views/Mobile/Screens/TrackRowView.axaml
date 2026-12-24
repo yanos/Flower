@@ -89,7 +89,7 @@
                             Margin="0,8,14,8" />
     <StackPanel Grid.Column="2" Spacing="2" Margin="0,8" VerticalAlignment="Center">
       <controls:RowText x:Name="Title"
-                        FontSize="17"
+                        FontSize="{DynamicResource PhoneText17}"
                         TextTrimming="CharacterEllipsis" />
       <!-- Dropped when every row in this view carries the same artist -
            an album's tracks, or a single-artist playlist - where it was
@@ -98,12 +98,12 @@
            list (see ITrackRowHost.ShowsRowArtist). -->
       <controls:RowText x:Name="Artists"
                         IsVisible="{Binding $parent[views:ITrackRowHost].ShowsRowArtist}"
-                        FontSize="15"
+                        FontSize="{DynamicResource PhoneText15}"
                         Opacity="0.65"
                         TextTrimming="CharacterEllipsis" />
       <controls:RowText x:Name="FileName"
                         IsVisible="{Binding $parent[views:ITrackRowHost].ShowsRowFileName}"
-                        FontSize="15"
+                        FontSize="{DynamicResource PhoneText15}"
                         Opacity="0.65"
                         TextTrimming="CharacterEllipsis" />
     </StackPanel>
@@ -155,13 +155,13 @@
          regular 9:59:59, which is exactly what the download circle reaches
          into the cell, and the 9 draws a pixel inside its own box - so the
          circle ends one pixel short of the longest time's ink. -->
-    <Panel Grid.Column="4" VerticalAlignment="Center">
+    <Panel Grid.Column="4" Classes="duration" VerticalAlignment="Center">
       <TextBlock Text="9:59:59"
-                 FontSize="15"
+                 FontSize="{DynamicResource PhoneText15}"
                  FontWeight="Bold"
                  Opacity="0" />
       <controls:RowText x:Name="Duration"
-                        FontSize="15"
+                        FontSize="{DynamicResource PhoneText15}"
                         Opacity="0.65"
                         HorizontalAlignment="Right" />
     </Panel>

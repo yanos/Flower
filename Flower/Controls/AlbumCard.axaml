@@ -35,13 +35,13 @@
          a bold name and the artist in the muted colour - when the host
          classes the card desktop. -->
     <Style Selector="controls|RowText#AlbumName">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="LineHeight" Value="29" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText17}" />
+      <Setter Property="LineHeight" Value="{DynamicResource PhoneLine29}" />
       <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style Selector="controls|RowText#ArtistName">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="LineHeight" Value="24" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource PhoneLine24}" />
       <Setter Property="Opacity" Value="0.6" />
     </Style>
     <Style Selector="controls|AlbumCard.desktop controls|RowText#AlbumName">
@@ -137,7 +137,7 @@
            its name. -->
       <controls:RowText x:Name="DetailLine" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,-3,0,0"
                         IsVisible="False"
-                        FontSize="12" LineHeight="20" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+                        FontSize="{DynamicResource PhoneText12}" LineHeight="{DynamicResource PhoneLine20}" Opacity="0.6" TextTrimming="CharacterEllipsis" />
     </Grid>
   </StackPanel>
 </UserControl>

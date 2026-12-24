@@ -20,6 +20,28 @@
       <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <Style Selector="Button.answer">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="MinHeight" Value="46" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.headerWord">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource AppChromeBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneChromeText16}" />
+    </Style>
+    <Style Selector="Button.headerWord.save">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="Border.step:disabled">
       <Setter Property="Opacity" Value="0.4" />
     </Style>
@@ -49,7 +71,7 @@
 
     <!-- A field's name, to the left of its box. -->
     <Style Selector="TextBlock.lbl">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -59,7 +81,7 @@
       <Setter Property="Margin" Value="0,10,0,0" />
     </Style>
     <Style Selector="TextBox.val">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
       <Setter Property="MinHeight" Value="42" />
       <Setter Property="Padding" Value="12,9" />
       <Setter Property="CornerRadius" Value="9" />
@@ -99,7 +121,7 @@
       <Setter Property="CornerRadius" Value="9999" />
       <Setter Property="Padding" Value="12,6" />
       <Setter Property="Margin" Value="0,0,6,6" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
     </Style>
 
     <Style Selector="TextBox.val.multi">
@@ -111,20 +133,20 @@
 
     <!-- The read-only figures in the two cards at the foot of the sheet. -->
     <Style Selector="TextBlock.figureLabel">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
     </Style>
     <Style Selector="TextBlock.figure">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- A count is a number at display size; the words for there being
          several are not, and at that size they do not fit the card. -->
     <Style Selector="TextBlock.playCount">
-      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText22}" />
     </Style>
     <Style Selector="TextBlock.playCount.mixed">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
     </Style>
   </UserControl.Styles>
 
@@ -132,9 +154,8 @@
        pulls it up by ScreenStackBleed) so it covers the whole screen. -->
   <Grid RowDefinitions="Auto,*" Margin="{DynamicResource StatusBarInset}">
 
-    <!-- A round chevron and a round check facing it, as on the smart
-         playlist editor: 40px circles 12 in from either edge. The check is
-         Save; the chevron leaves without saving. The title is centred on the
+    <!-- Cancel and Save in words, since one throws edits away and the other
+         writes them to the files; Cancel asks first when there are any. The title is centred on the
          sheet between them. Opened for one song from a list - an album, a
          playlist, Songs - it has an arrow either side, stepping along that
          list a song at a time and saving what was typed on the way (see
@@ -155,7 +176,7 @@
         </Border>
         <TextBlock Text="Info"
                    FontFamily="{DynamicResource AppDisplayFontFamily}"
-                   FontSize="32"
+                   FontSize="{DynamicResource PhoneText32}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource AppChromeBrush}"
                    VerticalAlignment="Center" />
@@ -171,24 +192,10 @@
           </Button>
         </Border>
       </StackPanel>
-      <Border Classes="floating" Width="40" HorizontalAlignment="Left">
-        <Button x:Name="CancelButton"
-                AutomationProperties.Name="Close"
-                Classes="pill"
-                Click="Cancel_Click"
-                HorizontalAlignment="Center">
-          <materialIcons:MaterialIcon Kind="ChevronDown" Width="22" Height="22" />
-        </Button>
-      </Border>
-      <Border Classes="floating" Width="40" HorizontalAlignment="Right">
-        <Button x:Name="SaveButton"
-                AutomationProperties.Name="Save"
-                Classes="pill"
-                Click="Save_Click"
-                HorizontalAlignment="Center">
-          <materialIcons:MaterialIcon Kind="Check" Width="20" Height="20" />
-        </Button>
-      </Border>
+      <Button x:Name="CancelButton" Classes="headerWord" Content="Cancel"
+              Click="Cancel_Click" HorizontalAlignment="Left" />
+      <Button x:Name="SaveButton" Classes="headerWord save" Content="Save"
+              Click="Save_Click" HorizontalAlignment="Right" />
     </Panel>
 
     <!-- Everything in here is the songs' Track Info (TrackInfoViewModel,
@@ -222,7 +229,7 @@
                                        Tapped="Art_Tapped" />
                 <TextBlock x:Name="MultipleArtLabel"
                            Text="Multiple album art"
-                           FontSize="13"
+                           FontSize="{DynamicResource PhoneText13}"
                            Opacity="0.6"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
@@ -242,7 +249,7 @@
                                                 Foreground="White" />
                     <!-- "3/9 files" (TrackInfoViewModel.FilesWritten). -->
                     <TextBlock x:Name="ArtProgress"
-                               FontSize="12"
+                               FontSize="{DynamicResource PhoneText12}"
                                Foreground="White"
                                HorizontalAlignment="Center" />
                   </StackPanel>
@@ -265,7 +272,7 @@
               </Panel>
               <!-- Its pixels and its bytes, on one line: "1200 × 1200 · 245 KB". -->
               <TextBlock x:Name="ArtResolution"
-                         FontSize="12"
+                         FontSize="{DynamicResource PhoneText12}"
                          Foreground="{DynamicResource AppTextMutedBrush}"
                          HorizontalAlignment="Center"
                          IsVisible="False" />
@@ -303,7 +310,7 @@
             </StackPanel>
             <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
                        x:Name="ArtMessage"
-                       FontSize="13"
+                       FontSize="{DynamicResource PhoneText13}"
                        Foreground="{DynamicResource AppTextSecondaryBrush}"
                        TextWrapping="Wrap"
                        Margin="0,10,0,0"
@@ -425,7 +432,7 @@
                    the songs disagree, as on the desktop's Options tab. -->
               <CheckBox Grid.Row="4" Grid.Column="1"
                         Content="Part of a compilation"
-                        FontSize="15"
+                        FontSize="{DynamicResource PhoneText15}"
                         IsChecked="{Binding IsCompilation}"
                         IsThreeState="{Binding CompilationIsThreeState}"
                         IsEnabled="{Binding IsEditable}" />
@@ -473,7 +480,7 @@
               <TextBlock x:Name="PlayCountValue" Classes="playCount" Classes.mixed="{Binding IsPlayCountMixed}"
                          Text="{Binding PlayCountValue}" Margin="0,0,0,10" TextWrapping="Wrap" />
               <TextBlock Classes="lbl" Text="Last Played" />
-              <TextBlock x:Name="LastPlayedValue" Text="{Binding LastPlayedValue}" FontSize="15" TextWrapping="Wrap" />
+              <TextBlock x:Name="LastPlayedValue" Text="{Binding LastPlayedValue}" FontSize="{DynamicResource PhoneText15}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
 
@@ -500,8 +507,8 @@
                      to name. -->
                 <TextBlock Grid.Row="7" x:Name="FileLabel" Classes="figureLabel" Text="{Binding SourceLabel}" />
                 <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2">
-                  <TextBlock x:Name="PathValue" Text="{Binding SourceValue}" Classes="figure" FontSize="11" />
-                  <TextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" IsVisible="{Binding IsFromServer}" Classes="figure" FontSize="11" />
+                  <TextBlock x:Name="PathValue" Text="{Binding SourceValue}" Classes="figure" FontSize="{DynamicResource PhoneText11}" />
+                  <TextBlock x:Name="ServerPathValue" Text="{Binding ServerPathValue}" IsVisible="{Binding IsFromServer}" Classes="figure" FontSize="{DynamicResource PhoneText11}" />
                 </StackPanel>
                 <TextBlock Grid.Row="8" Classes="figureLabel" Text="Date Added" />
                 <TextBlock Grid.Row="8" Grid.Column="1" x:Name="DateAddedValue" Text="{Binding DateAddedValue}" Classes="figure" />
@@ -515,5 +522,25 @@
 
       </StackPanel>
     </ScrollViewer>
+
+    <!-- Over the sheet rather than a sheet of its own, which would close this
+         one and what is typed in it. -->
+    <Panel x:Name="SaveQuestion" Grid.Row="0" Grid.RowSpan="2" x:DataType="info:TrackInfoViewModel"
+           DataContext="{Binding #Body.DataContext}"
+           IsVisible="{Binding IsAskingToSave, FallbackValue=False}"
+           Background="#80000000">
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+              CornerRadius="16" Padding="20" Margin="24" MaxWidth="400" VerticalAlignment="Center">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Save your changes?" FontSize="{DynamicResource PhoneText18}" FontWeight="SemiBold"
+                     TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6" />
+          <Button Classes="primary answer" Content="Save" Click="Save_Click" />
+          <Button x:Name="DiscardButton" Classes="secondary answer" Click="Discard_Click">
+            <TextBlock Text="Discard Changes" Foreground="{DynamicResource AppErrorBrush}" />
+          </Button>
+          <Button Classes="secondary answer" Content="Keep Editing" Click="KeepEditing_Click" />
+        </StackPanel>
+      </Border>
+    </Panel>
   </Grid>
 </UserControl>

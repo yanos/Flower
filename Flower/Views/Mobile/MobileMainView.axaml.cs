@@ -24,6 +24,7 @@ public partial class MobileMainView : UserControl
     public MobileMainView()
     {
         InitializeComponent();
+        SizeText();
         LayOutTabs();
         ScreenStack.Settled += (_, _) => EmptyStateHost.IsVisible = true;
         ScreenStack.Moving += (_, _) => EmptyStateHost.IsVisible = false;
@@ -67,6 +68,18 @@ public partial class MobileMainView : UserControl
             PlatformAccessibility.Current?.ScreenChanged();
         };
     }
+
+    // ── The phone's text size ─────────────────────────────────────────────
+
+    private void SizeText()
+    {
+        var scale = PlatformAccessibility.Current?.TextScale ?? 1;
+        PhoneText.Apply(Resources, scale);
+        FontSize = PhoneText.Scaled(14, scale);
+        Classes.Set("largeText", PhoneText.IsLarge(scale));
+    }
+
+    private void Accessibility_Changed(object? sender, EventArgs e) => SizeText();
 
     // ── What a full-bleed sheet hides ─────────────────────────────────────
     //
@@ -320,6 +333,9 @@ public partial class MobileMainView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        if (PlatformAccessibility.Current is { } settings)
+            settings.Changed += Accessibility_Changed;
+        SizeText();
         if (TopLevel.GetTopLevel(this) is not { } topLevel)
             return;
 
@@ -337,6 +353,9 @@ public partial class MobileMainView : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        if (PlatformAccessibility.Current is { } settings)
+            settings.Changed -= Accessibility_Changed;
+
         if (_insets is not null)
         {
             _insets.SafeAreaChanged -= OnSafeAreaChanged;

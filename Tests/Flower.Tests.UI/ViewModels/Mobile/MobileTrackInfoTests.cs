@@ -91,6 +91,28 @@ public class MobileTrackInfoTests : PinnedDataDirectory
     }
 
     // Songs of the paired server, which an admin's phone may edit.
+    // Closing the sheet used to drop what had been typed without a word.
+    [AvaloniaFact]
+    public void Closing_track_info_with_unsaved_edits_asks_first()
+    {
+        var tracks = new List<Track> { Song("One", 1, "A", "X"), Song("Two", 2, "A", "X") };
+        using var parts = Build(tracks);
+        OpenFromAlbumMenu(parts.Mobile, tracks);
+        var info = Sheet(parts.Mobile);
+        Assert.True(info.TryClose());
+
+        info.Album.Text = "B";
+        Assert.False(info.TryClose());
+        Assert.True(info.IsAskingToSave);
+
+        info.KeepEditing();
+        Assert.False(info.IsAskingToSave);
+        Assert.Equal("B", info.Album.Text);
+
+        info.Save();
+        Assert.True(info.TryClose());
+    }
+
     private static Track Song(string title, uint n, string album, string artist) => new()
     {
         Title = title, Album = album, Artists = artist, TrackNumber = n,

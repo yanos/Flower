@@ -42,9 +42,9 @@
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,8,8,8">
           <materialIcons:MaterialIcon Grid.Column="0" Kind="FolderMoveOutline" Width="24" Height="24" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="Move to Folder" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Move to Folder" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" />
             <TextBlock Text="{Binding MovingPlaylistName}"
-                       FontSize="13"
+                       FontSize="{DynamicResource PhoneText13}"
                        Opacity="0.65"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
@@ -68,7 +68,7 @@
                         CommandParameter="{Binding}">
                   <StackPanel Orientation="Horizontal" Spacing="12">
                     <materialIcons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" />
-                    <TextBlock Text="{Binding Name}" FontSize="16" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Button>
               </DataTemplate>

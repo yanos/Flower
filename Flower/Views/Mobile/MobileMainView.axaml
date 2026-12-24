@@ -454,6 +454,11 @@
     <Style Selector="Button.trackRow.placeholder">
       <Setter Property="Opacity" Value="0.5" />
     </Style>
+    <!-- At a large text size the title takes the duration's room: every row
+         of a list is one height, so a title cannot wrap there instead. -->
+    <Style Selector="views|MobileMainView.largeText Button.trackRow Panel.duration">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <!-- A Queue row above the song playing (TrackRowViewModel.IsPlayed):
          faded, but lighter than an unavailable song, since it plays fine -
          a tap goes back to it. -->
@@ -516,25 +521,33 @@
                otherwise be drawn over - see SearchViewModel.IsDropdownOpen. -->
           <StackPanel.IsVisible>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="IsContentEmpty" />
+              <Binding Path="ShowsEmptyMessage" />
               <Binding Path="!Search.IsDropdownOpen" />
             </MultiBinding>
           </StackPanel.IsVisible>
           <materialIcons:MaterialIcon Kind="{Binding EmptyStateIcon}" Classes="chrome" Width="40" Height="40" Opacity="0.35" HorizontalAlignment="Center" />
           <TextBlock Text="{Binding EmptyStateTitle}"
-                     FontSize="17"
+                     FontSize="{DynamicResource PhoneText17}"
                      FontWeight="SemiBold"
-                     Opacity="0.6"
+                     Foreground="{DynamicResource AppTextSecondaryBrush}"
                      HorizontalAlignment="Center"
-                     TextAlignment="Center" />
+                     TextAlignment="Center"
+                     TextWrapping="Wrap" />
           <TextBlock Text="{Binding EmptyStateMessage}"
                      IsVisible="{Binding EmptyStateMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                     FontSize="14"
-                     Opacity="0.5"
+                     FontSize="{DynamicResource PhoneText14}"
+                     Foreground="{DynamicResource AppTextSecondaryBrush}"
                      HorizontalAlignment="Center"
                      TextAlignment="Center"
                      TextWrapping="Wrap" />
         </StackPanel>
+        <!-- Clear of the screen's title above and the tabs below, and
+             scrolling between them at the largest text sizes. -->
+        <Panel IsVisible="{Binding ShowsWaysToAddMusic}" Margin="{DynamicResource ScreenScrollInset}">
+          <ScrollViewer Margin="16,64,16,0" VerticalAlignment="Center">
+            <views:AddMusicView />
+          </ScrollViewer>
+        </Panel>
       </Panel>
 
     </Grid>
@@ -613,7 +626,7 @@
         </MultiBinding>
       </Border.IsVisible>
       <TextBlock Text="{Binding Main.BusyStatus.Text}"
-                 FontSize="13"
+                 FontSize="{DynamicResource PhoneText13}"
                  Opacity="0.75"
                  VerticalAlignment="Center"
                  TextTrimming="CharacterEllipsis" />
@@ -660,19 +673,19 @@
                                    AlbumArt="{Binding CurrentlyPlaying.AlbumArt}" />
             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                         FontSize="16"
+                         FontSize="{DynamicResource PhoneChromeText16}"
                          FontWeight="Medium"
                          TextTrimming="CharacterEllipsis" />
               <!-- The artist, or in its place a song that would not
                    play - see MainViewModel.PlaybackNotice. -->
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNull}}"
-                         FontSize="13"
+                         FontSize="{DynamicResource PhoneChromeText13}"
                          Opacity="0.65"
                          TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Main.PlaybackNotice}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
-                         FontSize="13"
+                         FontSize="{DynamicResource PhoneChromeText13}"
                          Opacity="0.65"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>

@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels.Mobile"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="Flower.Views.Mobile.AddMusicView"
+             x:DataType="vm:MobileMainViewModel">
+
+  <!-- What a phone with no songs and no server shows on every screen: the two
+       ways to get music, neither ahead of the other. -->
+  <UserControl.Styles>
+    <Style Selector="Button.way">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="Button.way TextBlock.name">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText17}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.way TextBlock.detail">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="12" MaxWidth="420">
+    <TextBlock Text="Add some music"
+               FontSize="{DynamicResource PhoneText22}" FontWeight="SemiBold"
+               TextAlignment="Center" TextWrapping="Wrap" />
+    <TextBlock Text="Listen to a server someone shares with you, or to files of your own."
+               FontSize="{DynamicResource PhoneText15}"
+               Foreground="{DynamicResource AppTextSecondaryBrush}"
+               TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+    <Button Classes="way" Command="{Binding OpenSettingsCommand}"
+            AutomationProperties.Name="Pair with a server"
+            AutomationProperties.HelpText="Open the link you were sent, or type its code">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+        <materialIcons:MaterialIcon Kind="ServerNetwork" Classes="chrome" Width="26" Height="26" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Classes="name" Text="Pair with a server" />
+          <TextBlock Classes="detail" Text="Open the link you were sent, or type its code" />
+        </StackPanel>
+        <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="22" Height="22" VerticalAlignment="Center" />
+      </Grid>
+    </Button>
+
+    <Button Classes="way" Command="{Binding ShowAddingFilesCommand}"
+            AutomationProperties.Name="Add your own files"
+            AutomationProperties.HelpText="Copy them from a computer into Flower">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <materialIcons:MaterialIcon Kind="FolderMusicOutline" Classes="chrome" Width="26" Height="26" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="name" Text="Add your own files" />
+            <TextBlock Classes="detail" Text="Copy them from a computer into Flower" />
+          </StackPanel>
+          <Panel Grid.Column="2" VerticalAlignment="Center">
+            <materialIcons:MaterialIcon Kind="ChevronDown" Width="22" Height="22" IsVisible="{Binding !ShowsAddingFiles}" />
+            <materialIcons:MaterialIcon Kind="ChevronUp" Width="22" Height="22" IsVisible="{Binding ShowsAddingFiles}" />
+          </Panel>
+        </Grid>
+        <TextBlock Text="{Binding AddingFilesInstructions}"
+                   IsVisible="{Binding ShowsAddingFiles}"
+                   FontSize="{DynamicResource PhoneText15}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

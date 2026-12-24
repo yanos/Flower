@@ -28,7 +28,7 @@
          page title's 16. The first sits at the top; the others leave room
          above them for the shelf before. -->
     <Style Selector="TextBlock.shelfTitle">
-      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText24}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Margin" Value="4,8,16,12" />
     </Style>
@@ -57,7 +57,7 @@
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
             <TextBlock Grid.Column="0" Grid.Row="0"
                        Text="{Binding Message}"
-                       FontSize="14"
+                       FontSize="{DynamicResource PhoneText14}"
                        TextWrapping="Wrap" />
             <HyperlinkButton Grid.Column="0" Grid.Row="1"
                              Content="Report on GitHub"
@@ -90,7 +90,7 @@
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
             <TextBlock Grid.Column="0" Grid.Row="0"
                        Text="{Binding Message}"
-                       FontSize="14"
+                       FontSize="{DynamicResource PhoneText14}"
                        TextWrapping="Wrap" />
             <StackPanel Grid.Column="0" Grid.Row="1"
                         Orientation="Horizontal"
@@ -128,7 +128,7 @@
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
             <TextBlock Grid.Column="0" Grid.Row="0"
                        Text="{Binding NoticeText}"
-                       FontSize="14"
+                       FontSize="{DynamicResource PhoneText14}"
                        TextWrapping="Wrap" />
             <HyperlinkButton Grid.Column="0" Grid.Row="1"
                              Content="Install and Restart"
@@ -162,7 +162,7 @@
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
           <TextBlock Grid.Column="0" Grid.Row="0"
                      Text="{Binding Message}"
-                     FontSize="14"
+                     FontSize="{DynamicResource PhoneText14}"
                      TextWrapping="Wrap" />
           <HyperlinkButton Grid.Column="0" Grid.Row="1"
                            Content="Show Duplicates"
@@ -238,22 +238,22 @@
           </ItemsControl.DataTemplates>
         </controls:RecyclingItemsControl>
 
-        <StackPanel IsVisible="{Binding Main.Home.ShowsNothingYet}"
+        <StackPanel IsVisible="{Binding ShowsHomeEmptyState}"
                     Margin="32,96,32,0" Spacing="8" Opacity="0.6"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="HomeOutline" Classes="chrome" Width="40" Height="40" />
-          <TextBlock Text="Nothing here yet" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Nothing here yet" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
           <TextBlock Text="Songs you play and albums you add will show up here."
-                     FontSize="14" TextWrapping="Wrap" TextAlignment="Center" />
+                     FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" TextAlignment="Center" />
         </StackPanel>
 
         <StackPanel IsVisible="{Binding Main.Home.ShowsNoMatches}"
                     Margin="32,96,32,0" Spacing="8" Opacity="0.6"
                     HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="Magnify" Classes="chrome" Width="40" Height="40" />
-          <TextBlock Text="No matches" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="No matches" FontSize="{DynamicResource PhoneText17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
           <TextBlock Text="Nothing on Home matches the filter."
-                     FontSize="14" TextWrapping="Wrap" TextAlignment="Center" />
+                     FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" TextAlignment="Center" />
         </StackPanel>
       </Grid>
     </StackPanel>

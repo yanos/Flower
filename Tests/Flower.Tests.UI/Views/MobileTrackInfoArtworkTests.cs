@@ -55,6 +55,10 @@ public class MobileTrackInfoArtworkTests : PinnedDataDirectory
 
         h.Click("CancelButton");
         Dispatcher.UIThread.RunJobs();
+        Assert.Equal(MobileSheet.TrackInfo, h.Vm.ActiveSheet);
+
+        h.Click("DiscardButton");
+        Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(MobileSheet.None, h.Vm.ActiveSheet);
         Assert.Null(LocalAlbumArtReader.ForFile(h.Song.Path));

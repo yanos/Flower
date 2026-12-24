@@ -9,6 +9,7 @@
              xmlns:controls="clr-namespace:Flower.Controls"
              xmlns:fvm="clr-namespace:Flower.ViewModels"
              mc:Ignorable="d"
+             xmlns:views="clr-namespace:Flower.Views.Mobile"
              x:Class="Flower.Views.Mobile.SettingsView"
              x:DataType="vm:MobileMainViewModel"
              Background="{DynamicResource AppBackgroundBrush}">
@@ -29,7 +30,7 @@
     <!-- Capitals are typed into each header's Text: Avalonia has no text
          transform to do it here. -->
     <Style Selector="TextBlock.section-header">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="LetterSpacing" Value="1.2" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
@@ -69,22 +70,46 @@
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
     </Style>
+    <!-- A Home shelf's row: on one line, or with its count under its name at a
+         large text size, where the name has too little room beside it. -->
+    <Style Selector="TextBlock.shelfName">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="controls|Stepper.shelfCount">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.shelfUnit">
+      <Setter Property="Grid.Column" Value="3" />
+      <Setter Property="Width" Value="52" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.shelfName">
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText controls|Stepper.shelfCount">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText TextBlock.shelfUnit">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Width" Value="NaN" />
+    </Style>
     <Style Selector="Border.divider">
       <Setter Property="Height" Value="1" />
       <Setter Property="Background" Value="{DynamicResource AppDividerBrush}" />
     </Style>
     <Style Selector="TextBlock.rowTitle">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.note, SelectableTextBlock.note">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.warning, SelectableTextBlock.warning">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -125,7 +150,7 @@
     </Style>
 
     <Style Selector="RadioButton">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
     </Style>
 
     <!-- Home's shelves, dragged by their handle: the row under the finger
@@ -183,7 +208,7 @@
       <!-- A heading, so the serif and the frame's colour - see ScreenTitle. -->
       <TextBlock Text="Settings"
                  FontFamily="{DynamicResource AppDisplayFontFamily}"
-                 FontSize="40"
+                 FontSize="{DynamicResource PhoneText40}"
                  FontWeight="SemiBold"
                  Foreground="{DynamicResource AppChromeBrush}"
                  Margin="20,0,20,14" />
@@ -318,7 +343,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="fvm:HomeShelfSettingRow">
                 <Border Classes="shelfRow">
-                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
                     <Border Grid.Column="0"
                             Classes="dragHandle"
                             Width="36" Height="44"
@@ -328,17 +353,17 @@
                                                   Width="20" Height="20"
                                                   IsHitTestVisible="False" />
                     </Border>
-                    <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
+                    <TextBlock Classes="rowTitle shelfName" FontWeight="Normal"
                                Text="{Binding Title}"
                                VerticalAlignment="Center" />
-                    <controls:Stepper Grid.Column="2"
+                    <controls:Stepper Classes="shelfCount"
                                       Value="{Binding Value}"
                                       Maximum="{Binding Maximum}" />
                     <!-- What the count counts (albums, songs, months), as on
                          the desktop's Settings. -->
-                    <TextBlock Grid.Column="3" Classes="note"
+                    <TextBlock Classes="note shelfUnit"
                                Text="{Binding Unit}"
-                               Width="52" Margin="4,0,0,0"
+                               Margin="4,0,0,0"
                                VerticalAlignment="Center" />
                   </Grid>
                 </Border>
@@ -368,14 +393,14 @@
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{Binding Main.PairedServerIconEmoji}"
                            IsVisible="{Binding Main.HasPairedServerIconEmoji}"
-                           FontSize="18" VerticalAlignment="Center" />
+                           FontSize="{DynamicResource PhoneText18}" VerticalAlignment="Center" />
                 <Border IsVisible="{Binding Main.HasPairedServerIconImage}"
                         Width="22" Height="22" CornerRadius="5" ClipToBounds="True"
                         VerticalAlignment="Center">
                   <Image Source="{Binding Main.PairedServerIconImage}" Stretch="UniformToFill" />
                 </Border>
                 <TextBlock Text="{Binding Main.PairedServerAlias}"
-                           FontSize="17" FontWeight="Medium"
+                           FontSize="{DynamicResource PhoneText17}" FontWeight="Medium"
                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
               </StackPanel>
               <!-- How fresh the synced library is sits directly under the name
@@ -437,7 +462,7 @@
             <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
               <materialIcons:MaterialIcon Kind="DatabaseOutline" />
             </Border>
-            <TextBlock Grid.Column="1" Classes="note" FontSize="15"
+            <TextBlock Grid.Column="1" Classes="note" FontSize="{DynamicResource PhoneText15}"
                        Text="Not paired" VerticalAlignment="Center" />
           </Grid>
 
@@ -615,7 +640,7 @@
                       Background="{DynamicResource AppHoverBrush}"
                       CornerRadius="10" Padding="16,8">
                 <SelectableTextBlock Text="{Binding Main.PairingCodes.Code}"
-                                     FontSize="24" FontWeight="Bold" LetterSpacing="2"
+                                     FontSize="{DynamicResource PhoneText24}" FontWeight="Bold" LetterSpacing="2"
                                      VerticalAlignment="Center" />
               </Border>
               <Button Grid.Column="1" Classes="secondary soft"
@@ -644,7 +669,7 @@
                       BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
                       CornerRadius="10" Padding="12,8">
                 <SelectableTextBlock Text="{Binding Main.PairingCodes.Invite}"
-                                     FontFamily="monospace" FontSize="12"
+                                     FontFamily="monospace" FontSize="{DynamicResource PhoneText12}"
                                      Foreground="{DynamicResource AppTextSecondaryBrush}"
                                      TextWrapping="Wrap" MaxLines="2"
                                      TextTrimming="CharacterEllipsis"
@@ -685,7 +710,7 @@
             <controls:TextInput Grid.Column="0" Text="{Binding Pairing.ManualServerAddress}"
                                 PlaceholderText="Address, or a flower:// pairing link"
                                 controls:SoftKeyboard.ReopenOnTap="True"
-                                FontSize="14" />
+                                FontSize="{DynamicResource PhoneText14}" />
             <Button Grid.Column="1" Classes="secondary soft" Content="Add"
                     Command="{Binding Pairing.AddManualServerCommand}"
                     VerticalAlignment="Stretch" MinWidth="64"
@@ -722,14 +747,14 @@
                DataContext here is a DiscoveredDevice instead. -->
           <StackPanel Spacing="4" Margin="0,6,0,0"
                       IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNullOrEmpty}}">
-            <TextBlock Classes="rowTitle" FontSize="15" Text="Nearby servers" />
+            <TextBlock Classes="rowTitle" FontSize="{DynamicResource PhoneText15}" Text="Nearby servers" />
             <TextBlock Classes="note" Text="None found on this Wi-Fi."
                        IsVisible="{Binding !Main.HasAvailableServers}" />
             <ItemsControl ItemsSource="{Binding Main.AvailableServers}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="services:DiscoveredDevice">
                   <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                    <TextBlock Grid.Column="0" Text="{Binding Alias}" FontSize="15"
+                    <TextBlock Grid.Column="0" Text="{Binding Alias}" FontSize="{DynamicResource PhoneText15}"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Classes="secondary soft" Content="Pair"
                             Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).Pairing.PairWithServerCommand}"
@@ -763,10 +788,10 @@
           <StackPanel>
             <StackPanel.Styles>
               <Style Selector="Grid.detail">
-                <Setter Property="Height" Value="34" />
+                <Setter Property="MinHeight" Value="34" />
               </Style>
               <Style Selector="Grid.detail > TextBlock">
-                <Setter Property="FontSize" Value="15" />
+                <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
                 <Setter Property="VerticalAlignment" Value="Center" />
               </Style>
               <Style Selector="Grid.detail > TextBlock.label">
@@ -829,7 +854,7 @@
       <!-- Which build this is, under everything rather than in a card: it is
            read, not changed. -->
       <TextBlock x:Name="VersionTextBlock"
-                 FontSize="12"
+                 FontSize="{DynamicResource PhoneText12}"
                  Foreground="{DynamicResource AppTextMutedBrush}"
                  TextAlignment="Center" TextWrapping="Wrap"
                  Margin="20,2,20,8" />
@@ -838,7 +863,7 @@
            opened in the phone's browser. -->
       <HyperlinkButton x:Name="ReportIssueLink"
                        Content="Report an Issue"
-                       FontSize="12"
+                       FontSize="{DynamicResource PhoneText12}"
                        HorizontalAlignment="Center"
                        Margin="20,0,20,8" />
 
@@ -854,7 +879,7 @@
                 Expanding="LicencesExpander_OnExpanding">
         <TextBlock x:Name="LicencesTextBlock"
                    FontFamily="{DynamicResource AppMonospaceFontFamily}"
-                   FontSize="10"
+                   FontSize="{DynamicResource PhoneText10}"
                    TextWrapping="Wrap" />
       </Expander>
     </StackPanel>

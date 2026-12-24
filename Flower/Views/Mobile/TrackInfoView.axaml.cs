@@ -357,6 +357,8 @@ public partial class TrackInfoView : UserControl
         }
 
         _staged = new StagedArt(bytes, mimeType);
+        if (_info is { } info)
+            info.HasUnsavedCover = true;
         _artBytes = bytes;
         ShowMultipleArt(false);
         ArtView.AlbumArt = decoded?.Bitmap;
@@ -428,6 +430,7 @@ public partial class TrackInfoView : UserControl
         }
 
         _staged = null;
+        info.HasUnsavedCover = false;
         ArtMessage.IsVisible = false;
         return true;
     }
@@ -566,11 +569,23 @@ public partial class TrackInfoView : UserControl
 
     private void Cancel_Click(object? sender, RoutedEventArgs e)
     {
+        if (_info?.TryClose() ?? true)
+            Close();
+    }
+
+    private void KeepEditing_Click(object? sender, RoutedEventArgs e) => _info?.KeepEditing();
+
+    private void Discard_Click(object? sender, RoutedEventArgs e) => Close();
+
+    private void Close()
+    {
         (DataContext as MobileMainViewModel)?.CloseSheetCommand.Execute(null);
     }
 
     private async void Save_Click(object? sender, RoutedEventArgs e)
     {
+        // A save that fails shows why on the sheet, not under the question.
+        _info?.KeepEditing();
         if (await SaveAsync())
             (DataContext as MobileMainViewModel)?.CloseSheetCommand.Execute(null);
     }

@@ -20,7 +20,7 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="Padding" Value="16,12" />
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="CornerRadius" Value="10" />
     </Style>
@@ -42,15 +42,18 @@
             Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
             CornerRadius="12,12,0,0"
             Padding="20,20,20,28">
+      <ScrollViewer>
       <StackPanel Spacing="14" Margin="{DynamicResource SheetBottomInset}">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <materialIcons:MaterialIcon Kind="Sync" Width="24" Height="24" />
-          <TextBlock Text="{Binding Pairing.ConfirmPairServerTitle}"
-                     FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-        </StackPanel>
+        <!-- Wraps rather than running off the edge: a name can be any length. -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <materialIcons:MaterialIcon Kind="Sync" Width="24" Height="24" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" Text="{Binding Pairing.ConfirmPairServerTitle}"
+                     FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center"
+                     TextWrapping="Wrap" />
+        </Grid>
 
         <TextBlock Text="{Binding Pairing.ConfirmPairServerMessage}"
-                   FontSize="14" Opacity="0.75" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText14}" Opacity="0.75" TextWrapping="Wrap" />
 
         <!-- The code is the whole of the authorization - a server is headless
              and has nobody to raise an approval prompt in front of. A whole
@@ -63,7 +66,7 @@
                             PlaceholderText="Pairing code or link"
                             IsEnabled="{Binding !Pairing.IsPairingInProgress}"
                             controls:SoftKeyboard.ReopenOnTap="True"
-                            MaxLength="400" FontSize="16" Padding="12,10" TextWrapping="Wrap" />
+                            MaxLength="400" FontSize="{DynamicResource PhoneText16}" Padding="12,10" TextWrapping="Wrap" />
 
         <!-- The sheet deliberately stays up through the redeem so this can be
              read next to the code that caused it - see
@@ -72,13 +75,14 @@
         <SelectableTextBlock Text="{Binding Main.PairingCodeError}"
                    IsVisible="{Binding Main.PairingCodeError, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
                    Foreground="{DynamicResource AppWarningBrush}"
-                   FontSize="13" TextWrapping="Wrap" />
+                   FontSize="{DynamicResource PhoneText13}" TextWrapping="Wrap" />
 
         <Button Classes="peerAction primary" Content="{Binding Pairing.ConfirmPairServerActionLabel}"
                 Command="{Binding Pairing.ConfirmPairServerCommand}"
                 IsEnabled="{Binding Pairing.IsConfirmPairServerEnabled}" />
         <Button Classes="peerAction secondary" Content="Cancel" Command="{Binding Pairing.CancelPairServerCommand}" />
       </StackPanel>
+      </ScrollViewer>
     </Border>
   </Grid>
 </UserControl>

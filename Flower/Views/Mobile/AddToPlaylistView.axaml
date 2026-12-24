@@ -27,7 +27,7 @@
       <Setter Property="Padding" Value="{Binding Depth, Converter={x:Static conv:DepthIndentConverter.Instance}, ConverterParameter='20,8,20,8'}" />
     </Style>
     <Style Selector="TextBlock.sectionLabel">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Opacity" Value="0.55" />
       <Setter Property="Margin" Value="20,12,20,4" />
@@ -68,10 +68,10 @@
                   Width="40" Height="40">
             <materialIcons:MaterialIcon Kind="FolderOutline" Width="22" Height="22" />
           </Border>
-          <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           <TextBlock Grid.Column="2" Text="{Binding PlaylistSummary}"
                      IsVisible="{Binding !IsFolder}"
-                     FontSize="13" Opacity="0.55" VerticalAlignment="Center" />
+                     FontSize="{DynamicResource PhoneText13}" Opacity="0.55" VerticalAlignment="Center" />
           <Panel Grid.Column="2" IsVisible="{Binding IsFolder}" VerticalAlignment="Center">
             <materialIcons:MaterialIcon Kind="ChevronDown" Width="20" Height="20" Opacity="0.55" IsVisible="{Binding IsExpanded}" />
             <materialIcons:MaterialIcon Kind="ChevronRight" Width="20" Height="20" Opacity="0.55" IsVisible="{Binding !IsExpanded}" />
@@ -121,11 +121,11 @@
                                   Width="52" Height="52" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding ActionTarget.Title}"
-                       FontSize="16"
+                       FontSize="{DynamicResource PhoneText16}"
                        FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding ActionTarget.Artists}"
-                       FontSize="13"
+                       FontSize="{DynamicResource PhoneText13}"
                        Opacity="0.65"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
@@ -145,11 +145,11 @@
                                   Width="52" Height="52" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding AlbumActionTarget.Name}"
-                       FontSize="16"
+                       FontSize="{DynamicResource PhoneText16}"
                        FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding AlbumActionTarget.Artist}"
-                       FontSize="13"
+                       FontSize="{DynamicResource PhoneText13}"
                        Opacity="0.65"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>

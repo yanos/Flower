@@ -288,6 +288,34 @@
   <!-- Under something dropped down over the page (recent searches). -->
   <BoxShadows x:Key="AppDropdownShadow">0 4 16 0 #33000000</BoxShadows>
 
+  <!-- ── The phone's text sizes ──────────────────────────────────────── -->
+
+  <!-- Unscaled, each named for what it is. The phone's shell overrides them
+       with the owner's text size (PhoneText); the desktop shows a few of the
+       same controls at these. -->
+  <x:Double x:Key="PhoneText10">10</x:Double>
+  <x:Double x:Key="PhoneText11">11</x:Double>
+  <x:Double x:Key="PhoneText12">12</x:Double>
+  <x:Double x:Key="PhoneText13">13</x:Double>
+  <x:Double x:Key="PhoneText14">14</x:Double>
+  <x:Double x:Key="PhoneText15">15</x:Double>
+  <x:Double x:Key="PhoneText16">16</x:Double>
+  <x:Double x:Key="PhoneText17">17</x:Double>
+  <x:Double x:Key="PhoneText18">18</x:Double>
+  <x:Double x:Key="PhoneText20">20</x:Double>
+  <x:Double x:Key="PhoneText22">22</x:Double>
+  <x:Double x:Key="PhoneText24">24</x:Double>
+  <x:Double x:Key="PhoneText28">28</x:Double>
+  <x:Double x:Key="PhoneText32">32</x:Double>
+  <x:Double x:Key="PhoneText34">34</x:Double>
+  <x:Double x:Key="PhoneText38">38</x:Double>
+  <x:Double x:Key="PhoneText40">40</x:Double>
+  <x:Double x:Key="PhoneChromeText13">13</x:Double>
+  <x:Double x:Key="PhoneChromeText16">16</x:Double>
+  <x:Double x:Key="PhoneLine20">20</x:Double>
+  <x:Double x:Key="PhoneLine24">24</x:Double>
+  <x:Double x:Key="PhoneLine29">29</x:Double>
+
   <!-- ── Masks ───────────────────────────────────────────────────────── -->
 
   <!-- Fades the album page's blurred backdrop out down the header: only its

@@ -95,6 +95,8 @@ public sealed class TrackInfoViewModel : ViewModelBase
         tracks = tracks.Select(t => _library.Find(t.Id.ToKey()) ?? t).ToList();
         Tracks = tracks;
         SaveError = null;
+        HasUnsavedCover = false;
+        IsAskingToSave = false;
         IsEditable = tracks.Count > 0 && tracks.All(_mayEdit);
 
         foreach (var field in Fields)
@@ -429,6 +431,30 @@ public sealed class TrackInfoViewModel : ViewModelBase
     // The cover half of a Save, which the views run after Save() here: shown in
     // the same place, whatever tab is open.
     public void ReportArtFailure(string message) => SaveError = message;
+
+    // A cover chosen in the view and not yet written, which closing would lose
+    // as it would a tag.
+    public bool HasUnsavedCover { get; set; }
+
+    public bool HasUnsavedChanges =>
+        HasUnsavedCover || IsCompilation != _compilationShown || Fields.Any(f => f.IsDirty);
+
+    // Whether the phone's sheet is asking what to do with unsaved changes.
+    private bool _isAskingToSave;
+    public bool IsAskingToSave
+    {
+        get => _isAskingToSave;
+        private set => SetProperty(ref _isAskingToSave, value);
+    }
+
+    // True when closing loses nothing; otherwise asks first.
+    public bool TryClose()
+    {
+        IsAskingToSave = HasUnsavedChanges;
+        return !IsAskingToSave;
+    }
+
+    public void KeepEditing() => IsAskingToSave = false;
 
     // The boxes whose text changed since Load, and the compilation flag if it
     // was moved, applied to every song this device may edit, file first

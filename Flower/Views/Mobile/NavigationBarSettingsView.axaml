@@ -19,7 +19,7 @@
 
   <UserControl.Styles>
     <Style Selector="TextBlock.section-header">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
       <Setter Property="LetterSpacing" Value="0.8" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
@@ -37,7 +37,7 @@
     </Style>
 
     <Style Selector="Border.tabRow">
-      <Setter Property="Height" Value="50" />
+      <Setter Property="MinHeight" Value="50" />
       <Setter Property="CornerRadius" Value="14" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="Transparent" />
@@ -124,7 +124,7 @@
             </Viewbox>
             <TextBlock Grid.Column="2"
                        Text="{Binding Label}"
-                       FontSize="16"
+                       FontSize="{DynamicResource PhoneText16}"
                        Margin="14,0,0,0"
                        VerticalAlignment="Center" />
             <ToggleSwitch Grid.Column="3"
@@ -157,12 +157,12 @@
         <!-- A heading, so the serif and the frame's colour - see ScreenTitle. -->
         <TextBlock Text="Navigation bar"
                    FontFamily="{DynamicResource AppDisplayFontFamily}"
-                   FontSize="34"
+                   FontSize="{DynamicResource PhoneText34}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource AppChromeBrush}"
                    Margin="4,0,0,4" />
         <TextBlock Text="Choose which sections to display and reorder them."
-                   FontSize="15"
+                   FontSize="{DynamicResource PhoneText15}"
                    Foreground="{DynamicResource AppTextSecondaryBrush}"
                    TextWrapping="Wrap"
                    Margin="4,0,0,0" />
@@ -186,16 +186,16 @@
 
         <TextBlock Classes="section-header" Text="LABELS" />
         <Border Classes="card">
-          <Grid ColumnDefinitions="*,Auto" Height="50" Margin="16,0,14,0">
+          <Grid ColumnDefinitions="*,Auto" MinHeight="50" Margin="16,0,14,0">
             <TextBlock Grid.Column="0"
                        Text="Show names under the icons"
-                       FontSize="16"
+                       FontSize="{DynamicResource PhoneText16}"
                        VerticalAlignment="Center" />
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowTabLabels}" />
           </Grid>
         </Border>
         <TextBlock Text="The bar holds up to seven sections, and with all seven draws them a little smaller."
-                   FontSize="13"
+                   FontSize="{DynamicResource PhoneText13}"
                    Foreground="{DynamicResource AppTextMutedBrush}"
                    TextWrapping="Wrap"
                    Margin="4,8,0,0" />
@@ -209,9 +209,9 @@
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Center"
             VerticalContentAlignment="Center"
-            Height="50"
+            MinHeight="50"
             CornerRadius="25"
-            FontSize="16"
+            FontSize="{DynamicResource PhoneText16}"
             FontWeight="SemiBold"
             Margin="16,8,16,16" />
   </Grid>

@@ -1436,6 +1436,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
     // typed has an empty Main.Rows (see ApplyTabSelection/IsShowingSearchPrompt), but
     // wants its own prompt rather than falling through to "No results".
     public bool IsContentEmpty =>
+        (IsShowingHome && Main.Home.ShowsNothingYet && IsLibraryEmpty) ||
         (IsShowingAlbumGrid && AlbumGridRows.Count == 0) ||
         (IsShowingArtistPicker && ArtistPickerItems.Count == 0) ||
         (IsShowingArtistAlbumGrid && ArtistAlbumGridRows.Count == 0) ||
@@ -1474,6 +1475,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         RaiseDetailHeaderChanged();
         RefreshDownloadAllIndicator();
         RefreshPlaylistDownloads();
+        RefreshServerNotice();
+        RaiseEmptyStateChanged();
     }
 
     public MaterialIconKind EmptyStateIcon => IsShowingSearchPrompt ? MaterialIconKind.Magnify : MaterialIconKind.MusicNoteOff;
@@ -1511,11 +1514,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
                 return $"Nothing here matches \"{filter}\".";
             if (Main.Library.Tracks.Count > 0)
                 return "Nothing to show here yet.";
-            if (System.OperatingSystem.IsAndroid())
-                return "Grant music access in Settings, then add songs to your device library.";
-            if (System.OperatingSystem.IsIOS())
-                return "Connect to a computer and drag music files into the Flower app in Finder.";
-            return "Add a library folder in Settings to get started.";
+            return EmptyLibraryMessage;
         }
     }
 
@@ -1525,6 +1524,9 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(EmptyStateIcon));
         OnPropertyChanged(nameof(EmptyStateTitle));
         OnPropertyChanged(nameof(EmptyStateMessage));
+        OnPropertyChanged(nameof(ShowsWaysToAddMusic));
+        OnPropertyChanged(nameof(ShowsEmptyMessage));
+        OnPropertyChanged(nameof(ShowsHomeEmptyState));
     }
 
     // Every event this class attaches to in its constructor, paired with its
@@ -1537,6 +1539,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         ResolvePendingConflict(PlaylistConflictChoice.NotAsked);
+        _unreachableTimer?.Dispose();
+        _unreachableTimer = null;
         _subscriptions.Dispose();
     }
 
@@ -1545,8 +1549,10 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
         PlaylistControlViewModel playlistControl,
         CurrentlyPlayingControlViewModel currentlyPlaying,
         ILogger<MobileMainViewModel> logger,
-        LibraryRemovalService? libraryRemoval = null)
+        LibraryRemovalService? libraryRemoval = null,
+        TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         Main = main;
         PlaylistControl = playlistControl;
         CurrentlyPlaying = currentlyPlaying;
@@ -1568,7 +1574,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName != nameof(PlaylistControlViewModel.CurrentlyPlayingTrack))
                 return;
             OnPropertyChanged(nameof(MiniPlayerSpokenName));
-            if (PlaylistControl.CurrentlyPlayingTrack == null)
+            // Only the sheet about that song: Info may hold edits.
+            if (PlaylistControl.CurrentlyPlayingTrack == null && ActiveSheet == MobileSheet.NowPlaying)
                 ActiveSheet = MobileSheet.None;
         },
             h => PlaylistControl.PropertyChanged += h, h => PlaylistControl.PropertyChanged -= h);
@@ -1628,6 +1635,7 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(MainViewModel.RecentSearches))
                 Search.RefreshSuggestions();
             OnMainChangedForVibes(e.PropertyName);
+            OnMainChangedForLibrary(e.PropertyName);
         },
             h => Main.PropertyChanged += h, h => Main.PropertyChanged -= h);
         // Search's results are a separate row list from Main.Rows, so they
@@ -1648,6 +1656,9 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             RefreshPlaylistDownloads();
         },
             h => Main.ReachabilityChanged += h, h => Main.ReachabilityChanged -= h);
+        _subscriptions.Add<PropertyChangedEventHandler>(OnHomeChanged,
+            h => Main.Home.PropertyChanged += h, h => Main.Home.PropertyChanged -= h);
+        RefreshServerNotice();
         RebuildPlaylistPicker();
         RebuildAlbumGrid();
         RebuildArtistAlbumGrid();

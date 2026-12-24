@@ -87,9 +87,9 @@
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center"
                             IsVisible="{Binding !IsEditing}">
-                  <TextBlock Text="{Binding Name}" FontSize="17" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PhoneText17}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding PlaylistSummary}"
-                             FontSize="15"
+                             FontSize="{DynamicResource PhoneText15}"
                              Opacity="0.65"
                              TextTrimming="CharacterEllipsis" />
                 </StackPanel>
@@ -102,7 +102,7 @@
                                     Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     IsVisible="{Binding IsEditing}"
                                     TextInputOptions.AutoCapitalization="True"
-                                    FontSize="17"
+                                    FontSize="{DynamicResource PhoneText17}"
                                     VerticalAlignment="Center"
                                     Loaded="RenameBox_Loaded"
                                     KeyDown="RenameBox_KeyDown"

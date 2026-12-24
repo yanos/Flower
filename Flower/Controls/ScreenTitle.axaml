@@ -51,9 +51,9 @@
     </Style>
   </UserControl.Styles>
 
+  <StackPanel IsVisible="{Binding $parent[controls:ScreenSlot].Frame.Title, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
   <Grid ColumnDefinitions="*,Auto"
-        Margin="16,0,16,8"
-        IsVisible="{Binding $parent[controls:ScreenSlot].Frame.Title, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
+        Margin="16,0,16,8">
     <!-- The name alone: the tab bar already says which tab this is, and
          the same icon again before the title only repeated it. -->
     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -63,18 +63,18 @@
                  controls:CopyText.Text="{Binding $parent[controls:ScreenSlot].Frame.CopyableTitle}"
                  Background="Transparent"
                  VerticalAlignment="Center"
-                 FontSize="38" />
+                 FontSize="{DynamicResource PhoneText38}" />
     </StackPanel>
     <Button Grid.Column="1"
             Classes="secondary"
-            Height="40" CornerRadius="10" Padding="12,0,16,0"
+            MinHeight="40" CornerRadius="10" Padding="12,0,16,0"
             VerticalAlignment="Center"
             VerticalContentAlignment="Center"
             IsVisible="{Binding $parent[controls:ScreenSlot].Frame.IsSongsList, FallbackValue=False}"
             Command="{Binding $parent[controls:ScreenSlot].((vm:MobileMainViewModel)DataContext).ShuffleAlbumCommand}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <materialIcons:MaterialIcon Classes="chrome" Kind="Shuffle" Width="20" Height="20" VerticalAlignment="Center" />
-        <TextBlock Text="Shuffle" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Shuffle" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
     <!-- The card it drops is a popup, outside the slot, so it is handed the
@@ -86,7 +86,7 @@
     <Button x:Name="NewMenuButton"
             Grid.Column="1"
             Classes="secondary"
-            Height="40" CornerRadius="10" Padding="12,0,16,0"
+            MinHeight="40" CornerRadius="10" Padding="12,0,16,0"
             VerticalAlignment="Center"
             VerticalContentAlignment="Center"
             IsVisible="{Binding $parent[controls:ScreenSlot].Frame.IsPlaylistsList, FallbackValue=False}">
@@ -100,7 +100,7 @@
             <Button Classes="newMenuRow" Tag="playlist" Click="NewMenuRow_Click">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <materialIcons:MaterialIcon Kind="PlaylistPlus" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="Playlist" FontSize="16" VerticalAlignment="Center" />
+                <TextBlock Text="Playlist" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <!-- A smart playlist holds what its rules say, so it is offered
@@ -108,7 +108,7 @@
             <Button Classes="newMenuRow" IsVisible="{Binding CanCreateSmartPlaylist}" Tag="smart" Click="NewMenuRow_Click">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <materialIcons:MaterialIcon Kind="LightningBoltOutline" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="Smart playlist" FontSize="16" VerticalAlignment="Center" />
+                <TextBlock Text="Smart playlist" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <!-- While the paired server makes them
@@ -116,14 +116,14 @@
             <Button Classes="newMenuRow" IsVisible="{Binding CanCreateVibePlaylist}" Tag="vibe" Click="NewMenuRow_Click">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <materialIcons:MaterialIcon Kind="CreationOutline" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="Vibe playlist" FontSize="16" VerticalAlignment="Center" />
+                <TextBlock Text="Vibe playlist" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <!-- Named in the draft row, which says "Folder name". -->
             <Button Classes="newMenuRow" Tag="folder" Click="NewMenuRow_Click">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <materialIcons:MaterialIcon Kind="FolderPlusOutline" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="Folder" FontSize="16" VerticalAlignment="Center" />
+                <TextBlock Text="Folder" FontSize="{DynamicResource PhoneText16}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -131,8 +131,24 @@
       </Button.Flyout>
       <StackPanel Orientation="Horizontal" Spacing="6">
         <materialIcons:MaterialIcon Classes="chrome" Kind="Plus" Width="20" Height="20" VerticalAlignment="Center" />
-        <TextBlock Text="New" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="New" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
   </Grid>
+
+    <!-- Why the server's songs are dimmed, while it does not answer. -->
+    <Border IsVisible="{Binding $parent[controls:ScreenSlot].((vm:MobileMainViewModel)DataContext).ShowsServerUnreachable, FallbackValue=False}"
+            Background="{DynamicResource AppPlaceholderBrush}"
+            CornerRadius="12" Padding="14,10" Margin="16,0,16,12">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <materialIcons:MaterialIcon Kind="CloudOffOutline" Classes="chrome" Width="22" Height="22" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding $parent[controls:ScreenSlot].((vm:MobileMainViewModel)DataContext).ServerUnreachableTitle}"
+                     FontSize="{DynamicResource PhoneText15}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding $parent[controls:ScreenSlot].((vm:MobileMainViewModel)DataContext).ServerUnreachableMessage}"
+                     FontSize="{DynamicResource PhoneText14}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </StackPanel>
 </UserControl>
