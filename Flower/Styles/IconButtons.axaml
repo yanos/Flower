@@ -29,8 +29,7 @@
   </Style>
   <!-- The phone's ovals floating over a screen (FrostedBorder) are frosted
        glass instead: no fill, so what is under them shows through, blurred
-       and washed whiter in the light theme, darker in the dark
-       (AppFrostTintBrush), inside a rim
+       and washed with the surface colour (AppFrostTintBrush), inside a rim
        of the control's own (FrostedBorder.Rim). -->
   <Style Selector="Border.floating:frosted">
     <Setter Property="Background" Value="Transparent" />

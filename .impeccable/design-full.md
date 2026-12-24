@@ -317,7 +317,7 @@ Today's controls are quiet until touched. A control is plain at rest, a grey was
 - **Play/Pause** in the transport is an ink ring, not a red fill, so it sits in the same ink as its neighbours.
 
 ### Floating chrome
-- **Floating oval** (`Border.floating`): 40px high, 20px corners, Surface or frosted fill, 1px Control Border rim, button shadow. It is used for the mini player, the tab bar, search and header buttons. Icons inside take the chrome's ink. On a cover-tinted sheet (`.onArt`) the fill drops away and the rim and icons turn white.
+- **Floating oval** (`Border.floating`): 44px high (the mini player 56px, the tab bar 68px), fully round ends, 1px Control Border rim, button shadow. On the phone it is frosted (`FrostedBorder`): a blur washed with Surface, 65% in light and 74% in dark. It is used for the mini player, the tab bar, search and header buttons. Icons and words inside are ink, never Muted, which is unreadable over a dark cover. The tab showing has a Selected highlight. On a cover-tinted sheet (`.onArt`) the fill drops away and the rim and icons turn white.
 
 ### Inputs
 - **Text field:** Surface fill, 8px corners, Control Border outline, Geist 14px to 16px. On phones the platform's own field takes over while focused (`TextInput`). Inside an oval (`TextBox.inOval`) the field has no border or fill of its own.

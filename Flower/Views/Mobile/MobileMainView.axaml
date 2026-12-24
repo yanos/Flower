@@ -159,11 +159,9 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <!-- The tabs not showing are grey rather than dimmed: dimming left their
-         icons a faded red that still read as lit. The muted grey rather than
-         the disabled one, which is paler: these are tabs you can press. The one showing is drawn
-         in the frame's colour (AppChromeBrush, below), and its label and the
-         Songs note follow it. -->
+    <!-- Every tab is in the frame's ink (AppChromeBrush, below), showing or
+         not: covers run behind the frosted oval, and the muted grey fell to
+         3:1 over a dark one. The highlight says which is showing. -->
     <!-- Seven tabs are narrower columns than six can have (MobileTabs.MaxShown):
          at 375 the oval gives each about 47px. So with all seven in the bar
          (.compact, set by LayOutTabs) each tab comes down to 45, and the
@@ -210,16 +208,13 @@
     <Style Selector="Button.tab.compact.iconsOnly :is(Control).tabIcon">
       <Setter Property="RenderTransform" Value="scale(1.15)" />
     </Style>
-    <!-- The tab showing - its icon, its name and the Songs note - in the
-         frame's ink (AppChromeBrush), as are the mini player's buttons; the
-         rims of both ovals here (Border.floating) are the outline colour. -->
+    <!-- The tabs' icons and names, and the mini player's words and buttons,
+         in the frame's ink (AppChromeBrush); the rims of both ovals here
+         (Border.floating) are the outline colour. -->
     <Style Selector="Button.tab Path">
       <Setter Property="Fill" Value="{DynamicResource AppChromeBrush}" />
     </Style>
-    <Style Selector="Button.tab.current materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppChromeBrush}" />
-    </Style>
-    <Style Selector="Button.tab.current TextBlock">
+    <Style Selector="Button.tab TextBlock, Grid#MiniPlayerHost TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource AppChromeBrush}" />
     </Style>
     <Style Selector="Border#MiniPlayerOval Button.pill materialIcons|MaterialIcon">
@@ -236,15 +231,6 @@
          and a tap on the Search tab put the search box down. -->
     <Style Selector="Button.tab.current">
       <Setter Property="Background" Value="{DynamicResource AppSelectedBrush}" />
-    </Style>
-    <Style Selector="Button.tab:not(.current) materialIcons|MaterialIcon">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
-    </Style>
-    <Style Selector="Button.tab:not(.current) TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
-    </Style>
-    <Style Selector="Button.tab:not(.current) Path">
-      <Setter Property="Fill" Value="{DynamicResource AppTextMutedBrush}" />
     </Style>
     <!-- Pressed, a tab - on or not - is the ink, icon, note and
          name alike. After the resting colours, so it wins over them. -->
@@ -296,6 +282,9 @@
          under. -->
     <Style Selector="Grid#MiniPlayerHost.onArt TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
+    </Style>
+    <Style Selector="Grid#MiniPlayerHost.onArt TextBlock.artist">
+      <Setter Property="Opacity" Value="0.85" />
     </Style>
     <Style Selector="Grid#MiniPlayerHost.onArt Button.pill materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
@@ -706,12 +695,11 @@
                    play - see MainViewModel.PlaybackNotice. -->
               <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNull}}"
-                         Classes="quiet"
+                         Classes="artist"
                          FontSize="{DynamicResource PhoneChromeText13}"
                          TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Main.PlaybackNotice}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
-                         Classes="quiet"
                          FontSize="{DynamicResource PhoneChromeText13}"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>

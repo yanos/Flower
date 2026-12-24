@@ -38,8 +38,8 @@ public class FrostedBorder : Border
         AvaloniaProperty.Register<FrostedBorder, IBrush?>(nameof(Tint));
 
     /// <summary>
-    /// Washed over the blur, inside the rim: whiter in the light theme,
-    /// darker in the dark (AppFrostTintBrush, set by IconButtons.axaml).
+    /// Washed over the blur, inside the rim: the theme's surface colour, seen
+    /// through (AppFrostTintBrush, set by IconButtons.axaml).
     /// </summary>
     public IBrush? Tint
     {
