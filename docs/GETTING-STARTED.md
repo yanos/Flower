@@ -32,7 +32,7 @@ To play local files, add your music folder or copy songs onto your phone:
 
 | Device | Add your music |
 |---|---|
-| **Computer** | Go to **Settings → Library → Add folder…** and select your music folder. Flower detects new files automatically. Once a folder is added, you can also drag songs into the window. |
+| **Computer** | While the library is empty, select **Choose folder…** on Home and pick your music folder. To add more folders later, go to **Settings → Library → Add folder…**. Flower detects new files automatically. You can also drag songs into the window. |
 | **Mac with Music.app** | Flower offers to import your Music.app library, including play counts, on first launch. |
 | **iPhone / iPad** | In Finder (or iTunes on Windows), select your device → **Files** and drag songs into **Flower**. Or copy them to **On My iPhone → Flower** using the Files app. |
 | **Android** | Allow music access when prompted. Flower reads the music files available to other music apps. |
@@ -55,7 +55,7 @@ If the link doesn't open the app, paste it here:
 
 | Device | Where |
 |---|---|
-| Computer | **Settings → Library → Code or link** → **Pair** |
+| Computer | **Invite** on Home while the library is empty, or **Settings → Library** → **Pair** |
 | Phone | **Settings → Add a server** → **Add** |
 
 **In a browser:** open the owner's HTTPS invite. The browser pairs automatically. Bookmark the server address; another browser or a cleared browser profile will need a new invite.

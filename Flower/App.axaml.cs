@@ -1313,6 +1313,7 @@ public partial class App : Application
             // part (~9s against a large real library) and previously had no
             // busy-spinner coverage of its own at all, which is why the
             // spinner was so easy to miss at startup.
+            using var scan = mainViewModel.FirstMusic.BeginScan();
             using var busy = mainViewModel.BeginBusyScope("Refreshing Library");
             try
             {

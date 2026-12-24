@@ -14,17 +14,21 @@ internal static class LibraryFolders
 {
     public static async Task AddAsync(Control view)
     {
-        if (view.DataContext is not SettingsViewModel settings || TopLevel.GetTopLevel(view)?.StorageProvider is not { } storage)
-            return;
+        if (view.DataContext is SettingsViewModel settings && await PickAsync(view) is { } path)
+            settings.AddLibraryPath(path);
+    }
+
+    public static async Task<string?> PickAsync(Control view)
+    {
+        if (TopLevel.GetTopLevel(view)?.StorageProvider is not { } storage)
+            return null;
 
         var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             Title = "Choose a music folder",
             AllowMultiple = false,
         });
-
-        if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path)
-            settings.AddLibraryPath(path);
+        return folders.FirstOrDefault()?.TryGetLocalPath();
     }
 
     public static void Remove(Control view, object? sender)

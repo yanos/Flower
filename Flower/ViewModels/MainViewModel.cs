@@ -2385,6 +2385,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         {
             Browser.Repopulate();
             RefreshDuplicateSongs();
+            FirstMusic.Refresh();
             if (IsShowingSearch)
                 Search.RefreshNow();
             // A merge in flight means this fired because one of our own
@@ -3294,6 +3295,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     {
         if (_importer == null || _mainPlaylist == null)
             return;
+        using var scan = FirstMusic.BeginScan();
         using var busy = _busy.BeginScope("Rebuilding library…");
         var libraryPaths = DeviceLibraryFolders.ScanPaths(_appSettings);
         ScannedFolders = libraryPaths;
@@ -3349,6 +3351,22 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // only, and set by the composition root once the startup scan is done
     // (App.axaml.cs). Null until then, and on every other head.
     public LibraryFolderWatcher? FolderWatcher { get; set; }
+
+    // What the desktop's pages show while the library is empty.
+    private FirstMusicViewModel? _firstMusic;
+    public FirstMusicViewModel FirstMusic => _firstMusic ??= new FirstMusicViewModel(this, _appSettings);
+
+    // What an empty library says on a device paired to a server.
+    public string EmptyServerLibraryMessage
+    {
+        get
+        {
+            var server = PairedServerAlias is { Length: > 0 } alias ? alias : "your server";
+            return IsPairedServerReachable
+                ? $"The songs on {server} show up here once they have synced."
+                : $"Can't reach {server}. Its songs show up here once it answers.";
+        }
+    }
 
     // Whether songs can be dropped on the window: only where the library is
     // this machine's own folders. A browser tab's is a server's catalog.

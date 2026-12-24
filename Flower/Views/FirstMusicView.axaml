@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flower.ViewModels"
+             xmlns:controls="clr-namespace:Flower.Controls"
+             x:Class="Flower.Views.FirstMusicView"
+             x:DataType="vm:FirstMusicViewModel">
+  <UserControl.Styles>
+    <Style Selector=":is(UserControl).narrow TextBlock.pageTitle">
+      <Setter Property="FontSize" Value="38"/>
+      <Setter Property="LineHeight" Value="42"/>
+    </Style>
+  </UserControl.Styles>
+
+  <!-- See FirstMusicViewModel. Where a page's header and list would be, set
+       like the Settings page's groups; the phone's is Mobile/AddMusicView. -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <controls:LeftColumn MaxColumnWidth="736" Margin="24,40,40,40">
+      <Panel>
+        <!-- A first scan long enough to be worth a word. -->
+        <StackPanel Spacing="8" IsVisible="{Binding ShowsScanning}">
+          <TextBlock Classes="pageTitle" Text="Looking for music" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding ScanProgress}" FontSize="14" TextWrapping="Wrap"
+                     Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding ShowsServerWait}">
+          <TextBlock Classes="pageTitle" Text="No music yet" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding ServerWaitMessage}" FontSize="14" TextWrapping="Wrap"
+                     Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+          <Button Classes="standard secondary" Content="Show server" Click="ShowServer_Click"
+                  HorizontalAlignment="Left" Margin="0,12,0,0"/>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding ShowsWays}">
+          <StackPanel Spacing="8" Margin="0,0,0,32">
+            <TextBlock Classes="pageTitle" Text="Add some music" TextWrapping="Wrap"/>
+            <TextBlock Text="Listen to a server someone shares with you, or to files of your own."
+                       FontSize="14" TextWrapping="Wrap"
+                       Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+          </StackPanel>
+
+          <StackPanel Classes="settingsSections">
+            <StackPanel Classes="settingsSection">
+              <TextBlock Classes="settingsHeading" Text="Pair with a server"/>
+              <Border Classes="group">
+                <controls:SettingRows>
+                  <controls:SettingRow Classes="wide" Title="Invite" Description="Paste the link you were sent, or type its code.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <controls:TextInput x:Name="InviteBox" Classes="setting" Text="{Binding Invite, Mode=TwoWay}" MaxLength="400"
+                                          PlaceholderText="Invite code or link" KeyDown="Invite_KeyDown"
+                                          AutomationProperties.Name="Invite code or link"/>
+                      <Button Classes="standard primary row" Content="Pair" Click="Pair_Click" IsEnabled="{Binding CanPair}"/>
+                    </StackPanel>
+                  </controls:SettingRow>
+                  <Border Classes="groupFooter" IsVisible="{Binding PairingStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <SelectableTextBlock Classes="settingDetail" Text="{Binding PairingStatus}" VerticalAlignment="Center"
+                                         AutomationProperties.LiveSetting="Polite"/>
+                  </Border>
+                  <ItemsControl Classes="rows" ItemsSource="{Binding NearbyServers}" IsVisible="{Binding NearbyServers.Count}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <controls:SettingRows/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:NearbyServer">
+                        <controls:SettingRow Title="{Binding Name}" Description="Found on this network.">
+                          <Button Classes="standard secondary row" Content="Enter code" Tag="{Binding}" Click="PairWithNearby_Click"
+                                  AutomationProperties.Name="{Binding PairLabel}"/>
+                        </controls:SettingRow>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </controls:SettingRows>
+              </Border>
+            </StackPanel>
+
+            <StackPanel Classes="settingsSection">
+              <TextBlock Classes="settingsHeading" Text="Add your own files"/>
+              <Border Classes="group">
+                <controls:SettingRows>
+                  <controls:SettingRow Classes="wide" Title="Music folder" Description="Flower plays the songs from where they are, and picks up new ones.">
+                    <Button Classes="standard primary row" Content="Choose folder…" Click="ChooseFolder_Click"/>
+                  </controls:SettingRow>
+                  <Border Classes="groupFooter" IsVisible="{Binding NoSongsMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <SelectableTextBlock Classes="settingDetail" Text="{Binding NoSongsMessage}" VerticalAlignment="Center"
+                                         AutomationProperties.LiveSetting="Polite"/>
+                  </Border>
+                  <Border Classes="groupFooter" IsVisible="{Binding ShowsDropHint}">
+                    <TextBlock Classes="settingDetail" Text="You can also drag songs into this window. They are copied into Flower's own folder."
+                               VerticalAlignment="Center"/>
+                  </Border>
+                </controls:SettingRows>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Panel>
+    </controls:LeftColumn>
+  </ScrollViewer>
+</UserControl>

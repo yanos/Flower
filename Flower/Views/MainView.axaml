@@ -568,10 +568,15 @@
          Artists, whose column of names carries its own, or a server's page -
          see MainViewModel.ShowsPageHeader. -->
     <Grid Grid.Row="1"
-          IsVisible="{Binding ShowsPageHeader}"
           ColumnDefinitions="*,Auto"
           ColumnSpacing="20"
           Margin="24,40,40,24">
+      <Grid.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="ShowsPageHeader"/>
+          <Binding Path="!FirstMusic.IsShown"/>
+        </MultiBinding>
+      </Grid.IsVisible>
       <StackPanel Grid.Column="0" Spacing="8">
         <!-- Selectable, to copy the name. -->
         <SelectableTextBlock Classes="pageTitle" Text="{Binding PageTitle}"/>
@@ -649,9 +654,15 @@
       </StackPanel>
     </Grid>
 
+      <!-- In place of a list and its header while there is no music at all:
+           how to get some - see FirstMusicViewModel. -->
+      <Panel Grid.Row="1" Grid.RowSpan="2" IsVisible="{Binding FirstMusic.IsShown}">
+        <views:FirstMusicView DataContext="{Binding FirstMusic}"/>
+      </Panel>
+
       <!-- The page: the Artists column of names beside a track area, or one
            of the views that take the whole width. -->
-      <Grid Grid.Row="2" RowDefinitions="Auto,*">
+      <Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding !FirstMusic.IsShown}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>

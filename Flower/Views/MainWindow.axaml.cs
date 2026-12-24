@@ -479,7 +479,9 @@ public partial class MainWindow : Window
     // The server's own page is shown before asking, with the link in its code
     // box, because that is where a refused code is reported (PairingCodeError)
     // and where the pairing's progress shows afterwards.
-    public async void OpenPairingLink(PairingInvite invite)
+    public async void OpenPairingLink(PairingInvite invite) => await OpenPairingLinkAsync(invite);
+
+    public async System.Threading.Tasks.Task OpenPairingLinkAsync(PairingInvite invite)
     {
         try
         {

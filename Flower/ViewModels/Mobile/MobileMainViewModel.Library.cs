@@ -48,9 +48,7 @@ public partial class MobileMainViewModel
             : "Connect this phone to a computer, select it in Finder or iTunes, open Files, and drag your music onto Flower.";
 
     private string EmptyLibraryMessage =>
-        !IsPaired ? AddingFilesInstructions
-        : Main.IsPairedServerReachable ? $"The songs on {ServerName} show up here once they have synced."
-        : $"Can't reach {ServerName}. Its songs show up here once it answers.";
+        IsPaired ? Main.EmptyServerLibraryMessage : AddingFilesInstructions;
 
     // ── A server that does not answer ─────────────────────────────────────
 
