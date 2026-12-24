@@ -143,20 +143,19 @@
          catalog, not from reading a local file - see
          LibrarySyncMapper.ToPlaceholderTrack).
 
-         The cell is as wide as the longest duration it can say, 9:59:59,
-         on every row, so the download icons beside it stay in one column
-         whether a track runs two minutes or two hours. Measured from an
+         The cell is as wide as the longest duration under an hour, 59:59,
+         on every row, so the download icons beside it stay in one column. A
+         song of an hour or more widens its own: room for 9:59:59 on every
+         row came out of every title. Measured from an
          invisible copy of that text rather than a fixed pixel width, so it
          follows the font; bold, because the playing row's text is bold
          (Button.trackRow.playing) and its cell must not be the one that
          is wider.
 
-         No gap before it: the bold copy is 3px wider in Inter than the
-         regular 9:59:59, which is exactly what the download circle reaches
-         into the cell, and the 9 draws a pixel inside its own box - so the
-         circle ends one pixel short of the longest time's ink. -->
-    <Panel Grid.Column="4" Classes="duration" VerticalAlignment="Center">
-      <TextBlock Text="9:59:59"
+         The gap before it covers what the download circle reaches into the
+         cell, so the circle never touches the time. -->
+    <Panel Grid.Column="4" Classes="duration" Margin="6,0,0,0" VerticalAlignment="Center">
+      <TextBlock Text="59:59"
                  FontSize="{DynamicResource PhoneText15}"
                  FontWeight="Bold"
                  Opacity="0" />
