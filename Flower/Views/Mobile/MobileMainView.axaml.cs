@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 using Avalonia;
@@ -9,6 +10,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -40,6 +42,7 @@ public partial class MobileMainView : UserControl
         AddHandler(PointerPressedEvent, CloseEmptyFilterOnPressElsewhere, RoutingStrategies.Tunnel, handledEventsToo: true);
 
         SizeChanged += (_, _) => ArrangePills();
+        TabGrid.SizeChanged += (_, _) => FitTabNames();
 
         MiniPlayerHost.RenderTransform = _miniPlayerTransform;
         NowPlayingSheet.PropertyChanged += (_, e) =>
@@ -81,6 +84,7 @@ public partial class MobileMainView : UserControl
         PhoneText.Apply(Resources, scale);
         FontSize = PhoneText.Scaled(14, scale);
         Classes.Set("largeText", PhoneText.IsLarge(scale));
+        FitTabNames();
     }
 
     private void Accessibility_Changed(object? sender, EventArgs e) => SizeText();
@@ -528,6 +532,45 @@ public partial class MobileMainView : UserControl
             TabGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             Grid.SetColumn(button, i);
             TabGrid.Children.Add(button);
+        }
+        FitTabNames();
+    }
+
+    // The names follow the phone's text size as far as the longest fits its
+    // column, and no further than leaves the icon its room. One size for all
+    // of them. At the usual size the styles in the XAML say it all.
+    private const double MostTabName = 15;
+    private const double MostTabNameInRow = 13;
+    private const double TabNameSides = 3;
+
+    private void FitTabNames()
+    {
+        var tabs = TabGrid.Children.OfType<TabButton>().ToList();
+        if (tabs.Count == 0 || TabGrid.Bounds.Width <= 0)
+            return;
+
+        var usual = tabs.Count > MobileTabs.RoomyShown ? 11d : 12d;
+        var names = tabs.Select(t => t.GetLogicalDescendants().OfType<TextBlock>().First()).ToList();
+        var column = TabGrid.Bounds.Width / tabs.Count;
+        var longest = names.Max(n => new FormattedText(n.Text ?? "", CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight, new Typeface(n.FontFamily, n.FontStyle, n.FontWeight), 1, null).Width);
+        var wanted = Math.Min(usual * (PlatformAccessibility.Current?.TextScale ?? 1),
+            TabBar.Classes.Contains("inRow") ? MostTabNameInRow : MostTabName);
+        var size = Math.Min(wanted, (column - 1) / longest);
+
+        var larger = size > usual && _tabsSource?.ShowTabLabels != false;
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            if (larger)
+            {
+                names[i].FontSize = size;
+                tabs[i].Width = Math.Min(column, Math.Max(52, longest * size + 2 * TabNameSides));
+            }
+            else
+            {
+                names[i].ClearValue(TextBlock.FontSizeProperty);
+                tabs[i].ClearValue(WidthProperty);
+            }
         }
     }
 

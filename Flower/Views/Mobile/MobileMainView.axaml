@@ -167,8 +167,8 @@
          (.compact, set by LayOutTabs) each tab comes down to 45, and the
          name and the glyph shrink with it (below) - "Playlists" still on one
          line. -->
-    <!-- The names are the design's size (drawn with all seven): 10.5pt in a
-         45px tab, 12pt in six tabs' 52px. The glyphs are a little bigger
+    <!-- The names: 11pt in a 45px tab, 12pt in six tabs' 52px, and larger
+         with the phone's text size as far as they fit (FitTabNames). The glyphs are a little bigger
          than it drew them - about 22px in the narrow tab and the full 24 in
          the wide one - which still fits the pill with room to spare. By a
          render transform, so each still takes its 24px of layout and nothing
@@ -181,7 +181,7 @@
       <Setter Property="Height" Value="52" />
     </Style>
     <Style Selector="Button.tab.compact TextBlock">
-      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="Button.tab.compact :is(Control).tabIcon">
       <Setter Property="RenderTransform" Value="scale(0.92)" />
