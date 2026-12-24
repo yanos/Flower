@@ -32,6 +32,12 @@ public static class PhoneText
     // Lines pinned to a height for scripts a fallback font draws (AlbumCard).
     private static readonly (double Line, double Size)[] Lines = [(20, 12), (24, 14), (29, 17)];
 
+    // A song row's cover, and what it gains as the text doubles: level with the
+    // top of the title and the foot of the artist, and no wider, since what it
+    // gains the title loses.
+    private const double RowArt = 52;
+    private const double RowArtGrowth = 16;
+
     public static double Scaled(double size, double scale) =>
         size + Math.Min(size, Body) * (Math.Min(scale, MostScale) - 1);
 
@@ -45,6 +51,8 @@ public static class PhoneText
             resources[$"PhoneChromeText{size}"] = Scaled(size, Math.Min(scale, MostChromeScale));
         foreach (var (line, size) in Lines)
             resources[$"PhoneLine{line}"] = Math.Ceiling(line * Scaled(size, scale) / size);
+
+        resources["PhoneRowArt"] = Math.Round(RowArt + RowArtGrowth * Math.Max(0, Math.Min(scale, MostScale) - 1));
 
         // What Fluent gives a button, a text box or a check box with no size
         // of its own.

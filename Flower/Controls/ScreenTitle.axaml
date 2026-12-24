@@ -52,7 +52,7 @@
   </UserControl.Styles>
 
   <StackPanel IsVisible="{Binding $parent[controls:ScreenSlot].Frame.Title, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
-  <Grid ColumnDefinitions="*,Auto"
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"
         Margin="16,0,16,8">
     <!-- The name alone: the tab bar already says which tab this is, and
          the same icon again before the title only repeated it. -->
@@ -71,10 +71,11 @@
             VerticalAlignment="Center"
             VerticalContentAlignment="Center"
             IsVisible="{Binding $parent[controls:ScreenSlot].Frame.IsSongsList, FallbackValue=False}"
+            AutomationProperties.Name="Shuffle"
             Command="{Binding $parent[controls:ScreenSlot].((vm:MobileMainViewModel)DataContext).ShuffleAlbumCommand}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <materialIcons:MaterialIcon Classes="chrome" Kind="Shuffle" Width="20" Height="20" VerticalAlignment="Center" />
-        <TextBlock Text="Shuffle" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Classes="shuffleLabel" Text="Shuffle" FontSize="{DynamicResource PhoneText16}" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
     <!-- The card it drops is a popup, outside the slot, so it is handed the

@@ -471,6 +471,10 @@
     <Style Selector="views|MobileMainView.largeText Button.trackRow Panel.duration">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- Nor is there room beside a page's name for the word Shuffle. -->
+    <Style Selector="views|MobileMainView.largeText TextBlock.shuffleLabel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <!-- A Queue row above the song playing (TrackRowViewModel.IsPlayed):
          faded, but lighter than an unavailable song, since it plays fine -
          a tap goes back to it. -->

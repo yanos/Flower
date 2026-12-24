@@ -79,13 +79,14 @@
          (see IsShowingAlbumTrackList/CurrentAlbumHeader) already shows
          the art once, full-size, above the list. -->
     <!-- The art and the words each carry the row's room above and below
-         (8), which is what sets its height: 68 with art, and only as tall
+         (8), which is what sets its height: 68 with art (which grows with the text,
+         PhoneText), and only as tall
          as the words where there is none - an album's own list, where a
          title alone makes a short row. -->
     <controls:AlbumArtView x:Name="Art"
                             Grid.Column="1"
                             IsVisible="{Binding !$parent[views:ITrackRowHost].IsAlbumMode}"
-                            Width="52" Height="52"
+                            Width="{DynamicResource PhoneRowArt}" Height="{DynamicResource PhoneRowArt}"
                             Margin="0,8,14,8" />
     <StackPanel Grid.Column="2" Spacing="2" Margin="0,8" VerticalAlignment="Center">
       <controls:RowText x:Name="Title"
