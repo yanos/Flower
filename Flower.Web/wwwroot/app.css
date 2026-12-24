@@ -44,6 +44,11 @@ body {
     justify-content: center;
     align-items: center;
     display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    padding: 24px;
+    text-align: center;
     pointer-events: none;
 }
 
@@ -51,6 +56,38 @@ body {
     color: var(--flower-text);
     font-weight: 600;
     font-size: 2.5rem;
+    margin: 0;
+}
+
+/* How far the download has got, or why it stopped. */
+.avalonia-splash p,
+.avalonia-splash noscript {
+    margin: 0;
+    max-width: 40ch;
+    min-height: 1.5em;
+    font: 1rem/1.5 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.avalonia-splash button {
+    pointer-events: auto;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--flower-text);
+    color: var(--flower-background);
+    font: 600 1rem system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.avalonia-splash button[hidden] {
+    display: none;
+}
+
+.avalonia-splash button:focus-visible {
+    outline: 2px solid var(--flower-text);
+    outline-offset: 3px;
 }
 
 .avalonia-splash.splash-close {

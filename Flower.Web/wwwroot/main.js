@@ -1,12 +1,56 @@
-import { dotnet } from './_framework/dotnet.js'
-
 const is_browser = typeof window != "undefined";
 if (!is_browser) throw new Error(`Expected to be running in a browser`);
 
-const dotnetRuntime = await dotnet
-    .withDiagnosticTracing(false)
-    .withApplicationArgumentsFromQuery()
-    .create();
+const status = document.getElementById("splash-status");
+const retry = document.getElementById("splash-retry");
+
+// Until the app draws itself, this page is all there is to say what went
+// wrong: without it a failed download looks like one that never ends.
+function fail(error, message) {
+    console.error(error);
+    if (status)
+        status.textContent = message;
+    if (retry) {
+        retry.hidden = false;
+        retry.onclick = () => location.reload();
+    }
+}
+
+// Nothing for the first second, which is all a cached copy takes.
+let progress = "Loading…";
+let showsProgress = false;
+const progressTimer = setTimeout(() => {
+    showsProgress = true;
+    if (status && !status.textContent)
+        status.textContent = progress;
+}, 1000);
+
+let dotnetRuntime;
+try {
+    if (typeof WebAssembly === "undefined")
+        throw new Error("No WebAssembly");
+    // Imported here rather than at the top, where a failure would stop this
+    // file before it could say so.
+    const { dotnet } = await import('./_framework/dotnet.js');
+    dotnetRuntime = await dotnet
+        .withDiagnosticTracing(false)
+        .withApplicationArgumentsFromQuery()
+        .withModuleConfig({
+            onDownloadResourceProgress: (loaded, total) => {
+                progress = total > 0 ? `Loading… ${Math.min(100, Math.floor(loaded / total * 100))}%` : "Loading…";
+                if (showsProgress && status)
+                    status.textContent = progress;
+            },
+        })
+        .create();
+} catch (error) {
+    clearTimeout(progressTimer);
+    fail(error, typeof WebAssembly === "undefined"
+        ? "This browser can't run Flower. Update it, or open this page in another one."
+        : "Flower couldn't be loaded. Check your connection to the server, then try again.");
+    throw error;
+}
+clearTimeout(progressTimer);
 
 const config = dotnetRuntime.getConfig();
 
@@ -49,4 +93,9 @@ if (splash) {
     }
 }
 
-await dotnetRuntime.runMain(config.mainAssemblyName, [globalThis.location.href]);
+try {
+    await dotnetRuntime.runMain(config.mainAssemblyName, [globalThis.location.href]);
+} catch (error) {
+    fail(error, "Flower couldn't start. Try again, or tell the server's owner if it keeps happening.");
+    throw error;
+}
