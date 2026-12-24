@@ -66,7 +66,7 @@ namespace Flower.ViewModels
         // Playing gives the artist and the album a line each, each a way to
         // that artist or album, as the desktop's player bar does too.
         public string AlbumLine => CurrentlyPlayingTrack is { } track
-            ? string.IsNullOrWhiteSpace(track.Year) ? track.Album ?? "" : $"{track.Album} ({track.Year})"
+            ? string.IsNullOrWhiteSpace(track.Year) || string.IsNullOrWhiteSpace(track.Album) ? track.Album ?? "" : $"{track.Album} ({track.Year})"
             : "";
 
         // The song playing's star, beside its name in the desktop's player
@@ -80,7 +80,21 @@ namespace Flower.ViewModels
                 return;
             _library.SetStarred(track.Id.ToString(), !track.Starred);
             OnPropertyChanged(nameof(IsStarred));
+            OnPropertyChanged(nameof(StarSpokenName));
         }
+
+        // What a screen reader says for the phone's Now Playing controls, whose
+        // icons and bare times say nothing by themselves.
+        public string StarSpokenName => IsStarred ? "Star, starred" : "Star, not starred";
+        public string ShuffleSpokenName => IsShuffleEnabled ? "Shuffle, on" : "Shuffle, off";
+        public string RepeatSpokenName => IsRepeatEnabled ? "Repeat, on" : "Repeat, off";
+        public string ArtistSpokenName => SpokenLink("Go to artist", CurrentlyPlayingTrack?.Artists);
+        public string AlbumSpokenName => SpokenLink("Go to album", CurrentlyPlayingTrack?.Album);
+        private static string SpokenLink(string action, string? name) =>
+            string.IsNullOrWhiteSpace(name) ? action : $"{action}, {name}";
+        public string PositionSpokenName => TotalTime is { } total
+            ? $"Position, {ElapsedTime ?? "0:00"} of {total}"
+            : "Position";
 
         // With nothing to play, the bar names the app and its build rather
         // than standing empty - the one place the version is on screen without
@@ -212,6 +226,7 @@ namespace Flower.ViewModels
                     if (generation == _seekGeneration)
                         _seekPending = false;
                     OnPropertyChanged(nameof(ElapsedTime));
+                    OnPropertyChanged(nameof(PositionSpokenName));
                 });
             };
 
@@ -223,17 +238,23 @@ namespace Flower.ViewModels
                     OnPropertyChanged(nameof(Title));
                     OnPropertyChanged(nameof(ArtistLine));
                     OnPropertyChanged(nameof(AlbumLine));
+                    OnPropertyChanged(nameof(ArtistSpokenName));
+                    OnPropertyChanged(nameof(AlbumSpokenName));
                     OnPropertyChanged(nameof(IsStarred));
+                    OnPropertyChanged(nameof(StarSpokenName));
                     OnPropertyChanged(nameof(TotalTime));
+                    OnPropertyChanged(nameof(PositionSpokenName));
                     LoadAlbumArt(_playlistControlViewModel.CurrentlyPlayingTrack);
                 }
                 else if (e.PropertyName == nameof(_playlistControlViewModel.IsRepeatEnabled))
                 {
                     OnPropertyChanged(nameof(IsRepeatEnabled));
+                    OnPropertyChanged(nameof(RepeatSpokenName));
                 }
                 else if (e.PropertyName == nameof(_playlistControlViewModel.IsShuffleEnabled))
                 {
                     OnPropertyChanged(nameof(IsShuffleEnabled));
+                    OnPropertyChanged(nameof(ShuffleSpokenName));
                 }
             },
                 h => _playlistControlViewModel.PropertyChanged += h, h => _playlistControlViewModel.PropertyChanged -= h);
@@ -243,7 +264,11 @@ namespace Flower.ViewModels
             _subscriptions.Add<EventHandler<TrackChangedEventArgs>>((_, e) =>
             {
                 if ((e.Change & TrackChange.Starred) != 0 && CurrentlyPlayingTrack is { } track && e.Tracks.Contains(track))
-                    Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(IsStarred)));
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        OnPropertyChanged(nameof(IsStarred));
+                        OnPropertyChanged(nameof(StarSpokenName));
+                    });
             },
                 h => _library.TrackChanged += h, h => _library.TrackChanged -= h);
 
@@ -259,6 +284,7 @@ namespace Flower.ViewModels
                     }
                     OnPropertyChanged(nameof(ElapsedTime));
                     OnPropertyChanged(nameof(TotalTime));
+                    OnPropertyChanged(nameof(PositionSpokenName));
                 });
             },
                 h => _audioManager.PositionChanged += h, h => _audioManager.PositionChanged -= h);
@@ -272,6 +298,7 @@ namespace Flower.ViewModels
                     _isUpdatingFromAudio = false;
                     OnPropertyChanged(nameof(ElapsedTime));
                     OnPropertyChanged(nameof(TotalTime));
+                    OnPropertyChanged(nameof(PositionSpokenName));
                 });
             },
                 h => _audioManager.Stopped += h, h => _audioManager.Stopped -= h);

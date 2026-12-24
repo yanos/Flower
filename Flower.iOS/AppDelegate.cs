@@ -112,6 +112,9 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>, IMXMetricManagerSub
         // The tick a long press gives as its menu opens - see IHaptics.
         PlatformHaptics.Current = new AppleHaptics();
 
+        // Larger Text and Reduce Motion - see IAccessibilitySettings.
+        PlatformAccessibility.Current = new AppleAccessibilitySettings();
+
         // UIKit's own text field, laid over a box while it is typed in - see
         // INativeTextFieldFactory. Same before-Avalonia-starts timing: every
         // TextInput reads it as it is built.

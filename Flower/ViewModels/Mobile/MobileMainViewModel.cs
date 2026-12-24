@@ -55,6 +55,18 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
     public PlaylistControlViewModel PlaylistControl { get; }
     public CurrentlyPlayingControlViewModel CurrentlyPlaying { get; }
 
+    // What a screen reader says for the mini player's song, whose tap opens
+    // the sheet: what its two lines show.
+    public string MiniPlayerSpokenName
+    {
+        get
+        {
+            var track = PlaylistControl.CurrentlyPlayingTrack;
+            return string.Join(", ", new[] { "Now Playing", track?.Title, Main.PlaybackNotice ?? track?.Artists }
+                .Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+    }
+
     public ObservableCollection<SidebarItem> PlaylistPickerItems { get; } = new();
 
     // Rows of tiles rather than a flat tile list - see AlbumGridRow for why
@@ -1553,8 +1565,10 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
 
         _subscriptions.Add<PropertyChangedEventHandler>((_, e) =>
         {
-            if (e.PropertyName == nameof(PlaylistControlViewModel.CurrentlyPlayingTrack) &&
-                PlaylistControl.CurrentlyPlayingTrack == null)
+            if (e.PropertyName != nameof(PlaylistControlViewModel.CurrentlyPlayingTrack))
+                return;
+            OnPropertyChanged(nameof(MiniPlayerSpokenName));
+            if (PlaylistControl.CurrentlyPlayingTrack == null)
                 ActiveSheet = MobileSheet.None;
         },
             h => PlaylistControl.PropertyChanged += h, h => PlaylistControl.PropertyChanged -= h);
@@ -1609,6 +1623,8 @@ public partial class MobileMainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName is nameof(MainViewModel.PairingCodeError)
                 or nameof(MainViewModel.IsPairedServerTrustConfirmed))
                 Pairing.Settle();
+            if (e.PropertyName == nameof(MainViewModel.PlaybackNotice))
+                OnPropertyChanged(nameof(MiniPlayerSpokenName));
             if (e.PropertyName == nameof(MainViewModel.RecentSearches))
                 Search.RefreshSuggestions();
             OnMainChangedForVibes(e.PropertyName);

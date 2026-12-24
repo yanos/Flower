@@ -36,6 +36,7 @@
   <local:FrostedBorder x:Name="MenuPill" Classes="floating" Width="40">
     <Button x:Name="MenuButton"
             Classes="pill"
+            AutomationProperties.Name="Menu"
             HorizontalAlignment="Center">
       <Button.Flyout>
         <Flyout Placement="BottomEdgeAlignedRight"

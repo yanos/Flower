@@ -69,7 +69,7 @@ public static class ArtBackdrop
     }
 
     // The blurred cover behind an album's header: the tiny copy, smoothed
-    // back up to SoftSide.
+    // back up to SoftSide, and no brighter anywhere than white reads on.
     public static Bitmap? Soft(Bitmap? source)
     {
         if (Tiny(source) is not { } tiny)
@@ -78,7 +78,7 @@ public static class ArtBackdrop
         try
         {
             return Softs.GetValue(source!, _ =>
-                tiny.CreateScaledBitmap(new PixelSize(SoftSide, SoftSide), BitmapInterpolationMode.HighQuality));
+                Darkened(tiny.CreateScaledBitmap(new PixelSize(SoftSide, SoftSide), BitmapInterpolationMode.HighQuality)));
         }
         catch (Exception)
         {
@@ -144,9 +144,11 @@ public static class ArtBackdrop
     // produced.
     private static (byte[] Pixels, int Width, bool Rgba)? Pixels(Bitmap source)
     {
-        if (Tiny(source) is not { } tiny)
-            return null;
+        return Tiny(source) is { } tiny ? Read(tiny) : null;
+    }
 
+    private static (byte[] Pixels, int Width, bool Rgba)? Read(Bitmap tiny)
+    {
         var width = tiny.PixelSize.Width;
         var height = tiny.PixelSize.Height;
         var stride = width * 4;
@@ -222,6 +224,79 @@ public static class ArtBackdrop
             (byte)(sumB[best] / weight[best]));
     }
 
+    // The brightest anything white is drawn over may be, as relative luminance:
+    // white at 80% (AppOnArtSecondaryBrush) on it is just past 4.5:1. The wash
+    // and the blurred cover are both held to it, so one laid over the other
+    // is too.
+    private const double MaxLuminance = 0.12;
+
+    // How much of its light a colour keeps to come under MaxLuminance; 1 if it
+    // is under already. Applied to all three channels alike, which keeps the
+    // hue.
+    private static double Kept(byte r, byte g, byte b)
+    {
+        var luminance = 0.2126 * Linear[r] + 0.7152 * Linear[g] + 0.0722 * Linear[b];
+        return luminance <= MaxLuminance ? 1 : MaxLuminance / luminance;
+    }
+
+    private static readonly double[] Linear = BuildLinear();
+
+    private static double[] BuildLinear()
+    {
+        var linear = new double[256];
+        for (var i = 0; i < linear.Length; i++)
+        {
+            var v = i / 255.0;
+            linear[i] = v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+        return linear;
+    }
+
+    private static byte Scaled(byte channel, double kept)
+    {
+        var v = Linear[channel] * kept;
+        return (byte)(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.Pow(v, 1 / 2.4) - 0.055));
+    }
+
+    private static Color Darkened(Color color)
+    {
+        var kept = Kept(color.R, color.G, color.B);
+        return kept >= 1
+            ? color
+            : Color.FromRgb(Scaled(color.R, kept), Scaled(color.G, kept), Scaled(color.B, kept));
+    }
+
+    // Unreadable pixels leave the bitmap as it is.
+    private static Bitmap Darkened(Bitmap soft)
+    {
+        if (Read(soft) is not { } read)
+            return soft;
+
+        var (pixels, width, rgba) = read;
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var kept = rgba
+                ? Kept(pixels[i], pixels[i + 1], pixels[i + 2])
+                : Kept(pixels[i + 2], pixels[i + 1], pixels[i]);
+            if (kept >= 1)
+                continue;
+            for (var channel = i; channel < i + 3; channel++)
+                pixels[channel] = Scaled(pixels[channel], kept);
+        }
+
+        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            return new Bitmap(
+                rgba ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, soft.AlphaFormat ?? AlphaFormat.Premul,
+                handle.AddrOfPinnedObject(), soft.PixelSize, soft.Dpi, width * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     // Now Playing's background: the cover's colour pulled into a band dark
     // enough for white text, lit from the top left - lighter there, deepening
     // to the bottom right, the way the design's mockup is.
@@ -232,7 +307,9 @@ public static class ArtBackdrop
     // and turned it mauve; and a nudge toward orange that suited the mockup's
     // rust and nothing else, which turned a pink cover into a dull raspberry.
     // Saturation is only scaled down a fifth (and capped), so a vivid cover
-    // stays recognisably its colour without the sheet shouting.
+    // stays recognisably its colour without the sheet shouting. A yellow or a
+    // pale cover is still too bright at these lightnesses, so each stop is
+    // held to MaxLuminance as well.
     public static IBrush SheetBrush(Color dominant)
     {
         var hsl = dominant.ToHsl();
@@ -245,10 +322,10 @@ public static class ArtBackdrop
             EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
             GradientStops =
             {
-                new GradientStop(new HslColor(1, hsl.H, saturation * 0.9, lightness + 0.16).ToRgb(), 0),
-                new GradientStop(new HslColor(1, hsl.H, saturation, lightness + 0.05).ToRgb(), 0.35),
-                new GradientStop(new HslColor(1, hsl.H, saturation, lightness).ToRgb(), 0.6),
-                new GradientStop(new HslColor(1, hsl.H, saturation, lightness - 0.10).ToRgb(), 1),
+                new GradientStop(Darkened(new HslColor(1, hsl.H, saturation * 0.9, lightness + 0.16).ToRgb()), 0),
+                new GradientStop(Darkened(new HslColor(1, hsl.H, saturation, lightness + 0.05).ToRgb()), 0.35),
+                new GradientStop(Darkened(new HslColor(1, hsl.H, saturation, lightness).ToRgb()), 0.6),
+                new GradientStop(Darkened(new HslColor(1, hsl.H, saturation, lightness - 0.10).ToRgb()), 1),
             },
         };
     }

@@ -341,7 +341,7 @@ Track rows are 34px high, with no dividers. The cover column sits outside the ro
 
 ### Focus and motion
 - **Focus:** Fluent's default focus visual. Flower does not restyle it.
-- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). An album opening under its row takes 380ms and closing 260ms, eased in and out, with the page's scroll part of the same motion (`ExpansionReveal`). The spinner turns once a second. The app does not yet honour the OS reduce-motion setting, although PRODUCT.md commits to it.
+- **Motion:** short and purposeful. Opacity fades take 120ms; reveals and expansions take 180ms to 220ms, eased out (cubic). An album opening under its row takes 380ms and closing 260ms, eased in and out, with the page's scroll part of the same motion (`ExpansionReveal`). The spinner turns once a second. With the OS reduce-motion setting on, an album opens and closes at once (`ReducedMotion`, on the desktops and in the browser). No other animation honours the setting yet, although PRODUCT.md commits to it for all of them.
 
 ## Do's and Don'ts
 

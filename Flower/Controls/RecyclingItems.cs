@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
@@ -124,7 +125,18 @@ public class RecyclingListBox : ListBox
     }
 
     protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) =>
-        _rows.TakePooled(recycleKey) ?? _rows.Fill(new ListBoxItem(), recycleKey, item);
+        _rows.TakePooled(recycleKey) ?? _rows.Fill(new RowItem(), recycleKey, item);
+
+    // A row that is a button says and does everything itself. The item around
+    // it, to VoiceOver, is one more thing by the same name in front of it,
+    // whose double tap selects the row rather than pressing it.
+    private sealed class RowItem : ListBoxItem
+    {
+        protected override Type StyleKeyOverride => typeof(ListBoxItem);
+
+        protected override AutomationPeer OnCreateAutomationPeer() =>
+            Content is Button ? new NoneAutomationPeer(this) : base.OnCreateAutomationPeer();
+    }
 
     protected override void PrepareContainerForItemOverride(Control container, object? item, int index)
     {

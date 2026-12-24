@@ -61,6 +61,12 @@
                     CommandParameter="{Binding}"
                     controls:LongPress.Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).OpenPlaylistActionsCommand}"
                     controls:LongPress.CommandParameter="{Binding}">
+              <AutomationProperties.Name>
+                <MultiBinding StringFormat="{}{0}, {1}">
+                  <Binding Path="Name" />
+                  <Binding Path="PlaylistSummary" />
+                </MultiBinding>
+              </AutomationProperties.Name>
               <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                 <Border Grid.Column="1" Grid.ColumnSpan="3"
                         BorderBrush="{DynamicResource AppDividerBrush}"
@@ -126,6 +132,7 @@
                      menu (TrackRowTemplate) - and it opens the same sheet the
                      album menu is, over this playlist. -->
                 <Button Grid.Column="3"
+                        AutomationProperties.Name="More"
                         Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).OpenPlaylistActionsCommand}"
                         CommandParameter="{Binding}"
                         Background="Transparent"

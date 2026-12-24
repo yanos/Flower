@@ -24,6 +24,7 @@
 
   <Grid>
     <Button Command="{Binding DecidePlaylistConflictLaterCommand}"
+            AutomationProperties.AccessibilityView="Raw"
             Background="{DynamicResource AppScrimBrush}"
             BorderThickness="0"
             HorizontalAlignment="Stretch"

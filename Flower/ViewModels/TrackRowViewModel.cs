@@ -314,6 +314,17 @@ public class TrackRowViewModel : DownloadIndicatorViewModel, AlbumArtLoader.ISho
     private string? _durationDisplay;
     public string DurationDisplay => _durationDisplay ??= DurationText.Compact(Track.Duration);
 
+    // What a screen reader says for the phone's row.
+    public string SpokenName
+    {
+        get
+        {
+            var title = string.IsNullOrWhiteSpace(Track.Title) ? DuplicateSongs.FileNameOf(Track) : Track.Title;
+            var state = IsCurrentlyPlaying ? "playing" : IsUnavailable ? "not available" : null;
+            return string.Join(", ", new[] { title, Track.Artists, DurationDisplay, state }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+    }
+
     // "Artist · Album", under the title where a row stands without the
     // columns that say them - Home's Recently Played.
     public string ArtistAndAlbumText =>

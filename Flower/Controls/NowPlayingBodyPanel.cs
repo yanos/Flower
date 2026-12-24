@@ -13,14 +13,13 @@ namespace Flower.Controls;
 // from a Bounds handler, because that flip runs inside the layout pass it is
 // reacting to: setting a layout property there invalidates the ancestor being
 // arranged, which schedules the pass that raises the same notification again.
-// Deciding here instead makes the orientation a pure function of the space the
-// panel is given, so measure and arrange agree by construction and there is
-// nothing to re-enter.
+// Deciding here instead makes the layout a pure function of the space the
+// panel is given and the height the controls ask for, so measure and arrange
+// agree by construction and there is nothing to re-enter.
 //
-// The art is square and sized by the short edge, which is the whole point: in
-// landscape the sheet is a couple of hundred pixels tall and a cover that keeps
-// its portrait size overflows the row and paints over the seek slider (nothing
-// in this sheet clips).
+// Upright, the controls are measured first and the art gets what they leave: on
+// a small phone, or with large text, it is the cover that shrinks, never Play
+// that ends up under the tab bar.
 public class NowPlayingBodyPanel : Panel
 {
     // Past this much wider than tall, the art moves to the side. Comfortably
@@ -29,27 +28,20 @@ public class NowPlayingBodyPanel : Panel
     // the boundary.
     private const double LandscapeAspect = 1.2;
 
-    // Big enough that the cover all but fills a phone's width inside the
-    // sheet's 24px margins - the design gives the art the screen - and no
-    // bigger, so a tablet or a tall desktop window does not blow it up past
-    // that. Landscape is capped the same way.
-    private const double MaxArtSide = 340;
+    // The width of a phone inside the sheet's 24px margins - the design gives
+    // the art the screen - and no bigger, so a tablet or a tall desktop window
+    // does not blow it up past that. Landscape is capped the same way.
+    private const double MaxArtSide = 354;
 
-    // Between the art and the controls, whichever side it is on.
-    private const double Gap = 16;
+    // Between the art and the controls beside it.
+    private const double LandscapeGap = 24;
 
-    // Portrait only: the art never takes more than this share of the height, so
-    // a short window still leaves the title, seek bar and transport row theirs.
-    private const double MaxPortraitArtShare = 0.6;
+    // Upright: above the art, clear of the back button, and below it.
+    private const double PortraitArtTop = 12;
+    private const double PortraitGap = 12;
 
-    // Portrait only: how far down the cover sits, as a share of its own height.
-    // It used to start at the very top of the body, hard under the back button,
-    // which left the sheet top-heavy and the slack pooled below the transport.
-    // A share of the art rather than of the sheet, so the drop stays in
-    // proportion to the thing being dropped on a small screen as on a large one.
-    // Only just clear of it now: at 0.15 the cover and the names under it sat
-    // low enough that the sheet read as starting halfway down.
-    private const double PortraitArtDrop = 0.05;
+    // What the controls need at the width they were last measured at.
+    private double _contentHeight;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -60,19 +52,25 @@ public class NowPlayingBodyPanel : Panel
         // placed) has no short edge to size the art off, so fall back to the
         // portrait shape at its natural size.
         var width = double.IsInfinity(availableSize.Width) ? MaxArtSide : availableSize.Width;
-        var height = double.IsInfinity(availableSize.Height) ? double.PositiveInfinity : availableSize.Height;
+        var size = new Size(width, availableSize.Height);
 
-        var (art, content) = Slots(new Size(width, height));
+        // Never at the height they are then given: held to that, controls that
+        // grow (a longer title, larger text) would report no change, and the
+        // art would not be told to make room.
+        var landscape = IsLandscape(size);
+        if (!landscape)
+        {
+            Children[1].Measure(new Size(width, double.PositiveInfinity));
+            _contentHeight = Children[1].DesiredSize.Height;
+        }
 
+        var (art, content) = Slots(size);
         Children[0].Measure(art.Size);
-        Children[1].Measure(content.Size);
+        if (landscape)
+            Children[1].Measure(content.Size);
 
         if (double.IsInfinity(availableSize.Width) || double.IsInfinity(availableSize.Height))
-        {
-            var desiredWidth = Math.Max(Children[0].DesiredSize.Width, Children[1].DesiredSize.Width);
-            return new Size(desiredWidth,
-                Children[0].DesiredSize.Height * (1 + PortraitArtDrop) + Gap + Children[1].DesiredSize.Height);
-        }
+            return new Size(width, content.Y + _contentHeight);
 
         return availableSize;
     }
@@ -88,37 +86,32 @@ public class NowPlayingBodyPanel : Panel
         return finalSize;
     }
 
-    // The one place the layout is decided, so measure and arrange cannot disagree.
-    private static (Rect Art, Rect Content) Slots(Size size)
-    {
-        var landscape = !double.IsInfinity(size.Height) && size.Width > size.Height * LandscapeAspect;
+    private static bool IsLandscape(Size size) =>
+        !double.IsInfinity(size.Height) && size.Width > size.Height * LandscapeAspect;
 
-        if (landscape)
+    // The one place the layout is decided, so measure and arrange cannot disagree.
+    private (Rect Art, Rect Content) Slots(Size size)
+    {
+        if (IsLandscape(size))
         {
             var side = Math.Max(0, Math.Min(Math.Min(size.Height, MaxArtSide), size.Width / 2));
-            var contentWidth = Math.Max(0, size.Width - side - Gap);
+            var contentWidth = Math.Max(0, size.Width - side - LandscapeGap);
 
             // Centred on the short edge: the square only fills the height while
             // the sheet is shorter than the cap.
             var top = Math.Max(0, (size.Height - side) / 2);
             return (new Rect(0, top, side, side),
-                    new Rect(side + Gap, 0, contentWidth, size.Height));
+                    new Rect(side + LandscapeGap, 0, contentWidth, size.Height));
         }
 
-        var portraitSide = Math.Min(size.Width, MaxArtSide);
-        if (!double.IsInfinity(size.Height))
-            portraitSide = Math.Min(portraitSide, size.Height * MaxPortraitArtShare);
-        portraitSide = Math.Max(0, portraitSide);
-
-        var portraitTop = portraitSide * PortraitArtDrop;
-
+        var room = size.Height - PortraitArtTop - PortraitGap - _contentHeight;
+        var portraitSide = Math.Max(0, Math.Min(Math.Min(size.Width, MaxArtSide), room));
+        var contentTop = PortraitArtTop + portraitSide + PortraitGap;
         var contentHeight = double.IsInfinity(size.Height)
             ? double.PositiveInfinity
-            : Math.Max(0, size.Height - portraitTop - portraitSide - Gap);
+            : Math.Max(0, size.Height - contentTop);
 
-        // Centred across the width, the way the fixed square used to be.
-        var left = Math.Max(0, (size.Width - portraitSide) / 2);
-        return (new Rect(left, portraitTop, portraitSide, portraitSide),
-                new Rect(0, portraitTop + portraitSide + Gap, size.Width, contentHeight));
+        return (new Rect((size.Width - portraitSide) / 2, PortraitArtTop, portraitSide, portraitSide),
+                new Rect(0, contentTop, size.Width, contentHeight));
     }
 }

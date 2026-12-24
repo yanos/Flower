@@ -26,6 +26,7 @@
   <Grid>
     <!-- Dimmed backdrop; tapping it dismisses the sheet -->
     <Button Command="{Binding CloseSheetCommand}"
+            AutomationProperties.AccessibilityView="Raw"
             Background="{DynamicResource AppScrimBrush}"
             BorderThickness="0"
             HorizontalAlignment="Stretch"
@@ -59,6 +60,7 @@
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <Button Grid.Column="2"
+                  AutomationProperties.Name="Close"
                   Classes="pill"
                   VerticalAlignment="Top"
                   Command="{Binding CloseSheetCommand}">

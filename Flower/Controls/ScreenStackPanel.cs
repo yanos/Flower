@@ -154,6 +154,11 @@ public sealed class ScreenStackPanel : Panel
     // done its sliding before the navigation commits, so it lands at rest too.
     public event EventHandler? Settled;
 
+    // The screens kept either side are laid out and visible, only not drawn
+    // (Cover), so a screen reader has to be told which one is showing.
+    protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
+        new ReachableChildrenPeer(this, screen => screen == _current);
+
     // Raised as a screen starts to move: a drag uncovering the one behind it,
     // a back step easing it off, an entrance sliding one in. Settled follows
     // once it stops, a cancelled drag included. MobileMainView hides its empty

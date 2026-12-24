@@ -266,6 +266,11 @@
        are NowPlayingView's, on PaletteOnArt.) -->
   <SolidColorBrush x:Key="AppOnArtBrush" Color="{DynamicResource PaletteOnArt}" />
   <SolidColorBrush x:Key="AppOnArtMutedBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.5" />
+  <!-- Secondary words and controls that are off, on Now Playing: as faint as
+       white can be and still read at ArtBackdrop's brightest (4.5:1). -->
+  <SolidColorBrush x:Key="AppOnArtSecondaryBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.8" />
+  <!-- Behind a toggle that is on. -->
+  <SolidColorBrush x:Key="AppOnArtHighlightBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.22" />
   <SolidColorBrush x:Key="AppOnArtRingBrush" Color="{DynamicResource PaletteOnArt}" Opacity="0.6" />
 
   <!-- ── Shadows ─────────────────────────────────────────────────────── -->

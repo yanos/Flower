@@ -54,7 +54,7 @@
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
     </Style>
     <!-- What is typed, white too, and the hint before it at the faint white
-         Now Playing uses for what is off. On the box and on its template's
+         Theme.axaml keeps for that. On the box and on its template's
          placeholder both, since Fluent colours that part directly in some
          states. -->
     <Style Selector="Grid#HeaderBand.onArt Border#FilterOval TextBox">
@@ -126,6 +126,7 @@
               IsVisible="{Binding #Root.ShowsBackButton}">
         <Button Classes="pill"
                 Click="BackButton_Click"
+                AutomationProperties.Name="Back"
                 HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="ChevronLeft" Width="22" Height="22" />
         </Button>
@@ -194,6 +195,7 @@
                   Classes="pill"
                   IsVisible="{Binding #Root.IsFilterShown}"
                   Command="{Binding CloseScreenFilterCommand}"
+                  AutomationProperties.Name="Close filter"
                   Padding="7"
                   VerticalAlignment="Center">
             <materialIcons:MaterialIcon Kind="Close" Width="20" Height="20" />
@@ -202,6 +204,7 @@
                   Classes="pill"
                   Focusable="False"
                   Click="ClearSearch_Click"
+                  AutomationProperties.Name="Clear search"
                   Padding="7"
                   VerticalAlignment="Center">
             <Button.IsVisible>

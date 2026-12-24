@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using Flower.Controls;
@@ -26,6 +27,7 @@ public partial class MobileMainView : UserControl
         LayOutTabs();
         ScreenStack.Settled += (_, _) => EmptyStateHost.IsVisible = true;
         ScreenStack.Moving += (_, _) => EmptyStateHost.IsVisible = false;
+        ScreenStack.Moving += (_, _) => AnnounceScreen();
 
         // handledEventsToo: the screens' swipe gesture takes the press for
         // itself, and a tap on the empty part of a screen still has to reach
@@ -49,7 +51,21 @@ public partial class MobileMainView : UserControl
             {
                 if (e.Property == SlidingSheet.IsCoveringProperty)
                     UpdateCovered();
+                else if (e.Property == SlidingSheet.IsOpenProperty)
+                {
+                    Root.RefreshReachable();
+                    MiniPlayerHost.RefreshReachable();
+                    AnnounceScreen();
+                }
             };
+
+        Root.IsReachable = IsReachableUnderSheets;
+        MiniPlayerHost.IsReachable = _ => !NowPlayingSheet.IsOpen;
+        _announceScreen.Tick += (_, _) =>
+        {
+            _announceScreen.Stop();
+            PlatformAccessibility.Current?.ScreenChanged();
+        };
     }
 
     // ── What a full-bleed sheet hides ─────────────────────────────────────
@@ -91,6 +107,32 @@ public partial class MobileMainView : UserControl
             if (children[i].SetValue(OpacityProperty, 0d, BindingPriority.Animation) is { } cover)
                 _covered.Add(cover);
         }
+    }
+
+    // ── What a screen reader finds ────────────────────────────────────────
+    //
+    // Nothing declared before the topmost open sheet, card or full-bleed, and
+    // no sheet on its way out. Off IsOpen rather than IsCovering, so it holds
+    // from the start of the slide.
+    private bool IsReachableUnderSheets(Control child)
+    {
+        if (child is SlidingSheet { IsOpen: false })
+            return false;
+
+        var top = Root.Children.OfType<SlidingSheet>().LastOrDefault(sheet => sheet.IsOpen);
+        return top == null || Root.Children.IndexOf(child) >= Root.Children.IndexOf(top);
+    }
+
+    // Once the slide (280ms) is over, so the phone reads where things came to
+    // rest. Started again by each one, for a sheet that replaces another.
+    private readonly DispatcherTimer _announceScreen = new() { Interval = TimeSpan.FromMilliseconds(400) };
+
+    private void AnnounceScreen()
+    {
+        if (PlatformAccessibility.Current == null)
+            return;
+        _announceScreen.Stop();
+        _announceScreen.Start();
     }
 
     // A tap on empty space puts a screen's text box down - the search box,
@@ -246,10 +288,8 @@ public partial class MobileMainView : UserControl
     }
 
     // The Now Playing sheet runs under the tab oval, so its content stops this
-    // far above it. More than a list's last row gets: a list scrolls on under
-    // the oval anyway, where the volume slider is the end of the sheet and
-    // wants room to read as the end rather than as crowded against the tabs.
-    private const double NowPlayingTabBarClearance = 28;
+    // far above it, the sheet's own bottom margin included.
+    private const double NowPlayingTabBarClearance = 20;
 
     private void TabBar_SizeChanged(object? sender, SizeChangedEventArgs e) => UpdateNowPlayingInset();
 
@@ -392,6 +432,8 @@ public partial class MobileMainView : UserControl
     {
         var onAlbum = _tabsSource?.IsShowingAlbumTrackList == true;
         TabBar.Classes.Set("onArt", NowPlayingSheet.IsOpen || onAlbum);
+        // No tab is the one showing while the sheet is over them all.
+        TabBar.Classes.Set("underSheet", NowPlayingSheet.IsOpen);
         MiniPlayerHost.Classes.Set("onArt", onAlbum);
     }
 

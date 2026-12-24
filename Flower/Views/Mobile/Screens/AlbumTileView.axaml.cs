@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
@@ -83,6 +84,7 @@ public partial class AlbumTileView : Button
         Card.ShowsProgress = progress != null;
         Card.Progress = progress ?? 0;
         Card.Detail = detail;
+        AutomationProperties.SetName(this, string.IsNullOrEmpty(detail) ? tile.SpokenName : $"{tile.SpokenName}, {detail}");
     }
 
     // Found once it is on screen, and kept: a cover stays in the row it was

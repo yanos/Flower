@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
@@ -49,6 +50,7 @@ public partial class ArtistRowView : Button
         Cover.Covers = row.Cover.CoverArt;
         ArtistName.Text = row.Name;
         Summary.Text = row.SummaryText;
+        AutomationProperties.SetName(this, $"{row.Name}, {row.SummaryText}");
     }
 
     // Found once it is on screen, and kept: a row stays in the list it was

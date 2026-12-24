@@ -10,7 +10,7 @@ namespace Flower.Platform;
 
 // Whether the OS (or, in a browser, the browser) is set to show less motion:
 // what opens and slides then does so at once. Avalonia has no word for it.
-// Desktops and the browser; the phones answer false, having no caller yet.
+// The phones answer through their heads (IAccessibilitySettings).
 public static partial class ReducedMotion
 {
     public static bool IsOn
@@ -19,6 +19,8 @@ public static partial class ReducedMotion
         {
             try
             {
+                if (PlatformAccessibility.Current is { } phone)
+                    return phone.ReduceMotion;
                 if (OperatingSystem.IsBrowser())
                     return PrefersReducedMotion();
                 if (OperatingSystem.IsMacOS())

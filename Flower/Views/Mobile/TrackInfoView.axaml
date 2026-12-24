@@ -146,6 +146,7 @@
                 IsVisible="{Binding CanStepTrackInfo}"
                 IsEnabled="{Binding HasPreviousTrackInfo}">
           <Button x:Name="PreviousSongButton"
+                  AutomationProperties.Name="Previous song"
                   Classes="pill"
                   Click="Previous_Click"
                   HorizontalAlignment="Center">
@@ -162,6 +163,7 @@
                 IsVisible="{Binding CanStepTrackInfo}"
                 IsEnabled="{Binding HasNextTrackInfo}">
           <Button x:Name="NextSongButton"
+                  AutomationProperties.Name="Next song"
                   Classes="pill"
                   Click="Next_Click"
                   HorizontalAlignment="Center">
@@ -171,6 +173,7 @@
       </StackPanel>
       <Border Classes="floating" Width="40" HorizontalAlignment="Left">
         <Button x:Name="CancelButton"
+                AutomationProperties.Name="Close"
                 Classes="pill"
                 Click="Cancel_Click"
                 HorizontalAlignment="Center">
@@ -179,6 +182,7 @@
       </Border>
       <Border Classes="floating" Width="40" HorizontalAlignment="Right">
         <Button x:Name="SaveButton"
+                AutomationProperties.Name="Save"
                 Classes="pill"
                 Click="Save_Click"
                 HorizontalAlignment="Center">
@@ -250,6 +254,7 @@
                         Margin="0,6,6,0"
                         IsVisible="False">
                   <Button x:Name="RemoveArtButton"
+                          AutomationProperties.Name="Remove artwork"
                           Classes="pill"
                           Padding="6"
                           HorizontalAlignment="Center"
@@ -371,6 +376,7 @@
               <Panel>
                 <controls:TextInput x:Name="GenreBox" Text="{Binding Genre.Text, Mode=TwoWay}" PlaceholderText="{Binding Genre.Placeholder}" EmptyClearCommand="{Binding Genre.ClearCommand}" IsEnabled="{Binding IsEditable}" Classes="val" ShowsClearButton="False" Padding="12,9,44,9" />
                 <Button x:Name="GenreMenuButton"
+                        AutomationProperties.Name="Choose a genre"
                         HorizontalAlignment="Right" VerticalAlignment="Center"
                         Margin="0,0,4,0" Padding="8"
                         Background="Transparent" BorderThickness="0"

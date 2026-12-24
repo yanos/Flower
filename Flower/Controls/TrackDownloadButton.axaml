@@ -41,6 +41,7 @@
        The glyph is the frame's colour (.chrome, App.axaml) wherever it sits,
        like the "..." beside it; a failed one stays grey. -->
   <Button x:Name="DownloadButton"
+          AutomationProperties.Name="{Binding #Root.Label}"
           Classes="pill"
           Padding="{Binding #Root.IconPadding}">
     <Panel>

@@ -260,10 +260,10 @@
     <!-- Over Now Playing, or an album's page, each always washed in a
          cover's colour (.onArt, set in the code-behind while either is
          showing): the oval takes the on-colour look (IconButtons.axaml), and
-         every icon and name in it is white. The tab showing keeps its pill,
-         in white, faint - the accent's would not read on the sheet's colour,
-         and white icons alone leave nothing to say which tab is under the
-         sheet. Pressed, the white dims, as on the sheet. After the resting
+         every icon and name in it is white. Over an album the tab showing
+         keeps its pill, in white, faint - the accent's would not read on the
+         page's colour. Over Now Playing (.underSheet) no tab has one: the
+         sheet is none of them, and a lit Home read as being there. Pressed, the white dims, as on the sheet. After the resting
          and pressed colours above, so these win over both. -->
     <Style Selector="Grid#TabBar.onArt Button.tab materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
@@ -278,6 +278,9 @@
       <Setter Property="Background">
         <SolidColorBrush Color="{DynamicResource PaletteOnArt}" Opacity="0.2" />
       </Setter>
+    </Style>
+    <Style Selector="Grid#TabBar.underSheet Button.tab.current">
+      <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Grid#TabBar.onArt Button.tab:pressed materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtRingBrush}" />
@@ -480,7 +483,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid x:Name="Root" RowDefinitions="*,Auto,Auto">
+  <controls:CoverableGrid x:Name="Root" RowDefinitions="*,Auto,Auto">
 
     <!-- Content - the full height, under the mini player and tab oval too -->
     <Grid Grid.Row="0" Grid.RowSpan="3">
@@ -594,8 +597,8 @@
          desktop's status tab says, as a small pill of the ovals' look over the
          mini player. Only for work that has gone on a while, and kept a
          moment after it ends (MainViewModel.BusyStatus). Not over Now
-         Playing, which this stack is drawn above and whose volume slider
-         ends just over the tabs. Touches pass through it to the list. -->
+         Playing, which this stack is drawn above and whose controls end
+         just over the tabs. Touches pass through it to the list. -->
     <controls:FrostedBorder x:Name="BusyStatusPill"
             Classes="floating"
             HorizontalAlignment="Center"
@@ -625,7 +628,7 @@
          97%, so neither number can move here without moving there. Both
          ovals take the round buttons' rim and the same soft shadow below
          (see this one's Border). -->
-    <Grid IsVisible="{Binding CurrentlyPlaying.CurrentlyPlayingTrack, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
+    <controls:CoverableGrid IsVisible="{Binding CurrentlyPlaying.CurrentlyPlayingTrack, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
           x:Name="MiniPlayerHost"
           Margin="12,0"
           ColumnDefinitions="3*,194*,3*">
@@ -645,6 +648,7 @@
         <Button Grid.Column="0"
                 Classes="pickerRow"
                 Command="{Binding OpenNowPlayingCommand}"
+                AutomationProperties.Name="{Binding MiniPlayerSpokenName}"
                 Padding="0"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Center">
@@ -686,13 +690,14 @@
         <Button Grid.Column="2"
                 Classes="pill"
                 Command="{Binding NextTrackCommand}"
+                AutomationProperties.Name="Next"
                 Padding="8"
                 VerticalAlignment="Center">
           <materialIcons:MaterialIcon Kind="SkipNext" Width="28" Height="28" />
         </Button>
       </Grid>
     </controls:FrostedBorder>
-    </Grid>
+    </controls:CoverableGrid>
 
     <!-- Tab oval. Which tabs it holds and in what order is the user's choice
          (Settings' Navigation Bar page, MobileMainViewModel.VisibleTabs): every tab is declared
@@ -942,5 +947,5 @@
                          HorizontalAlignment="Center"
                          Margin="{DynamicResource StatusBarInset}"
                          IsVisible="{Binding ShowsFrameMeter}" />
-  </Grid>
+  </controls:CoverableGrid>
 </UserControl>

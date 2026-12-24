@@ -6,6 +6,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Threading;
 
+using Flower.Platform;
 using Flower.Services;
 
 namespace Flower.Controls;
@@ -27,6 +28,9 @@ namespace Flower.Controls;
 // goes back to its start and waits out another pause, which is also how it
 // notices being shown again - Avalonia keeps its effective-visibility event
 // internal, so a timer every few seconds stands in for one.
+//
+// With the system set to reduce motion it never travels: the line wraps once
+// instead, and is cut short only past that.
 public sealed class MarqueeText : Control
 {
     public static readonly StyledProperty<string?> TextProperty =
@@ -58,6 +62,7 @@ public sealed class MarqueeText : Control
     private bool _overflows;
     private bool _isAttached;
     private bool _isMoving;
+    private bool _isStill;
     private IBrush? _restMask;
     private IBrush? _movingMask;
 
@@ -123,6 +128,12 @@ public sealed class MarqueeText : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        if (_isStill)
+        {
+            _lead.Measure(availableSize);
+            return _lead.DesiredSize;
+        }
+
         var unbounded = availableSize.WithWidth(double.PositiveInfinity);
         _lead.Measure(unbounded);
         _follow.Measure(unbounded);
@@ -162,12 +173,32 @@ public sealed class MarqueeText : Control
     {
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
+        if (PlatformAccessibility.Current is { } settings)
+            settings.Changed += Accessibility_Changed;
+        UpdateStill();
         UpdateScrolling();
+    }
+
+    private void Accessibility_Changed(object? sender, EventArgs e) => UpdateStill();
+
+    private void UpdateStill()
+    {
+        var still = ReducedMotion.IsOn;
+        if (still == _isStill)
+            return;
+        _isStill = still;
+        _lead.TextWrapping = still ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        _lead.TextTrimming = still ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        _lead.TextAlignment = still ? TextAlignment.Center : TextAlignment.Left;
+        _lead.MaxLines = still ? 2 : 0;
+        InvalidateMeasure();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _isAttached = false;
+        if (PlatformAccessibility.Current is { } settings)
+            settings.Changed -= Accessibility_Changed;
         Stop();
         base.OnDetachedFromVisualTree(e);
     }

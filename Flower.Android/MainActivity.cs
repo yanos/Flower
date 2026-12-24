@@ -6,6 +6,7 @@ using System.IO;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Android.Runtime;
 
@@ -35,6 +36,15 @@ namespace Flower.Android;
 public class FlowerApplication(nint javaReference, JniHandleOwnership transfer)
     : AvaloniaAndroidApplication<App>(javaReference, transfer)
 {
+    private AndroidAccessibilitySettings? _accessibility;
+
+    // A new font size, among others.
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        _accessibility?.ConfigurationChanged();
+    }
+
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         // First: both of the calls below write under it.
@@ -62,6 +72,7 @@ public class FlowerApplication(nint javaReference, JniHandleOwnership transfer)
         PlatformPermissions.Current = new AndroidMediaPermissionStatus(this);
         PlatformMulticastLock.Current = new AndroidMulticastLockHolder(this);
         PlatformNetworkChange.Current = new AndroidNetworkChange(this);
+        PlatformAccessibility.Current = _accessibility = new AndroidAccessibilitySettings(this);
         // Android's own text field, laid over a box while it is typed in -
         // see INativeTextFieldFactory. Before Avalonia starts: every
         // TextInput reads it as it is built.

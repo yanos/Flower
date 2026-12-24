@@ -71,6 +71,41 @@ public class CurrentlyPlayingDispatcherTests : PinnedDataDirectory
         Assert.Contains(nameof(vm.IsStarred), raised);
     }
 
+    // The phone's Now Playing controls are icons; this is all a screen reader
+    // has to go on.
+    [AvaloniaFact]
+    public void The_spoken_names_say_what_is_on()
+    {
+        var track = T("A");
+        var vm = Make(out _, out var playback, track);
+        playback.Play(track);
+        Assert.Equal("Shuffle, off", vm.ShuffleSpokenName);
+        Assert.Equal("Star, not starred", vm.StarSpokenName);
+        Assert.Equal("Position, 0:00 of 3:35", vm.PositionSpokenName);
+
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        playback.ToggleShuffle();
+        vm.ToggleStar();
+
+        Assert.Equal("Shuffle, on", vm.ShuffleSpokenName);
+        Assert.Equal("Star, starred", vm.StarSpokenName);
+        Assert.Contains(nameof(vm.ShuffleSpokenName), raised);
+        Assert.Contains(nameof(vm.StarSpokenName), raised);
+    }
+
+    // The phone hides an empty line; a year alone used to keep the album's.
+    [AvaloniaFact]
+    public void A_song_with_no_album_has_no_album_line()
+    {
+        var track = new Track { Title = "Demo", Path = "/music/demo.mp3", Year = "1999" };
+        var vm = Make(out _, out var playback, track);
+        playback.Play(track);
+
+        Assert.Equal("", vm.AlbumLine);
+        Assert.Equal("Go to album", vm.AlbumSpokenName);
+    }
+
     // Position updates coming *from* the audio manager drive the slider, and
     // must not bounce straight back out as a seek.
     [AvaloniaFact]

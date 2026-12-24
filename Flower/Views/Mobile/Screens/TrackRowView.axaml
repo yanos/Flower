@@ -186,6 +186,7 @@
          edge is mostly that. -->
     <Button x:Name="Menu"
             Grid.Column="5"
+            AutomationProperties.Name="More"
             Command="{Binding $parent[UserControl].((mvm:MobileMainViewModel)DataContext).OpenTrackActionsCommand}"
             Background="Transparent"
             BorderThickness="0"

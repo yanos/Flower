@@ -7,6 +7,7 @@
              xmlns:layout="clr-namespace:Flower.Controls"
              xmlns:services="clr-namespace:Flower.Services"
              xmlns:mobile="clr-namespace:Flower.Views.Mobile"
+             xmlns:avc="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
              mc:Ignorable="d"
              x:Class="Flower.Views.Mobile.NowPlayingView"
              x:DataType="vm:MobileMainViewModel">
@@ -21,6 +22,13 @@
 
   <UserControl.Resources>
 
+    <!-- The words' sizes, which follow the phone's text size (SizeText in the
+         code-behind). -->
+    <x:Double x:Key="NowPlayingTitleSize">28</x:Double>
+    <x:Double x:Key="NowPlayingTitleLine">34</x:Double>
+    <x:Double x:Key="NowPlayingTextSize">16</x:Double>
+    <x:Double x:Key="NowPlayingTimeSize">14</x:Double>
+
     <!-- Fluent's slider brushes, on the colour for things over a cover's
          colour (PaletteOnArt, Theme.axaml, at AppOnArt*'s strengths): the
          filled part and the thumb solid, the rest of the rail faint. Nearer
@@ -31,23 +39,63 @@
     <SolidColorBrush x:Key="SliderThumbBackground" Color="{DynamicResource PaletteOnArt}" />
     <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="{DynamicResource PaletteOnArt}" Opacity="0.8" />
     <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="{DynamicResource PaletteOnArt}" Opacity="0.8" />
-    <SolidColorBrush x:Key="SliderTrackFill" Color="{DynamicResource PaletteOnArt}" Opacity="0.25" />
-    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="{DynamicResource PaletteOnArt}" Opacity="0.25" />
-    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="{DynamicResource PaletteOnArt}" Opacity="0.25" />
+    <SolidColorBrush x:Key="SliderTrackFill" Color="{DynamicResource PaletteOnArt}" Opacity="0.35" />
+    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="{DynamicResource PaletteOnArt}" Opacity="0.35" />
+    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="{DynamicResource PaletteOnArt}" Opacity="0.35" />
   </UserControl.Resources>
 
   <UserControl.Styles>
     <!-- Every icon on the tinted part of the sheet is white. Shuffle and
-         repeat say off by being half as bright, since there is no second
-         colour here to say on with. -->
+         repeat say on with the shape the tab bar puts behind the tab showing,
+         since there is no second colour here to say it with. -->
     <Style Selector="layout|NowPlayingBodyPanel materialIcons|MaterialIcon">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
     </Style>
     <Style Selector="materialIcons|MaterialIcon.transportToggle">
-      <Setter Property="Foreground" Value="{DynamicResource AppOnArtMutedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtSecondaryBrush}" />
     </Style>
     <Style Selector="materialIcons|MaterialIcon.transportToggle.active">
       <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
+    </Style>
+    <Style Selector="Button.transportToggle">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <!-- Out into the sheet's margin, so the icon lines up with the seek
+           bar's end rather than the button round it. -->
+      <Setter Property="Margin" Value="-10,0" />
+    </Style>
+    <Style Selector="Button.transportToggle.active">
+      <Setter Property="Background" Value="{DynamicResource AppOnArtHighlightBrush}" />
+    </Style>
+    <Style Selector="Button.skip">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The two circles at the top, 44 across for the finger where a screen's
+         are 40. Minimums, which win over the sizes the circles give
+         themselves. -->
+    <Style Selector="Grid#TopBar Border.floating">
+      <Setter Property="MinWidth" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
+    </Style>
+    <Style Selector="Grid#TopBar Button.pill">
+      <Setter Property="MinWidth" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <!-- Pressed, on the cover's colour: the white dims rather than turning
          the pressed accent, which would not read against a red or pink sheet.
@@ -87,15 +135,26 @@
     </Style>
 
     <!-- The artist's and the album's names: words to tap, not buttons to
-         see - no fill, no padding, and dimmer while pressed, as the white
-         icons here are. -->
+         see - no fill, and dimmer while pressed, as the white icons here are.
+         Each takes a finger's 44px without moving the words: the artist's
+         reaches up, the album's down, by padding its margin gives back. -->
     <Style Selector="Button.nowPlayingLink">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0,1" />
       <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="44" />
       <Setter Property="HorizontalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource AppOnArtBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource NowPlayingTextSize}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppOnArtSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.nowPlayingLink.up">
+      <Setter Property="Padding" Value="0,24,0,1" />
+      <Setter Property="Margin" Value="0,-23,0,0" />
+    </Style>
+    <Style Selector="Button.nowPlayingLink.down">
+      <Setter Property="Padding" Value="0,1,0,24" />
+      <Setter Property="Margin" Value="0,0,0,-23" />
     </Style>
     <Style Selector="Button.nowPlayingLink /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -141,7 +200,7 @@
   </Border>
   <Border Padding="{DynamicResource NowPlayingBottomInset}">
   <Panel Margin="{DynamicResource StatusBarInset}">
-  <Grid RowDefinitions="Auto,*" Margin="0,0,0,10">
+  <Grid RowDefinitions="Auto,*">
 
     <!-- Top bar: collapse only - no "Now Playing" label, the sheet's own
          content already makes that obvious. The close button is the same
@@ -149,17 +208,18 @@
          (ScreenSlot; Border.floating and Button.pill are styled in
          Styles/IconButtons.axaml), with its chevron pointing down rather than
          back: the sheet is an overlay, not a step in the history. The margin
-         mirrors that band's (12 in from either side), with Height="52" starting at y=0 putting
-         every circle on the same 26px centre line, so neither the arrow
-         nor the menu jumps when the sheet opens. The menu is the one every
+         is that band's 12 less the 2px these are larger by all round, and
+         Height="52" starting at y=0 puts every circle on the same 26px centre
+         line, so neither the arrow nor the menu jumps when the sheet opens. The menu is the one every
          screen has, with this sheet's own entries: the sheet is drawn over the
          screens, so without one here settings could not be reached while a
          song plays. -->
     <!-- .onArt: the back and menu circles take the on-colour look
          (IconButtons.axaml), the sheet's colour showing through. -->
-    <Grid x:Name="TopBar" Classes="onArt" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="12,0,12,0">
+    <Grid x:Name="TopBar" Classes="onArt" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="52" Margin="10,0">
       <Border Grid.Column="0" Classes="floating" Width="40">
         <Button Classes="pill"
+                AutomationProperties.Name="Close"
                 Command="{Binding CloseSheetCommand}"
                 HorizontalAlignment="Center">
           <materialIcons:MaterialIcon Kind="ChevronDown" Width="22" Height="22" />
@@ -191,6 +251,7 @@
               CornerRadius="{x:Static layout:AlbumArtView.CoverCornerRadius}"
               BoxShadow="{DynamicResource AppCoverShadow}">
         <Button Command="{Binding GoToCurrentlyPlayingAlbumCommand}"
+                AutomationProperties.Name="{Binding CurrentlyPlaying.AlbumSpokenName}"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -205,82 +266,115 @@
         </Button>
       </Border>
 
-      <!-- The song's name and its album go first, hard under the cover, which
-           is what they are about - the star row is under them now rather than
-           above, so the slack falls between the names and the seek bar and the
-           transport block stays bottom-aligned as it was. -->
-      <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Stretch">
+      <!-- The names midway between the cover and the seek bar, and the
+           transport at the bottom. The panel gives this the height it asks
+           for before the cover gets any. -->
+      <Grid RowDefinitions="*,Auto,Auto,Auto" VerticalAlignment="Stretch">
         <!-- The title in the display serif, white on the cover's colour: on
-             this screen the song is the subject, not one row among many. Cormorant's small
-             x-height is why it is 28 where Inter would be 22. -->
-        <StackPanel x:Name="Names" Grid.Row="0" Spacing="2" HorizontalAlignment="Center">
-          <!-- The song's star just after its title, which stays centred on
-               the sheet while there is room (CentredWithTrailingPanel). The
-               margin lifts it 4px, onto the capitals' centre: the line box
-               leaves room below them for descenders. -->
-          <layout:CentredWithTrailingPanel>
-            <!-- Each line is copied on a long press (CopyText). -->
-            <TextBlock Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                       layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
-                       Background="Transparent"
-                       FontFamily="{DynamicResource AppDisplayFontFamily}"
-                       FontSize="28"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource AppOnArtBrush}"
-                       VerticalAlignment="Center"
-                       TextAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-            <Button Width="40"
-                    Margin="0,-8,0,0"
-                    Background="Transparent" BorderThickness="0" Padding="8"
-                    VerticalAlignment="Center"
-                    IsVisible="{Binding CurrentlyPlaying.CurrentlyPlayingTrack, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Click="Star_Click">
-              <Panel>
-                <materialIcons:MaterialIcon Kind="StarOutline" Width="24" Height="24"
-                                            IsVisible="{Binding !CurrentlyPlaying.IsStarred}" />
-                <materialIcons:MaterialIcon Kind="Star" Width="24" Height="24"
-                                            IsVisible="{Binding CurrentlyPlaying.IsStarred}" />
-              </Panel>
-            </Button>
-          </layout:CentredWithTrailingPanel>
+             this screen the song is the subject, not one row among many. Its
+             small x-height is why it is 28 where the body face would be 22. -->
+        <layout:NowPlayingNamesPanel x:Name="Names" Grid.Row="0" VerticalAlignment="Center">
+          <!-- Each line is copied on a long press (CopyText). Up to two lines,
+               one on a phone lying on its side (SizeText). Over the artist's
+               touch area, so a press on the title copies the title; a tap
+               there is still the artist's (Title_Tapped). -->
+          <layout:FilledTitle x:Name="TitleText"
+                     ZIndex="1"
+                     Tapped="Title_Tapped"
+                     LineHeight="{DynamicResource NowPlayingTitleLine}"
+                     Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
+                     layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Title}"
+                     Background="Transparent"
+                     FontFamily="{DynamicResource AppDisplayFontFamily}"
+                     FontSize="{DynamicResource NowPlayingTitleSize}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource AppOnArtBrush}"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap"
+                     TextTrimming="CharacterEllipsis" />
           <!-- The artist and the album, a line each, each a way there - the
                cover above is the album's too. A line too long for the screen
-               scrolls round slowly rather than losing its end (MarqueeText). -->
-          <Button Classes="nowPlayingLink"
+               scrolls round slowly rather than losing its end (MarqueeText);
+               one the song does not have takes no room. A song that would not
+               play is said in their place, the mini player that says it
+               elsewhere being tucked away under the tabs. -->
+          <Button x:Name="ArtistLink"
+                  Classes="nowPlayingLink up"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.ArtistSpokenName}"
                   layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
                   Command="{Binding GoToCurrentlyPlayingArtistCommand}">
-            <layout:MarqueeText Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}"
-                                FontSize="16"
-                                Opacity="0.65" />
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static avc:BoolConverters.And}">
+                <Binding Path="Main.PlaybackNotice" Converter="{x:Static avc:ObjectConverters.IsNull}" />
+                <Binding Path="CurrentlyPlaying.CurrentlyPlayingTrack.Artists" Converter="{x:Static avc:StringConverters.IsNotNullOrEmpty}" FallbackValue="False" />
+              </MultiBinding>
+            </Button.IsVisible>
+            <layout:MarqueeText Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Artists}" />
           </Button>
-          <Button Classes="nowPlayingLink"
+          <Button Classes="nowPlayingLink down"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.AlbumSpokenName}"
                   layout:CopyText.Text="{Binding CurrentlyPlaying.CurrentlyPlayingTrack.Album}"
                   Command="{Binding GoToCurrentlyPlayingAlbumCommand}">
-            <layout:MarqueeText Text="{Binding CurrentlyPlaying.AlbumLine}"
-                                FontSize="16"
-                                Opacity="0.65" />
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static avc:BoolConverters.And}">
+                <Binding Path="Main.PlaybackNotice" Converter="{x:Static avc:ObjectConverters.IsNull}" />
+                <Binding Path="CurrentlyPlaying.AlbumLine" Converter="{x:Static avc:StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </Button.IsVisible>
+            <layout:MarqueeText Text="{Binding CurrentlyPlaying.AlbumLine}" />
           </Button>
-        </StackPanel>
+          <!-- As tall as the two lines it stands in for, so nothing moves. -->
+          <DockPanel IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
+                     HorizontalAlignment="Center"
+                     MinHeight="46"
+                     MaxWidth="340">
+            <materialIcons:MaterialIcon DockPanel.Dock="Left" Kind="AlertCircleOutline"
+                                        Width="18" Height="18"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Main.PlaybackNotice}"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="{DynamicResource NowPlayingTextSize}"
+                       TextWrapping="Wrap"
+                       MaxLines="3"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+          </DockPanel>
+          <Button Width="44" Height="44"
+                  Background="Transparent" BorderThickness="0" Padding="10"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.StarSpokenName}"
+                  IsVisible="{Binding CurrentlyPlaying.CurrentlyPlayingTrack, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  Click="Star_Click">
+            <Panel>
+              <materialIcons:MaterialIcon Kind="StarOutline" Width="24" Height="24"
+                                          IsVisible="{Binding !CurrentlyPlaying.IsStarred}" />
+              <materialIcons:MaterialIcon Kind="Star" Width="24" Height="24"
+                                          IsVisible="{Binding CurrentlyPlaying.IsStarred}" />
+            </Panel>
+          </Button>
+        </layout:NowPlayingNamesPanel>
 
         <!-- Seek slider + times. The slider is given a height because the
              default template reserves room for a tick bar it hasn't got,
              which reads as a gap. -->
-        <StackPanel Grid.Row="2" Margin="0,8,0,0">
+        <StackPanel x:Name="Seek" Grid.Row="1">
           <!-- Thicker than Fluent's rail, with round ends: this is the one
                bar on the screen, and at the default it read as a hairline
-               under the words. The volume slider below keeps the default,
-               being secondary. -->
+               under the words. The volume slider keeps the default, being
+               secondary. Small steps, for a screen reader's: Fluent's own is
+               the whole song. -->
           <Slider Classes="tight seek"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.PositionSpokenName}"
                   Minimum="0" Maximum="1"
+                  SmallChange="0.05" LargeChange="0.1"
                   Value="{Binding CurrentlyPlaying.SeekPosition}">
             <Slider.Resources>
               <x:Double x:Key="SliderTrackThemeHeight">6</x:Double>
             </Slider.Resources>
           </Slider>
           <Grid ColumnDefinitions="*,*">
-            <TextBlock Grid.Column="0" Text="{Binding CurrentlyPlaying.ElapsedTime}" FontSize="14" Opacity="0.65" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding CurrentlyPlaying.TotalTime}" FontSize="14" Opacity="0.65" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="0" Text="{Binding CurrentlyPlaying.ElapsedTime}" FontSize="{DynamicResource NowPlayingTimeSize}" Foreground="{DynamicResource AppOnArtSecondaryBrush}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding CurrentlyPlaying.TotalTime}" FontSize="{DynamicResource NowPlayingTimeSize}" Foreground="{DynamicResource AppOnArtSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
         </StackPanel>
 
@@ -289,10 +383,12 @@
              repeat toggles on the same line out at either edge. The two
              toggles are the same button, so the middle column is centred on
              the sheet as well as between them. -->
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
           <Button Grid.Column="0"
+                  Classes="transportToggle"
+                  Classes.active="{Binding CurrentlyPlaying.IsShuffleEnabled}"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.ShuffleSpokenName}"
                   Command="{Binding ToggleShuffleCommand}"
-                  Background="Transparent" BorderThickness="0" Padding="6"
                   VerticalAlignment="Center">
             <materialIcons:MaterialIcon Kind="Shuffle" Width="24" Height="24"
                                          Classes="transportToggle"
@@ -300,13 +396,13 @@
           </Button>
           <StackPanel Grid.Column="1"
                       Orientation="Horizontal"
-                      Spacing="28"
+                      Spacing="20"
                       HorizontalAlignment="Center">
             <!-- Previous and next as the desktop's player bar draws them
                  (PlaylistControls), since that is what they do. -->
-            <Button Command="{Binding PreviousTrackCommand}"
-                    Background="Transparent" BorderThickness="0"
-                    VerticalAlignment="Center">
+            <Button Classes="skip"
+                    AutomationProperties.Name="Previous"
+                    Command="{Binding PreviousTrackCommand}">
               <materialIcons:MaterialIcon Kind="SkipPrevious" Width="30" Height="30" />
             </Button>
             <!-- The round Play/Pause the mini player has too, here in white
@@ -316,15 +412,17 @@
                                     Width="64" Height="64"
                                     GlyphSize="30"
                                     RingThickness="2.5" />
-            <Button Command="{Binding NextTrackCommand}"
-                    Background="Transparent" BorderThickness="0"
-                    VerticalAlignment="Center">
+            <Button Classes="skip"
+                    AutomationProperties.Name="Next"
+                    Command="{Binding NextTrackCommand}">
               <materialIcons:MaterialIcon Kind="SkipNext" Width="30" Height="30" />
             </Button>
           </StackPanel>
           <Button Grid.Column="2"
+                  Classes="transportToggle"
+                  Classes.active="{Binding CurrentlyPlaying.IsRepeatEnabled}"
+                  AutomationProperties.Name="{Binding CurrentlyPlaying.RepeatSpokenName}"
                   Command="{Binding ToggleRepeatCommand}"
-                  Background="Transparent" BorderThickness="0" Padding="6"
                   VerticalAlignment="Center">
             <materialIcons:MaterialIcon Kind="Repeat" Width="24" Height="24"
                                          Classes="transportToggle"
@@ -336,8 +434,10 @@
              straight to the same VolumeControlViewModel the desktop player bar
              drives, so the two never disagree - but drawn as a plain Slider
              rather than reusing desktop's VolumeControl, whose 10px thumb and
-             3px rail are a mouse target, not a finger one. -->
-        <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
+             3px rail are a mouse target, not a finger one. Not on iOS, where
+             the phone's own volume is the one people look for, nor where
+             there is no height for it (SizeText). -->
+        <Grid x:Name="VolumeRow" Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
           <materialIcons:MaterialIcon Grid.Column="0"
                                       Kind="VolumeLow"
                                       Width="18" Height="18"
@@ -346,6 +446,7 @@
                                       Margin="0,0,10,0" />
           <Slider Grid.Column="1"
                   Classes="tight"
+                  AutomationProperties.Name="Volume"
                   Minimum="0" Maximum="100"
                   Value="{Binding Main.Volume.Volume, Mode=TwoWay}" />
           <materialIcons:MaterialIcon Grid.Column="2"
