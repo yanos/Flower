@@ -41,6 +41,7 @@ public class PlaybackNoticeTests : PinnedDataDirectory
         Fail(parts);
 
         Assert.Contains("Song 0", parts.Main.PlaybackNotice);
+        Assert.Contains("Song 0", parts.Main.PlaybackNoticeShort);
     }
 
     [AvaloniaFact]
@@ -53,6 +54,7 @@ public class PlaybackNoticeTests : PinnedDataDirectory
             Fail(parts);
 
         Assert.StartsWith("Stopped", parts.Main.PlaybackNotice);
+        Assert.StartsWith("Stopped", parts.Main.PlaybackNoticeShort);
 
         parts.Audio.IsPlaying = true;
         parts.Audio.RaisePlaying();

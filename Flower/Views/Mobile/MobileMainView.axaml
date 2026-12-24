@@ -714,7 +714,7 @@
                          Classes="artist"
                          FontSize="{DynamicResource PhoneChromeText13}"
                          TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding Main.PlaybackNotice}"
+              <TextBlock Text="{Binding Main.PlaybackNoticeShort}"
                          IsVisible="{Binding Main.PlaybackNotice, Converter={x:Static avc:ObjectConverters.IsNotNull}}"
                          FontSize="{DynamicResource PhoneChromeText13}"
                          TextTrimming="CharacterEllipsis" />

@@ -1160,11 +1160,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
     // giving up on a run of them (PlaylistControlViewModel.
     // MaxConsecutiveFailures) stays until something plays, because that is
     // the moment the app looks like it is playing with nothing coming out.
+    // The mini player has room for about 25 letters: PlaybackNoticeShort.
     private string? _playbackNotice;
     public string? PlaybackNotice
     {
         get => _playbackNotice;
         private set => SetProperty(ref _playbackNotice, value);
+    }
+
+    private string? _playbackNoticeShort;
+    public string? PlaybackNoticeShort
+    {
+        get => _playbackNoticeShort;
+        private set => SetProperty(ref _playbackNoticeShort, value);
     }
 
     private static readonly TimeSpan SkippedNoticeDuration = TimeSpan.FromSeconds(5);
@@ -1176,6 +1184,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
         _playbackNoticeTimer?.Stop();
         _playbackNoticeLastsUntilPlaying = e.StoppedPlayback;
         var title = string.IsNullOrWhiteSpace(e.Track.Title) ? "a song" : $"\"{e.Track.Title}\"";
+        // Before the full one, whose change is what shows the line.
+        PlaybackNoticeShort = e.StoppedPlayback ? "Stopped: songs won't play" : $"Skipped {title}";
         PlaybackNotice = e.StoppedPlayback
             ? "Stopped: the last few songs could not be played."
             : $"Could not play {title}. Skipped it.";
