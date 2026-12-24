@@ -10,16 +10,15 @@
              xmlns:fvm="clr-namespace:Flower.ViewModels"
              mc:Ignorable="d"
              xmlns:views="clr-namespace:Flower.Views.Mobile"
+             xmlns:conv="clr-namespace:Flower.Converters"
              x:Class="Flower.Views.Mobile.SettingsView"
              x:DataType="vm:MobileMainViewModel"
              Background="{DynamicResource AppBackgroundBrush}">
 
   <UserControl.Styles>
     <!-- Each section is a card lighter than the page, as on the Navigation
-         Bar page: a heading in the serif at its top, then rows that each
-         lead with an icon in a disc of the accent. The page is the app's own
-         background, as every screen behind this one is, and a card the
-         surface above it. -->
+         Bar page: a heading in the serif, then the desktop's option rows
+         (SettingRow, Styles/Settings.axaml) at the phone's sizes. -->
     <Style Selector="Border.card">
       <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
       <Setter Property="CornerRadius" Value="18" />
@@ -31,41 +30,68 @@
       <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
       <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="Border.badge">
-      <Setter Property="Width" Value="44" />
-      <Setter Property="Height" Value="44" />
-      <Setter Property="CornerRadius" Value="22" />
-      <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
-      <Setter Property="VerticalAlignment" Value="Top" />
+    <Style Selector="Border.card > StackPanel">
+      <Setter Property="Spacing" Value="4" />
     </Style>
-    <Style Selector="Border.badge > materialIcons|MaterialIcon">
-      <Setter Property="Width" Value="22" />
-      <Setter Property="Height" Value="22" />
-      <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+    <!-- One ending in a row, which brings room of its own. -->
+    <Style Selector="Border.card.rows">
+      <Setter Property="Padding" Value="16,16,16,6" />
     </Style>
-    <!-- TRIAL: the page without its badges, to see how it reads. Delete these
-         two styles (and the badgeRow classes) to bring them back. A row's
-         badge leaves its column empty but the 14 after it, so the row is
-         drawn that much further left, which keeps the gap before a switch. -->
-    <Style Selector="Border.badge">
-      <Setter Property="IsVisible" Value="False" />
+    <!-- One with no heading either. -->
+    <Style Selector="Border.card.plain">
+      <Setter Property="Padding" Value="16,4" />
     </Style>
-    <Style Selector="Grid.badgeRow">
-      <Setter Property="Margin" Value="-14,0,0,0" />
+
+    <!-- The card pads the sides, so a row and the hairline over it run from the
+         words' edge to the control's. -->
+    <Style Selector="controls|SettingRow">
+      <Setter Property="Padding" Value="0,10" />
     </Style>
-    <!-- The smaller disc beside a section's own heading, for the sections
-         that are one action rather than a list of rows. -->
-    <Style Selector="Border.badge.small">
-      <Setter Property="Width" Value="34" />
-      <Setter Property="Height" Value="34" />
-      <Setter Property="CornerRadius" Value="17" />
-      <Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="controls|SettingRows > Border">
+      <Setter Property="Padding" Value="0,10" />
     </Style>
-    <Style Selector="Border.badge.small > materialIcons|MaterialIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="18" />
+    <Style Selector="controls|SettingRows">
+      <Setter Property="Background" Value="{DynamicResource AppDividerBrush}" />
+    </Style>
+    <!-- With their class, or the desktop's sizes, set by class, outrank these. -->
+    <Style Selector="controls|SettingRow /template/ TextBlock#TitleText.settingTitle">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="controls|SettingRow /template/ TextBlock#DetailText.settingDetail">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
+      <Setter Property="LineHeight" Value="NaN" />
+    </Style>
+    <Style Selector="controls|SettingRow /template/ TextBlock#LockText">
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText13}" />
+    </Style>
+    <Style Selector="controls|SettingRow /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+    <!-- At a large text size a picker goes under its name, the card's width. -->
+    <Style Selector="views|MobileMainView.largeText controls|SettingRow.wide /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <!-- The desktop's segmented control, a finger tall. Its chosen part is said
+         again here, since MobileMainView clears every list item's. -->
+    <Style Selector="ListBox.segmented > ListBoxItem">
+      <Setter Property="Height" Value="38" />
+      <Setter Property="Padding" Value="13,0" />
+      <Setter Property="FontSize" Value="{DynamicResource PhoneText14}" />
+    </Style>
+    <Style Selector="views|MobileMainView.largeText ListBox.segmented > ListBoxItem">
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ListBox.segmented > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.segmented > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppSegmentChosenBrush}" />
     </Style>
     <!-- A Home shelf's row: on one line, or with its count under its name at a
          large text size, where the name has too little room beside it. -->
@@ -77,7 +103,7 @@
     </Style>
     <Style Selector="TextBlock.shelfUnit">
       <Setter Property="Grid.Column" Value="3" />
-      <Setter Property="Width" Value="52" />
+      <Setter Property="Width" Value="48" />
     </Style>
     <Style Selector="views|MobileMainView.largeText TextBlock.shelfName">
       <Setter Property="Grid.ColumnSpan" Value="3" />
@@ -97,7 +123,6 @@
     </Style>
     <Style Selector="TextBlock.rowTitle">
       <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
-      <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.note, SelectableTextBlock.note">
@@ -135,18 +160,17 @@
     </Style>
 
     <!-- A row that opens a page of its own. -->
-    <Style Selector="Button.rowLink">
-      <Setter Property="Background" Value="Transparent" />
+    <Style Selector=":is(Button).rowLink">
       <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="MinHeight" Value="52" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-
-    <Style Selector="RadioButton">
-      <Setter Property="FontSize" Value="{DynamicResource PhoneText16}" />
+    <Style Selector="ToggleButton.disclosure">
+      <Setter Property="MinHeight" Value="52" />
     </Style>
 
     <!-- Home's shelves, dragged by their handle: the row under the finger
@@ -173,18 +197,10 @@
       <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
     </Style>
 
-    <!-- A bare switch, as on the Navigation Bar page: Fluent's ToggleSwitch
-         sets aside room for "On" and "Off" beside the track. -->
-    <Style Selector="ToggleSwitch">
-      <Setter Property="OnContent" Value="{x:Null}" />
-      <Setter Property="OffContent" Value="{x:Null}" />
-      <Setter Property="MinWidth" Value="0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
   </UserControl.Styles>
 
   <UserControl.Resources>
-    <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
+    <conv:EnumIndexConverter x:Key="EnumIndex" />
   </UserControl.Resources>
 
   <!-- Laid out as a screen is (ScreenSlot): the whole sheet scrolls, from
@@ -201,208 +217,168 @@
                   controls:SoftKeyboard.AvoidOcclusion="True">
     <StackPanel Margin="{DynamicResource SheetScrollInset}">
 
-      <!-- A heading, so the serif and the frame's colour - see ScreenTitle. -->
       <TextBlock Text="Settings"
-                 FontFamily="{DynamicResource AppDisplayFontFamily}"
-                 FontSize="{DynamicResource PhoneText40}"
-                 FontWeight="SemiBold"
-                 Foreground="{DynamicResource AppChromeBrush}"
-                 Margin="20,0,20,14" />
+                 Classes="screenTitle"
+                 FontSize="{DynamicResource PhoneText38}"
+                 Margin="16,0,16,12" />
 
       <!-- The one server this device syncs with - desktop's equivalent is
-           ServerPickerView, embedded in Settings' Devices tab. First, as what a listener comes here for. Everything here
-           is about that server; reaching a different one is Add Server. -->
-      <Border x:Name="ServerCard" Classes="card">
-        <StackPanel Spacing="12">
+           ServerPickerView, embedded in Settings' Devices tab. First, as what a
+           listener comes here for. Everything here is about that server, so with
+           none it is gone and Add a server is first instead (PlaceAddServer). -->
+      <Border x:Name="ServerCard" Classes="card rows"
+              IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
+        <StackPanel>
           <TextBlock Classes="section-header" Text="Server" />
+          <controls:SettingRows>
+            <Border>
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <!-- The server's own icon before its name, when it has one
+                         (ServerIcon) - an emoji, or the picture it chose. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Main.PairedServerIconEmoji}"
+                                 IsVisible="{Binding Main.HasPairedServerIconEmoji}"
+                                 FontSize="{DynamicResource PhoneText18}" VerticalAlignment="Center" />
+                      <Border IsVisible="{Binding Main.HasPairedServerIconImage}"
+                              Width="22" Height="22" CornerRadius="5" ClipToBounds="True"
+                              VerticalAlignment="Center">
+                        <Image Source="{Binding Main.PairedServerIconImage}" Stretch="UniformToFill" />
+                      </Border>
+                      <TextBlock Text="{Binding Main.PairedServerAlias}"
+                                 FontSize="{DynamicResource PhoneText17}" FontWeight="Medium"
+                                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- How fresh the synced library is sits directly under the name
+                         it is about (see MainViewModel.LastSyncedDisplay), led by the
+                         server's standing: connected only once the server has
+                         actually accepted this device (see
+                         MainViewModel.IsPairedServerTrustConfirmed), not just been
+                         pointed at. Desktop's sidebar carries the same three states
+                         in the same glyph. -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
+                      <controls:ConnectionStatusIcon
+                          IsConnected="{Binding Main.IsPairedServerTrustConfirmed}"
+                          IsBusy="{Binding Main.IsPairedServerBusy}"
+                          IsUnreachable="{Binding Main.ShowPairedServerUnreachableWarning}"
+                          IconSize="13"
+                          VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" IsVisible="{Binding Main.LastSyncedDisplay, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
+                                 Text="{Binding Main.LastSyncedDisplay}"
+                                 Classes="note" TextWrapping="NoWrap"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                      <!-- Kept in words as well as the glyph: a phone off the network
+                           is the common case, and a bare icon would not say why. See
+                           MainViewModel.ShowPairedServerUnreachableWarning. -->
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding Main.ShowPairedServerUnreachableWarning}"
+                                 Classes="warning"
+                                 Text="Can't reach server" />
+                    </Grid>
+                    <!-- Pairing requested but not yet approved by the server - see
+                         MainViewModel.IsPairedServerAwaitingApproval. -->
+                    <TextBlock Text="Waiting for approval…"
+                               Classes="note"
+                               IsVisible="{Binding Main.IsPairedServerAwaitingApproval}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="secondary soft danger" Content="Unpair"
+                          Command="{Binding Pairing.UnpairServerCommand}" />
+                </Grid>
 
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow"
-                IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
-            <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-              <materialIcons:MaterialIcon Kind="DatabaseOutline" />
-            </Border>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-              <!-- The server's own icon before its name, when it has one
-                   (ServerIcon) - an emoji, or the picture it chose. -->
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{Binding Main.PairedServerIconEmoji}"
-                           IsVisible="{Binding Main.HasPairedServerIconEmoji}"
-                           FontSize="{DynamicResource PhoneText18}" VerticalAlignment="Center" />
-                <Border IsVisible="{Binding Main.HasPairedServerIconImage}"
-                        Width="22" Height="22" CornerRadius="5" ClipToBounds="True"
-                        VerticalAlignment="Center">
-                  <Image Source="{Binding Main.PairedServerIconImage}" Stretch="UniformToFill" />
-                </Border>
-                <TextBlock Text="{Binding Main.PairedServerAlias}"
-                           FontSize="{DynamicResource PhoneText17}" FontWeight="Medium"
-                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <!-- How the server is being reached, when it is not the ordinary
+                     at-home case - see MainViewModel.PairedServerRouteDescription. A
+                     silent fallback to a relayed tailnet path is otherwise
+                     indistinguishable from a fast local one. -->
+                <TextBlock IsVisible="{Binding Main.PairedServerRouteDescription, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding Main.PairedServerRouteDescription}"
+                           Classes="note" />
+
+                <!-- Edits and files from this phone that the server could not
+                     write into its music folder - see MainViewModel.UnwrittenWarning.
+                     Here rather than nowhere, because otherwise the phone shows a
+                     song as edited, or as sent, while the server has neither. -->
+                <TextBlock IsVisible="{Binding Main.UnwrittenWarning, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding Main.UnwrittenWarning}"
+                           Classes="warning" />
               </StackPanel>
-              <!-- How fresh the synced library is sits directly under the name
-                   it is about (see MainViewModel.LastSyncedDisplay), led by the
-                   server's standing: connected only once the server has
-                   actually accepted this device (see
-                   MainViewModel.IsPairedServerTrustConfirmed), not just been
-                   pointed at. Desktop's sidebar carries the same three states
-                   in the same glyph. -->
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
-                <controls:ConnectionStatusIcon
-                    IsConnected="{Binding Main.IsPairedServerTrustConfirmed}"
-                    IsBusy="{Binding Main.IsPairedServerBusy}"
-                    IsUnreachable="{Binding Main.ShowPairedServerUnreachableWarning}"
-                    IconSize="13"
-                    VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" IsVisible="{Binding Main.LastSyncedDisplay, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
-                           Text="{Binding Main.LastSyncedDisplay}"
-                           Classes="note" TextWrapping="NoWrap"
-                           TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" />
-                <!-- Kept in words as well as the glyph: a phone off the network
-                     is the common case, and a bare icon would not say why. See
-                     MainViewModel.ShowPairedServerUnreachableWarning. -->
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding Main.ShowPairedServerUnreachableWarning}"
-                           Classes="warning"
-                           Text="Can't reach server" />
-              </Grid>
-              <!-- Pairing requested but not yet approved by the server - see
-                   MainViewModel.IsPairedServerAwaitingApproval. -->
-              <TextBlock Text="Waiting for approval…"
-                         Classes="note"
-                         IsVisible="{Binding Main.IsPairedServerAwaitingApproval}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <Button Classes="secondary soft danger" Content="Unpair"
-                      Command="{Binding Pairing.UnpairServerCommand}" />
-            </StackPanel>
-          </Grid>
-
-          <!-- How the server is being reached, when it is not the ordinary
-               at-home case - see MainViewModel.PairedServerRouteDescription. A
-               silent fallback to a relayed tailnet path is otherwise
-               indistinguishable from a fast local one. -->
-          <TextBlock IsVisible="{Binding Main.PairedServerRouteDescription, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
-                     Text="{Binding Main.PairedServerRouteDescription}"
-                     Classes="note" />
-
-          <!-- Edits and files from this phone that the server could not
-               write into its music folder - see MainViewModel.UnwrittenWarning.
-               Here rather than nowhere, because otherwise the phone shows a
-               song as edited, or as sent, while the server has neither. -->
-          <TextBlock IsVisible="{Binding Main.UnwrittenWarning, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}"
-                     Text="{Binding Main.UnwrittenWarning}"
-                     Classes="warning" TextWrapping="Wrap" Margin="58,0,0,0" />
-
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow"
-                IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNullOrEmpty}}">
-            <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-              <materialIcons:MaterialIcon Kind="DatabaseOutline" />
             </Border>
-            <TextBlock Grid.Column="1" Classes="note" FontSize="{DynamicResource PhoneText15}"
-                       Text="Not paired" VerticalAlignment="Center" />
-          </Grid>
 
-          <!-- What is shared with the server, and what it does for this phone -
-               hidden with no server, since each is about one. -->
-          <StackPanel Spacing="12"
-                      IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
             <!-- On by default. See AppSettings.ShareNowPlaying. -->
-            <Border Classes="divider" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                <materialIcons:MaterialIcon Kind="MusicNote" />
-              </Border>
-              <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                         Text="Share what is playing"
-                         VerticalAlignment="Center" />
-              <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.ShareNowPlaying}" />
-            </Grid>
-            <TextBlock Classes="note" Margin="0,-8,0,0"
-                       Text="Lets the server's administrators see the song playing on this device." />
+            <controls:SettingRow Title="Share what is playing"
+                                 Description="Lets the server's administrators see the song playing on this device.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.ShareNowPlaying}" AutomationProperties.Name="Share what is playing" />
+            </controls:SettingRow>
 
             <!-- Off by default: songs added on this phone go up to the server
                  on its own network and wait otherwise, rather than spending a
                  data plan unasked. See AppSettings.UploadWhenAwayFromHome. -->
-            <Border Classes="divider" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                <materialIcons:MaterialIcon Kind="CloudUploadOutline" />
-              </Border>
-              <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                         Text="Transfer songs away from home"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Center" />
-              <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.UploadWhenAwayFromHome}" />
-            </Grid>
-            <TextBlock Classes="note" Margin="0,-8,0,0"
-                       Text="Songs also transfer over cellular and remote connections. Changes to tags and covers always do." />
+            <controls:SettingRow Title="Transfer songs away from home"
+                                 Description="Songs also transfer over cellular and remote connections. Changes to tags and covers always do.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.UploadWhenAwayFromHome}" AutomationProperties.Name="Transfer songs away from home" />
+            </controls:SettingRow>
 
-            <StackPanel Spacing="12">
-              <!-- On by default: whether this phone offers to make a Vibe
-                   Playlist at all (AppSettings.UseVibePlaylists). The server's
-                   own settings say how it makes them. -->
-              <Border Classes="divider" />
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-                <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                  <materialIcons:MaterialIcon Kind="CreationOutline" />
-                </Border>
-                <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                           Text="Vibe playlists"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
-                <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.UseVibePlaylists}" />
-              </Grid>
-              <TextBlock Classes="note" Margin="0,-8,0,0"
-                         Text="Make a playlist from a sentence, with songs the server picks by how they sound." />
+            <!-- On by default: whether this phone offers to make a Vibe
+                 Playlist at all (AppSettings.UseVibePlaylists). The server's
+                 own settings say how it makes them. -->
+            <controls:SettingRow Title="Vibe playlists"
+                                 Description="Make a playlist from a sentence, with songs the server picks by how they sound.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.UseVibePlaylists}" AutomationProperties.Name="Vibe playlists" />
+            </controls:SettingRow>
 
-              <!-- Off by default: when the queue runs out, the server finds songs
-                   like the last few - and only while the server offers it
-                   (MainViewModel.CanEditEndlessPlay). See AppSettings.EndlessPlay. -->
-              <Border Classes="divider" />
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-                <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                  <materialIcons:MaterialIcon Kind="AllInclusive" />
-                </Border>
-                <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                           Text="Endless Play"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
-                <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.EndlessPlay}"
-                              IsEnabled="{Binding Main.CanEditEndlessPlay}" />
-              </Grid>
-              <TextBlock Classes="note" Margin="0,-8,0,0"
-                         Text="When the queue runs out, keep playing songs that sound like the last few." />
-            </StackPanel>
-          </StackPanel>
+            <!-- Off by default: when the queue runs out, the server finds songs
+                 like the last few - and only while the server offers it
+                 (MainViewModel.CanEditEndlessPlay). See AppSettings.EndlessPlay. -->
+            <controls:SettingRow Title="Endless Play" IsEnabled="{Binding Main.CanEditEndlessPlay}"
+                                 Description="When the queue runs out, keep playing songs that sound like the last few.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.EndlessPlay}" AutomationProperties.Name="Endless Play" />
+            </controls:SettingRow>
+          </controls:SettingRows>
         </StackPanel>
       </Border>
 
       <!-- The server's version, for its administrators: the same as the
            server's page has on desktop - see ServerUpdateViewModel. -->
-      <Border Classes="card" DataContext="{Binding Main.PairedServerUpdate}"
+      <Border Classes="card rows" DataContext="{Binding Main.PairedServerUpdate}"
               x:DataType="fvm:ServerUpdateViewModel"
               IsVisible="{Binding IsOffered, FallbackValue=False}">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="section-header" Text="Server updates" Margin="0,0,0,4" />
-          <StackPanel IsEnabled="{Binding CanChangeChannel}">
-            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsStable}" Content="Stable" />
-            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsBeta}" Content="Beta" />
-            <RadioButton GroupName="ServerUpdateChannel" IsChecked="{Binding IsDev}" Content="Dev" />
-          </StackPanel>
-          <TextBlock Classes="note" Text="{Binding ChannelNote}" />
-          <TextBlock Classes="note" Text="{Binding ChannelLockMessage}"
-                     IsVisible="{Binding ChannelLockMessage, Converter={x:Static avc:ObjectConverters.IsNotNull}}" />
-          <WrapPanel ItemSpacing="10" LineSpacing="8">
-            <Button Classes="primary action" Content="Install"
-                    Command="{Binding InstallCommand}"
-                    IsEnabled="{Binding CanInstall}"
-                    IsVisible="{Binding ShowsInstall}" />
-            <Button Classes="secondary soft" Content="Check now"
-                    Command="{Binding CheckNowCommand}"
-                    IsEnabled="{Binding CanCheck}" />
-            <Button Classes="secondary soft" Content="{Binding RestartLabel}"
-                    Command="{Binding RestartCommand}"
-                    IsEnabled="{Binding CanRestart}" />
-          </WrapPanel>
-          <TextBlock Classes="note" Text="{Binding StatusText}" />
+        <StackPanel>
+          <TextBlock Classes="section-header" Text="Server updates" />
+          <controls:SettingRows>
+            <Border>
+              <StackPanel Spacing="12">
+                <TextBlock Classes="note" Text="{Binding StatusText}" />
+                <WrapPanel ItemSpacing="10" LineSpacing="8" HorizontalAlignment="Left">
+                  <Button Classes="primary action" Content="Install"
+                          Command="{Binding InstallCommand}"
+                          IsEnabled="{Binding CanInstall}"
+                          IsVisible="{Binding ShowsInstall}" />
+                  <Button Classes="secondary soft" Content="Check now"
+                          Command="{Binding CheckNowCommand}"
+                          IsEnabled="{Binding CanCheck}" />
+                  <Button Classes="secondary soft" Content="{Binding RestartLabel}"
+                          Command="{Binding RestartCommand}"
+                          IsEnabled="{Binding CanRestart}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <!-- Its picker under its name at any size: the sentence needs the
+                 width beside it. -->
+            <Border>
+              <StackPanel Spacing="10">
+                <controls:SettingRow Padding="0" MinHeight="0" Title="Channel"
+                                     Description="{Binding ChannelNote}"
+                                     Lock="{Binding ChannelLockMessage}" />
+                <ListBox Classes="segmented" HorizontalAlignment="Left" AutomationProperties.Name="Update channel"
+                         IsEnabled="{Binding CanChangeChannel}"
+                         SelectedIndex="{Binding Channel, Mode=TwoWay, Converter={StaticResource EnumIndex}}">
+                  <ListBoxItem>Stable</ListBoxItem>
+                  <ListBoxItem>Beta</ListBoxItem>
+                  <ListBoxItem>Dev</ListBoxItem>
+                </ListBox>
+              </StackPanel>
+            </Border>
+          </controls:SettingRows>
         </StackPanel>
       </Border>
 
@@ -414,36 +390,27 @@
            nothing here rather than a button the server can only refuse. -->
       <Border Classes="card" IsVisible="{Binding Main.CanInviteDeviceToPairedServer}">
         <StackPanel Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,4">
-            <Border Classes="badge small">
-              <materialIcons:MaterialIcon Kind="LinkVariant" />
-            </Border>
-            <TextBlock Classes="section-header" Text="Pair a device" />
-          </StackPanel>
+          <TextBlock Classes="section-header" Text="Pair a device" />
 
-          <!-- The checkbox rides alongside the button rather than under it: it
-               is what the button is about to issue, not a separate setting,
-               and a phone's width has room for both. More than one device may
-               be an administrator - an owner's own desktop and their own phone
-               both being one is the expected shape. See
+          <!-- What pairing gives away, then what the code is to grant, then the
+               button: the order it is decided in. Said whether or not the switch
+               is on, because a warning that only appears once the dangerous
+               option is chosen has arrived too late to inform it. More than one
+               device may be an administrator - see
                PairingCodeIssuerViewModel.GrantsAdmin. -->
-          <WrapPanel ItemSpacing="14" LineSpacing="8">
-            <Button Classes="primary action"
-                    Content="Create pairing code"
-                    Command="{Binding Pairing.InviteDeviceCommand}"
-                    IsEnabled="{Binding !Main.PairingCodes.IsIssuing}" />
-            <CheckBox Content="Grant administrator access"
-                      IsChecked="{Binding Main.PairingCodes.GrantsAdmin}"
-                      VerticalAlignment="Center" />
-          </WrapPanel>
-          <!-- Shown whether or not the box is ticked, because what pairing
-               costs is the decision being made here and a warning that only
-               appears once the dangerous option is already chosen has arrived
-               too late to inform it. The ordinary grant is not nothing either -
-               a listener's playlists replace the server's - so both halves are
-               stated rather than only the administrator one. -->
           <TextBlock Classes="note"
                      Text="Paired devices can play everything and keep their own playlists. Administrators can also change server settings and manage devices." />
+          <controls:SettingRow Title="Grant administrator access">
+            <ToggleButton Classes="switch touch" IsChecked="{Binding Main.PairingCodes.GrantsAdmin}" AutomationProperties.Name="Grant administrator access" />
+          </controls:SettingRow>
+          <Button Classes="primary action"
+                  AutomationProperties.Name="Create pairing code"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding Pairing.InviteDeviceCommand}"
+                  IsEnabled="{Binding !Main.PairingCodes.IsIssuing}">
+            <TextBlock Text="Create pairing code" TextAlignment="Center" TextWrapping="Wrap" />
+          </Button>
 
           <!-- Copying is the actual gesture on a phone - the code goes into a
                message to whoever is holding the other device, and a selection
@@ -514,46 +481,24 @@
            a phone's height, and "which of these is about the server I am on,
            and which is about adding another one" is not answerable from
            spacing alone. -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
+      <Border Classes="card rows">
+        <StackPanel>
           <TextBlock Classes="section-header" Text="This phone" />
-
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow">
-            <Border Grid.Column="0" Classes="badge">
-              <materialIcons:MaterialIcon Kind="Cellphone" />
+          <controls:SettingRows>
+            <Border>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <TextBlock Classes="rowTitle" Text="Name" VerticalAlignment="Center" />
+                <controls:TextInput Grid.Column="1"
+                                    Text="{Binding Main.DeviceAlias, UpdateSourceTrigger=LostFocus}"
+                                    AutomationProperties.Name="Name"
+                                    MinHeight="40"
+                                    VerticalContentAlignment="Center"
+                                    TextInputOptions.AutoCapitalization="True"
+                                    controls:SoftKeyboard.ReopenOnTap="True" />
+              </Grid>
             </Border>
-            <StackPanel Grid.Column="1" Spacing="8">
-              <TextBlock Classes="rowTitle" Text="Name" Margin="0,10,0,0" />
-              <controls:TextInput Text="{Binding Main.DeviceAlias, UpdateSourceTrigger=LostFocus}"
-                                  TextInputOptions.AutoCapitalization="True"
-                                  controls:SoftKeyboard.ReopenOnTap="True" />
-            </StackPanel>
-          </Grid>
-
-          <Border Classes="divider" Margin="0,4" />
-
-          <!-- Radio buttons rather than desktop's ComboBox: each choice is one
-               tap, with no popup to open first. Stacked, since three side by
-               side do not fit the width of a small phone. -->
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow">
-            <Border Grid.Column="0" Classes="badge">
-              <materialIcons:MaterialIcon Kind="WeatherSunny" />
-            </Border>
-            <StackPanel Grid.Column="1">
-              <TextBlock Classes="rowTitle" Text="Theme" Margin="0,10,0,6" />
-              <RadioButton GroupName="Theme" IsChecked="{Binding ThemeFollowsSystem}" Content="Use system setting" />
-              <RadioButton GroupName="Theme" IsChecked="{Binding ThemeIsLight}" Content="Light" />
-              <RadioButton GroupName="Theme" IsChecked="{Binding ThemeIsDark}" Content="Dark" />
-            </StackPanel>
-          </Grid>
-
-          <StackPanel IsVisible="{Binding HasMediaPermissionPrompt}" Spacing="12">
-            <Border Classes="divider" Margin="0,4" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge">
-                <materialIcons:MaterialIcon Kind="MusicNote" />
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+            <Border IsVisible="{Binding HasMediaPermissionPrompt}">
+              <Panel>
                 <StackPanel IsVisible="{Binding !HasMediaPermission}" Spacing="8">
                   <TextBlock Classes="note"
                              Text="Flower can't see your music. Allow access in Settings." />
@@ -563,122 +508,110 @@
                 <TextBlock IsVisible="{Binding HasMediaPermission}"
                            Classes="note"
                            Text="Music access allowed." />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
+              </Panel>
+            </Border>
+          </controls:SettingRows>
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
-        <StackPanel Spacing="8">
+      <Border Classes="card rows">
+        <StackPanel>
           <TextBlock Classes="section-header" Text="Appearance" />
-          <!-- Which tabs the bar at the bottom shows, and in what order, is a
-               page of its own (NavigationBarSettingsView): a list of seven with
-               switches and handles is more than this one should carry. -->
-          <Button Classes="rowLink" Command="{Binding OpenNavigationBarSettingsCommand}">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                <materialIcons:MaterialIcon Kind="PlaylistMusicOutline" />
-              </Border>
-              <TextBlock Grid.Column="1" Classes="rowTitle" Text="Navigation bar"
-                         VerticalAlignment="Center" />
-              <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="22" Height="22"
-                                          Foreground="{DynamicResource AppTextValueBrush}" />
-            </Grid>
-          </Button>
-          <Border Classes="divider" />
-          <!-- How much Home's shelves hold - see AppSettings.
-               HomeContinuePlayingLimit; desktop sets the same three on Settings'
-               General tab - and the order they come in on the page, dragged by
-               the handle at the start of each row (HandleDragReorder, as on the
-               Navigation Bar page; MainViewModel.MoveHomeShelf). Applied as they
-               are stepped or dropped, like the switches above. -->
-          <ToggleButton x:Name="HomeShelvesToggle" Classes="disclosure">
-            <TextBlock Classes="rowTitle" Text="Home shelves" />
-          </ToggleButton>
-          <StackPanel Spacing="8" IsVisible="{Binding #HomeShelvesToggle.IsChecked}">
-            <!-- Not clipped: each row reaches 8 past the list either side, so
-                 its rounded ends and the lifted row's shadow have room on the
-                 card - an ItemsControl clips to its bounds, and cut them off
-                 square. -->
-            <ItemsControl x:Name="HomeShelfList" ItemsSource="{Binding Main.HomeShelfSettings}"
-                          ClipToBounds="False">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="fvm:HomeShelfSettingRow">
-                  <Border Classes="shelfRow">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
-                      <Border Grid.Column="0"
-                              Classes="dragHandle"
-                              Width="36" Height="44"
-                              Background="Transparent">
-                        <materialIcons:MaterialIcon Classes="grip"
-                                                    Kind="DragHorizontalVariant"
-                                                    Width="20" Height="20"
-                                                    IsHitTestVisible="False" />
-                      </Border>
-                      <TextBlock Classes="rowTitle shelfName" FontWeight="Normal"
-                                 Text="{Binding Title}"
-                                 VerticalAlignment="Center" />
-                      <controls:Stepper Classes="shelfCount"
-                                        Value="{Binding Value}"
-                                        Maximum="{Binding Maximum}" />
-                      <!-- What the count counts (albums, songs, months), as on
-                           the desktop's Settings. -->
-                      <TextBlock Classes="note shelfUnit"
-                                 Text="{Binding Unit}"
-                                 Margin="4,0,0,0"
-                                 VerticalAlignment="Center" />
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="note"
-                       Text="0 hides that shelf. Drag a row by its handle to move that shelf on the page." />
-          </StackPanel>
-          <Border Classes="divider" />
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-            <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-              <materialIcons:MaterialIcon Kind="Album" />
+          <controls:SettingRows>
+            <controls:SettingRow Classes="wide" Title="Theme">
+              <ListBox Classes="segmented" AutomationProperties.Name="Theme"
+                       SelectedIndex="{Binding Main.ThemePreference, Mode=TwoWay, Converter={StaticResource EnumIndex}}">
+                <ListBoxItem>System</ListBoxItem>
+                <ListBoxItem>Light</ListBoxItem>
+                <ListBoxItem>Dark</ListBoxItem>
+              </ListBox>
+            </controls:SettingRow>
+            <!-- Which tabs the bar at the bottom shows, and in what order, is a
+                 page of its own (NavigationBarSettingsView): a list of seven with
+                 switches and handles is more than this one should carry. -->
+            <Button Classes="rowLink" Command="{Binding OpenNavigationBarSettingsCommand}"
+                    AutomationProperties.Name="Navigation bar">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Classes="rowTitle" Text="Navigation bar" VerticalAlignment="Center" />
+                <materialIcons:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="22" Height="22"
+                                            Foreground="{DynamicResource AppTextValueBrush}" />
+              </Grid>
+            </Button>
+            <!-- How much Home's shelves hold - see AppSettings.
+                 HomeContinuePlayingLimit; desktop sets the same three on Settings'
+                 General tab - and the order they come in on the page, dragged by
+                 the handle at the start of each row (HandleDragReorder, as on the
+                 Navigation Bar page; MainViewModel.MoveHomeShelf). Applied as they
+                 are stepped or dropped, like the switches above. -->
+            <Border Padding="0">
+              <StackPanel>
+                <ToggleButton x:Name="HomeShelvesToggle" Classes="disclosure">
+                  <TextBlock Classes="rowTitle" Text="Home shelves" />
+                </ToggleButton>
+                <StackPanel Spacing="8" Margin="0,0,0,12" IsVisible="{Binding #HomeShelvesToggle.IsChecked}">
+                  <!-- Not clipped: each row reaches 8 past the list either side, so
+                       its rounded ends and the lifted row's shadow have room on the
+                       card - an ItemsControl clips to its bounds, and cut them off
+                       square. -->
+                  <ItemsControl x:Name="HomeShelfList" ItemsSource="{Binding Main.HomeShelfSettings}"
+                                ClipToBounds="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="fvm:HomeShelfSettingRow">
+                        <Border Classes="shelfRow">
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="4">
+                            <Border Grid.Column="0"
+                                    Classes="dragHandle"
+                                    Width="36" Height="44"
+                                    Background="Transparent">
+                              <materialIcons:MaterialIcon Classes="grip"
+                                                          Kind="DragHorizontalVariant"
+                                                          Width="20" Height="20"
+                                                          IsHitTestVisible="False" />
+                            </Border>
+                            <TextBlock Classes="rowTitle shelfName"
+                                       Text="{Binding Title}"
+                                       VerticalAlignment="Center" />
+                            <controls:Stepper Classes="shelfCount"
+                                              Value="{Binding Value}"
+                                              Maximum="{Binding Maximum}" />
+                            <!-- What the count counts (albums, songs, months), as on
+                                 the desktop's Settings. -->
+                            <TextBlock Classes="note shelfUnit"
+                                       Text="{Binding Unit}"
+                                       VerticalAlignment="Center" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="note"
+                             Text="0 hides that shelf. Drag a row by its handle to move that shelf on the page." />
+                </StackPanel>
+              </StackPanel>
             </Border>
-            <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                       Text="Buttons under album covers"
-                       VerticalAlignment="Center" />
-            <ToggleSwitch Grid.Column="2" IsChecked="{Binding ShowAlbumButtons}" />
-          </Grid>
-          <TextBlock Classes="note" Margin="0,-6,0,0" Text="Shuffle, play, add to playlist and download." />
+            <controls:SettingRow Title="Buttons under album covers"
+                                 Description="Shuffle, play, add to playlist and download.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding ShowAlbumButtons}" AutomationProperties.Name="Buttons under album covers" />
+            </controls:SettingRow>
+          </controls:SettingRows>
         </StackPanel>
       </Border>
 
       <!-- Where Track Info puts a cover it changes (MainViewModel.
            SavesArtInAlbumFolder): this phone's own setting. -->
-      <Border x:Name="AlbumArtCard" Classes="card">
-        <StackPanel Spacing="12">
+      <Border x:Name="AlbumArtCard" Classes="card rows">
+        <StackPanel>
           <TextBlock Classes="section-header" Text="Album art" />
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-            <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-              <materialIcons:MaterialIcon Kind="FolderImage" />
-            </Border>
-            <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                       Text="Save covers in the album's folder"
-                       TextWrapping="Wrap"
-                       VerticalAlignment="Center" />
-            <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.SavesArtInAlbumFolder}" />
-          </Grid>
-          <TextBlock Classes="note" Margin="0,-8,0,0"
-                     Text="Keeps one picture beside the songs instead of a copy inside each file."
-                     TextWrapping="Wrap" />
+          <controls:SettingRow Title="Save covers in the album's folder"
+                               Description="Keeps one picture beside the songs instead of a copy inside each file.">
+            <ToggleButton Classes="switch touch" IsChecked="{Binding Main.SavesArtInAlbumFolder}" AutomationProperties.Name="Save covers in the album's folder" />
+          </controls:SettingRow>
         </StackPanel>
       </Border>
 
       <Border x:Name="AddServerCard" Classes="card">
         <StackPanel Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,4">
-            <Border Classes="badge small">
-              <materialIcons:MaterialIcon Kind="Plus" />
-            </Border>
-            <TextBlock Classes="section-header" Text="Add a server" />
-          </StackPanel>
+          <TextBlock Classes="section-header" Text="Add a server" />
 
           <!-- Bootstrap only: a server this phone has never shared a network
                with, and so could never discover. A server paired with at home
@@ -687,6 +620,8 @@
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <controls:TextInput Grid.Column="0" Text="{Binding Pairing.ManualServerAddress}"
                                 PlaceholderText="Address, or a flower:// pairing link"
+                                AutomationProperties.Name="Server address or pairing link"
+                                VerticalContentAlignment="Center"
                                 controls:SoftKeyboard.ReopenOnTap="True"
                                 FontSize="{DynamicResource PhoneText14}" />
             <Button Grid.Column="1" Classes="secondary soft" Content="Add"
@@ -698,7 +633,9 @@
                      Text="{Binding Pairing.ManualServerStatus}"
                      Classes="warning" />
 
-          <ItemsControl ItemsSource="{Binding Main.ManualServerAddresses}">
+          <!-- Gone while empty, so it leaves no gap at the foot of the card. -->
+          <ItemsControl ItemsSource="{Binding Main.ManualServerAddresses}"
+                        IsVisible="{Binding $self.ItemCount}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="x:String">
                 <Grid ColumnDefinitions="*,Auto" Margin="0,4">
@@ -745,111 +682,131 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card">
-        <StackPanel Spacing="12">
+      <Border Classes="card rows">
+        <StackPanel>
           <TextBlock Classes="section-header" Text="Privacy" />
-          <!-- On by default, as on a desktop: a crash goes to Flower's
-               developer, stripped of anything that names a person, a song or
-               a server (CrashReporting, AppSettings.SendCrashReports). -->
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-            <TextBlock Grid.Column="0" Classes="rowTitle" FontWeight="Normal"
-                       Text="Send anonymous crash reports"
-                       VerticalAlignment="Center" />
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Main.SendCrashReports}" />
-          </Grid>
-          <TextBlock Classes="note" Margin="0,-8,0,0"
-                     Text="Helps fix Flower. No names of people, songs, folders or servers." />
-          <!-- On by default, same as desktop: whoever runs the server is the
-               one who ends up diagnosing a phone, and a phone's owner cannot be
-               asked to find a log file. Hidden with no
-               server, since there is nowhere for them to go. See
-               AppSettings.ShareLogsWithPairedServer. -->
-          <StackPanel Spacing="12"
-                      IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
-            <Border Classes="divider" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Classes="badgeRow">
-              <Border Grid.Column="0" Classes="badge" VerticalAlignment="Center">
-                <materialIcons:MaterialIcon Kind="FileDocumentOutline" />
-              </Border>
-              <TextBlock Grid.Column="1" Classes="rowTitle" FontWeight="Normal"
-                         Text="Send diagnostic logs to server"
-                         VerticalAlignment="Center" />
-              <ToggleSwitch Grid.Column="2" IsChecked="{Binding Main.ShareLogsWithPairedServer}" />
-            </Grid>
-            <TextBlock Classes="note" Margin="0,-8,0,0"
-                       Text="Helps the server owner fix problems. Includes file names." />
-          </StackPanel>
+          <controls:SettingRows>
+            <!-- On by default, as on a desktop: a crash goes to Flower's
+                 developer, stripped of anything that names a person, a song or
+                 a server (CrashReporting, AppSettings.SendCrashReports). -->
+            <controls:SettingRow Title="Send anonymous crash reports"
+                                 Description="Helps fix Flower. No names of people, songs, folders or servers.">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.SendCrashReports}" AutomationProperties.Name="Send anonymous crash reports" />
+            </controls:SettingRow>
+            <!-- On by default, same as desktop: whoever runs the server is the
+                 one who ends up diagnosing a phone, and a phone's owner cannot be
+                 asked to find a log file. Hidden with no server, since there is
+                 nowhere for them to go. See AppSettings.ShareLogsWithPairedServer. -->
+            <controls:SettingRow Title="Send diagnostic logs to server"
+                                 Description="Helps the server owner fix problems. Includes file names."
+                                 IsVisible="{Binding Main.PairedServerAlias, Converter={x:Static avc:StringConverters.IsNotNullOrEmpty}}">
+              <ToggleButton Classes="switch touch" IsChecked="{Binding Main.ShareLogsWithPairedServer}" AutomationProperties.Name="Send diagnostic logs to server" />
+            </controls:SettingRow>
+          </controls:SettingRows>
         </StackPanel>
       </Border>
 
-      <!-- What the process is costing: asked of a phone that is misbehaving,
-           and not a setting, so closed until opened. The figures are polled once a second and only
-           while this screen is open (MobileMainViewModel.ActiveSheet
-           starts/stops it) - a hot phone and a stuttering track is a question
-           about CPU and memory, and until this existed there was no way to ask
-           it from the device. -->
-      <Border Classes="card">
-        <StackPanel Spacing="10">
-          <ToggleButton x:Name="TechnicalDetailsToggle" Classes="disclosure">
-            <TextBlock Classes="rowTitle" Text="Technical details" />
-          </ToggleButton>
-          <StackPanel Spacing="10" IsVisible="{Binding #TechnicalDetailsToggle.IsChecked}">
-            <!-- Both columns in one font and centred on their row: a monospace
-                 value beside a proportional label is two different line boxes,
-                 and top-aligned they sat visibly out of line with each other. -->
-            <StackPanel>
-              <StackPanel.Styles>
-                <Style Selector="Grid.detail">
-                  <Setter Property="MinHeight" Value="34" />
-                </Style>
-                <Style Selector="Grid.detail > TextBlock">
-                  <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
-                  <Setter Property="VerticalAlignment" Value="Center" />
-                </Style>
-                <Style Selector="Grid.detail > TextBlock.label">
-                  <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
-                </Style>
-              </StackPanel.Styles>
-              <Grid Classes="detail" ColumnDefinitions="110,*">
-                <TextBlock Grid.Column="0" Classes="label" Text="CPU" />
-                <TextBlock Grid.Column="1" Text="{Binding Resources.CpuText}" />
-              </Grid>
-              <Border Classes="divider" />
-              <Grid Classes="detail" ColumnDefinitions="110,*">
-                <TextBlock Grid.Column="0" Classes="label" Text="Memory" />
-                <TextBlock Grid.Column="1" Text="{Binding Resources.MemoryText}" />
-              </Grid>
-              <Border Classes="divider" />
-              <Grid Classes="detail" ColumnDefinitions="110,*">
-                <TextBlock Grid.Column="0" Classes="label" Text="Heap" />
-                <TextBlock Grid.Column="1" Text="{Binding Resources.HeapText}" />
-              </Grid>
-              <Border Classes="divider" />
-              <Grid Classes="detail" ColumnDefinitions="110,*">
-                <TextBlock Grid.Column="0" Classes="label" Text="GC" />
-                <TextBlock Grid.Column="1" Text="{Binding Resources.GcText}" />
-              </Grid>
-              <Border Classes="divider" />
-              <Grid Classes="detail" ColumnDefinitions="110,*">
-                <TextBlock Grid.Column="0" Classes="label" Text="Threads" />
-                <TextBlock Grid.Column="1" Text="{Binding Resources.ThreadsText}" />
-              </Grid>
-            </StackPanel>
-
-            <!-- A frame-rate readout over the whole app, just under the status
-                 bar (FrameMeter): how often the screen is updated while something
-                 moves, the longest gap, the longest the UI thread was busy, and
-                 the collections - which of those runs over a 120Hz frame is what
-                 makes a scroll stutter. Not a saved setting: gone on the next
-                 launch. -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-              <TextBlock Grid.Column="0" Classes="rowTitle" FontWeight="Normal"
-                         Text="Show frame timing"
-                         VerticalAlignment="Center" />
-              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowsFrameMeter}" />
+      <!-- About the app rather than what it does: help, notices and figures. -->
+      <Border Classes="card plain">
+        <controls:SettingRows>
+          <!-- A new GitHub issue with the version already in it (IssueLink),
+               opened in the phone's browser. -->
+          <HyperlinkButton x:Name="ReportIssueLink" Classes="rowLink"
+                           AutomationProperties.Name="Report an issue">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="rowTitle" Text="Report an issue" TextDecorations="{x:Null}" VerticalAlignment="Center" />
+              <materialIcons:MaterialIcon Grid.Column="1" Kind="OpenInNew" Width="20" Height="20" Margin="0,0,1,0"
+                                          Foreground="{DynamicResource AppTextValueBrush}" />
             </Grid>
-          </StackPanel>
-        </StackPanel>
+          </HyperlinkButton>
+
+          <!-- NOTICE and the licence texts (OpenSourceNotices), which a phone
+               has nowhere else to show. Filled the first time it opens: the LGPL
+               alone is five hundred lines, laid out for nothing on every visit
+               to Settings otherwise. A plain TextBlock, not a selectable one,
+               which would take the drag that scrolls the page. -->
+          <Border Padding="0">
+            <StackPanel>
+              <ToggleButton x:Name="LicencesToggle" Classes="disclosure"
+                            IsCheckedChanged="LicencesToggle_IsCheckedChanged">
+                <TextBlock Classes="rowTitle" Text="Open-source licences" />
+              </ToggleButton>
+              <TextBlock x:Name="LicencesTextBlock"
+                         IsVisible="{Binding #LicencesToggle.IsChecked}"
+                         FontFamily="{DynamicResource AppMonospaceFontFamily}"
+                         FontSize="{DynamicResource PhoneText10}"
+                         TextWrapping="Wrap"
+                         Margin="0,0,0,16" />
+            </StackPanel>
+          </Border>
+
+          <!-- What the process is costing: asked of a phone that is misbehaving,
+               and not a setting, so closed until opened. The figures are polled
+               once a second and only while this screen is open
+               (MobileMainViewModel.ActiveSheet starts/stops it) - a hot phone and
+               a stuttering track is a question about CPU and memory, and until
+               this existed there was no way to ask it from the device. -->
+          <Border Padding="0">
+            <StackPanel>
+              <ToggleButton x:Name="TechnicalDetailsToggle" Classes="disclosure">
+                <TextBlock Classes="rowTitle" Text="Technical details" />
+              </ToggleButton>
+              <StackPanel Margin="0,0,0,8" IsVisible="{Binding #TechnicalDetailsToggle.IsChecked}">
+                  <!-- Both columns in one font and centred on their row: a monospace
+                       value beside a proportional label is two different line boxes,
+                       and top-aligned they sat visibly out of line with each other. -->
+                  <StackPanel>
+                    <StackPanel.Styles>
+                      <Style Selector="Grid.detail">
+                        <Setter Property="MinHeight" Value="34" />
+                      </Style>
+                      <Style Selector="Grid.detail > TextBlock">
+                        <Setter Property="FontSize" Value="{DynamicResource PhoneText15}" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                      </Style>
+                      <Style Selector="Grid.detail > TextBlock.label">
+                        <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+                      </Style>
+                    </StackPanel.Styles>
+                    <Grid Classes="detail" ColumnDefinitions="110,*">
+                      <TextBlock Grid.Column="0" Classes="label" Text="CPU" />
+                      <TextBlock Grid.Column="1" Text="{Binding Resources.CpuText}" />
+                    </Grid>
+                    <Border Classes="divider" />
+                    <Grid Classes="detail" ColumnDefinitions="110,*">
+                      <TextBlock Grid.Column="0" Classes="label" Text="Memory" />
+                      <TextBlock Grid.Column="1" Text="{Binding Resources.MemoryText}" />
+                    </Grid>
+                    <Border Classes="divider" />
+                    <Grid Classes="detail" ColumnDefinitions="110,*">
+                      <TextBlock Grid.Column="0" Classes="label" Text="Heap" />
+                      <TextBlock Grid.Column="1" Text="{Binding Resources.HeapText}" />
+                    </Grid>
+                    <Border Classes="divider" />
+                    <Grid Classes="detail" ColumnDefinitions="110,*">
+                      <TextBlock Grid.Column="0" Classes="label" Text="GC" />
+                      <TextBlock Grid.Column="1" Text="{Binding Resources.GcText}" />
+                    </Grid>
+                    <Border Classes="divider" />
+                    <Grid Classes="detail" ColumnDefinitions="110,*">
+                      <TextBlock Grid.Column="0" Classes="label" Text="Threads" />
+                      <TextBlock Grid.Column="1" Text="{Binding Resources.ThreadsText}" />
+                    </Grid>
+                  </StackPanel>
+
+                  <!-- A frame-rate readout over the whole app, just under the status
+                       bar (FrameMeter): how often the screen is updated while something
+                       moves, the longest gap, the longest the UI thread was busy, and
+                       the collections - which of those runs over a 120Hz frame is what
+                       makes a scroll stutter. Not a saved setting: gone on the next
+                       launch. -->
+                  <controls:SettingRow Title="Show frame timing">
+                    <ToggleButton Classes="switch touch" IsChecked="{Binding ShowsFrameMeter}" AutomationProperties.Name="Show frame timing" />
+                  </controls:SettingRow>
+                </StackPanel>
+            </StackPanel>
+          </Border>
+        </controls:SettingRows>
       </Border>
 
       <!-- Which build this is, under everything rather than in a card: it is
@@ -858,31 +815,7 @@
                  FontSize="{DynamicResource PhoneText12}"
                  Foreground="{DynamicResource AppTextMutedBrush}"
                  TextAlignment="Center" TextWrapping="Wrap"
-                 Margin="20,2,20,8" />
-
-      <!-- A new GitHub issue with the version already in it (IssueLink),
-           opened in the phone's browser. -->
-      <HyperlinkButton x:Name="ReportIssueLink"
-                       Content="Report an issue"
-                       FontSize="{DynamicResource PhoneText12}"
-                       HorizontalAlignment="Center"
-                       Margin="20,0,20,8" />
-
-      <!-- NOTICE and the licence texts (OpenSourceNotices), which a phone
-           has nowhere else to show. Filled the first time it opens: the LGPL
-           alone is five hundred lines, laid out for nothing on every visit
-           to Settings otherwise. A plain TextBlock, not a selectable one,
-           which would take the drag that scrolls the page. -->
-      <Expander x:Name="LicencesExpander"
-                Header="Open-source licences"
-                HorizontalAlignment="Stretch"
-                Margin="20,0,20,24"
-                Expanding="LicencesExpander_OnExpanding">
-        <TextBlock x:Name="LicencesTextBlock"
-                   FontFamily="{DynamicResource AppMonospaceFontFamily}"
-                   FontSize="{DynamicResource PhoneText10}"
-                   TextWrapping="Wrap" />
-      </Expander>
+                 Margin="20,2,20,24" />
     </StackPanel>
     </ScrollViewer>
 

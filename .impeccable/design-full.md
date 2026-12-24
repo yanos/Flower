@@ -239,7 +239,7 @@ Warm paper and ink in two variants (light and dark), with one red and a few stat
 
 ### Named Rules
 
-**The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button. The settings badges on the phone are the one exception today. Treat them as drift to resolve, not as precedent.
+**The One Lamp Rule.** Velvet is the only accent, and it is about listening: starting playback, the Search pill while it is on, listening progress, and where a dragged item lands. Repeat, shuffle and the rest of the transport are ink. It is never decoration, never a link colour, and never a non-playback button.
 
 **The Covers Bring the Colour Rule.** No surface takes a hue of its own. Colour on a screen comes from album art, from a sheet tinted from it (`ArtBackdrop.SheetBrush`), with On Art text over it, or from the desktop's open album (`ArtBackdrop.CardTint`), pale in light and deep in dark, with ink over it. A black-and-white cover tints nothing, and a missing one gives a warm stone, never the accent.
 
@@ -327,7 +327,7 @@ Today's controls are quiet until touched. A control is plain at rest, a grey was
 - **Slider** (`Slider.control`, seek, volume): Slider ink for the filled part and the thumb, Selected for the unfilled track.
 
 ### Segmented control
-`TabControl.segmented`: a Hover track with 10px corners and 3px padding, holding items that are 32px high with 8px corners and 14px sides, in Geist Medium 13px Ink Soft. The selected item turns Surface, SemiBold ink, with the button shadow.
+`TabControl.segmented`: a Hover track with 10px corners and 3px padding, holding items that are 32px high with 8px corners and 14px sides, in Geist Medium 13px Ink Soft. The selected item turns Surface, SemiBold ink, with the button shadow. On the phone's cards the items are 38px high and the selected one is Segment Chosen, since Surface in dark is all but the track's colour.
 
 ### Track row (signature)
 Track rows are 34px high, with no dividers. The cover column sits outside the row's shape so covers read as a column. Hover draws a Hover wash, and a picked row draws Selected (8px corners, from the cells on). The playing row is Bold with ink at 14%, and rows already played in the Queue fade to 60%.

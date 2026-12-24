@@ -54,6 +54,8 @@
       <!-- Surfaces, from the field's white down to the row picked. -->
       <!-- Fields, outlined buttons, the player bar, the log. -->
       <Color x:Key="PaletteSurface">#FFFFFF</Color>
+      <!-- The chosen part of a segmented control on a card. -->
+      <Color x:Key="PaletteSegmentChosen">#FFFFFF</Color>
       <Color x:Key="PaletteBackground">#FBF8F6</Color>
       <!-- The sidebar, a second column, a panel. -->
       <Color x:Key="PaletteBackgroundSubtle">#F3EEEB</Color>
@@ -111,6 +113,8 @@
 
     <ResourceDictionary x:Key="Dark">
       <Color x:Key="PaletteSurface">#2A2524</Color>
+      <!-- Lighter than the track: the surface itself is all but its colour. -->
+      <Color x:Key="PaletteSegmentChosen">#4A423F</Color>
       <Color x:Key="PaletteBackground">#1C1918</Color>
       <Color x:Key="PaletteBackgroundSubtle">#221E1D</Color>
       <Color x:Key="PaletteBackgroundHover">#302A28</Color>
@@ -158,6 +162,7 @@
   <SolidColorBrush x:Key="AppBackgroundBrush" Color="{DynamicResource PaletteBackground}" />
   <!-- Fields, outlined buttons, sheets, the mini player and tab bar. -->
   <SolidColorBrush x:Key="AppSurfaceBrush" Color="{DynamicResource PaletteSurface}" />
+  <SolidColorBrush x:Key="AppSegmentChosenBrush" Color="{DynamicResource PaletteSegmentChosen}" />
   <!-- The desktop sidebar, a second column, a panel. -->
   <SolidColorBrush x:Key="AppSidebarBrush" Color="{DynamicResource PaletteBackgroundSubtle}" />
   <SolidColorBrush x:Key="AppSubtleBrush" Color="{DynamicResource PaletteBackgroundSubtle}" />

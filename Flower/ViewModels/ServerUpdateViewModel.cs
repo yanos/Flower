@@ -90,31 +90,6 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         }
     }
 
-    // The phone's radio buttons, one tap each.
-    public bool IsStable
-    {
-        get => Channel == UpdateChannel.Stable;
-        set => PickIfTicked(value, UpdateChannel.Stable);
-    }
-
-    public bool IsBeta
-    {
-        get => Channel == UpdateChannel.Beta;
-        set => PickIfTicked(value, UpdateChannel.Beta);
-    }
-
-    public bool IsDev
-    {
-        get => Channel == UpdateChannel.Dev;
-        set => PickIfTicked(value, UpdateChannel.Dev);
-    }
-
-    private void PickIfTicked(bool ticked, UpdateChannel channel)
-    {
-        if (ticked)
-            Channel = channel;
-    }
-
     public string ChannelNote => AppUpdatesViewModel.Describe(Channel);
 
     // Two presses, as Delete Files: it cuts off whoever is listening, and a
@@ -433,9 +408,6 @@ public sealed partial class ServerUpdateViewModel(ISettingsBackend backend, Time
         OnPropertyChanged(nameof(CanChangeChannel));
         OnPropertyChanged(nameof(ChannelLockMessage));
         OnPropertyChanged(nameof(Channel));
-        OnPropertyChanged(nameof(IsStable));
-        OnPropertyChanged(nameof(IsBeta));
-        OnPropertyChanged(nameof(IsDev));
         OnPropertyChanged(nameof(ChannelNote));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(ShowsNotice));

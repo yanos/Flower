@@ -22,7 +22,7 @@
       <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
       <Setter Property="FontSize" Value="{DynamicResource PhoneText20}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="4,24,0,8" />
+      <Setter Property="Margin" Value="0,24,0,8" />
     </Style>
     <!-- Each list is a card lighter than the page, the rows on it split by a
          hairline that starts past the handle. -->
@@ -73,20 +73,9 @@
       <Setter Property="Fill" Value="{DynamicResource AppAccentBrush}" />
     </Style>
 
-    <!-- A bare switch: Fluent's ToggleSwitch sets aside room for "On" and
-         "Off" beside the track, which here would only push it off the row's
-         right edge. -->
-    <Style Selector="ToggleSwitch">
-      <Setter Property="OnContent" Value="{x:Null}" />
-      <Setter Property="OffContent" Value="{x:Null}" />
-      <Setter Property="MinWidth" Value="0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
   </UserControl.Styles>
 
   <UserControl.Resources>
-    <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
-
     <!-- One tab: its handle (in the bar only - the rest have no order), its
          icon as the bar draws it, its name and its switch. The switch reaches
          back up to the page for its command, since each row's own DataContext
@@ -126,7 +115,10 @@
                        FontSize="{DynamicResource PhoneText16}"
                        Margin="14,0,0,0"
                        VerticalAlignment="Center" />
-            <ToggleSwitch Grid.Column="3"
+            <ToggleButton Grid.Column="3"
+                          Classes="switch touch"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="{Binding Label}"
                           IsChecked="{Binding IsShown, Mode=OneWay}"
                           IsEnabled="{Binding CanToggle}"
                           Command="{Binding $parent[UserControl].((vm:MobileMainViewModel)DataContext).ToggleTabShownCommand}"
@@ -156,16 +148,15 @@
         <!-- A heading, so the serif and the frame's colour - see ScreenTitle. -->
         <TextBlock Text="Navigation bar"
                    FontFamily="{DynamicResource AppDisplayFontFamily}"
-                   FontSize="{DynamicResource PhoneText40}"
+                   FontSize="{DynamicResource PhoneText38}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource AppChromeBrush}"
                    TextWrapping="Wrap"
-                   Margin="4,0,0,4" />
+                   Margin="0,0,0,4" />
         <TextBlock Text="Choose which sections to display and reorder them."
                    FontSize="{DynamicResource PhoneText15}"
                    Foreground="{DynamicResource AppTextSecondaryBrush}"
-                   TextWrapping="Wrap"
-                   Margin="4,0,0,0" />
+                   TextWrapping="Wrap" />
 
         <TextBlock Classes="section-header" Text="Visible sections" />
         <Border Classes="card">
@@ -191,14 +182,14 @@
                        Text="Show names under the icons"
                        FontSize="{DynamicResource PhoneText16}"
                        VerticalAlignment="Center" />
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowTabLabels}" />
+            <ToggleButton Grid.Column="1" Classes="switch touch" VerticalAlignment="Center" IsChecked="{Binding ShowTabLabels}" AutomationProperties.Name="Show names under the icons" />
           </Grid>
         </Border>
         <TextBlock Text="The bar holds up to seven sections, and with all seven draws them a little smaller."
                    FontSize="{DynamicResource PhoneText13}"
                    Foreground="{DynamicResource AppTextMutedBrush}"
                    TextWrapping="Wrap"
-                   Margin="4,8,0,0" />
+                   Margin="0,8,0,0" />
       </StackPanel>
     </ScrollViewer>
 

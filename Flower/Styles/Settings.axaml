@@ -196,6 +196,35 @@
     <Setter Property="RenderTransform" Value="translateX(16px)"/>
   </Style>
 
+  <!-- The phone's: larger, and pressed anywhere in a finger's square round it.
+       The negative margin keeps that square from making its row taller. -->
+  <Style Selector="ToggleButton.switch.touch">
+    <Setter Property="Width" Value="48"/>
+    <Setter Property="Height" Value="44"/>
+    <Setter Property="Margin" Value="0,-10"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="Track" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{TemplateBinding Background}">
+            <Border Name="Knob" Width="22" Height="22" CornerRadius="11" Margin="3"
+                    HorizontalAlignment="Left"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    RenderTransform="translateX(0px)">
+              <Border.Transitions>
+                <Transitions>
+                  <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut"/>
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch.touch:checked /template/ Border#Knob">
+    <Setter Property="RenderTransform" Value="translateX(20px)"/>
+  </Style>
+
   <!-- One of a few, all in view -->
   <Style Selector="ListBox.segmented">
     <Setter Property="Background" Value="{DynamicResource AppHoverBrush}"/>

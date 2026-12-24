@@ -43,7 +43,7 @@ public partial class SettingsView : UserControl
     }
 
     // With no server yet, adding one is what a listener is here for, so it
-    // comes straight after the Server card; once there is one, it is a rare
+    // takes the hidden Server card's place at the top; once there is one, it is a rare
     // need and goes further down, after Album art.
     private MainViewModel? _placedFor;
 
@@ -77,9 +77,9 @@ public partial class SettingsView : UserControl
 
     private MainViewModel? Main => (DataContext as MobileMainViewModel)?.Main;
 
-    private void LicencesExpander_OnExpanding(object? sender, RoutedEventArgs e)
+    private void LicencesToggle_IsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (LicencesTextBlock.Text is null or "")
+        if (LicencesToggle.IsChecked == true && string.IsNullOrEmpty(LicencesTextBlock.Text))
             LicencesTextBlock.Text = OpenSourceNotices.Text;
     }
 
