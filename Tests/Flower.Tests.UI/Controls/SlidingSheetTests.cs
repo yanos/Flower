@@ -182,6 +182,40 @@ public class SlidingSheetTests
         }
     }
 
+    private sealed class LessMotion : IAccessibilitySettings
+    {
+        public double TextScale => 1;
+        public bool ReduceMotion => true;
+        public event EventHandler? Changed { add { } remove { } }
+    }
+
+    // No time passes here: the clock is never stepped.
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void With_reduced_motion_a_sheet_opens_and_closes_at_once(bool withCard)
+    {
+        var before = PlatformAccessibility.Current;
+        PlatformAccessibility.Current = new LessMotion();
+        var host = Show(withCard: withCard);
+        try
+        {
+            host.Sheet.IsOpen = true;
+            Host.Settle();
+            Assert.True(host.Sheet.IsVisible);
+            Assert.Equal(1, host.Sheet.Opacity);
+            Assert.Equal(!withCard, host.Sheet.IsCovering);
+
+            host.Sheet.IsOpen = false;
+            Assert.False(host.Sheet.IsVisible);
+        }
+        finally
+        {
+            PlatformAccessibility.Current = before;
+            host.Window.Close();
+        }
+    }
+
     // ── Swipe to dismiss ──────────────────────────────────────────────────
     //
     // A full-bleed sheet that arrived from the right is a pushed screen with a

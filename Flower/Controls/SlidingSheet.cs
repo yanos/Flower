@@ -12,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using Flower.Platform;
 using Flower.Services;
 
 namespace Flower.Controls;
@@ -356,6 +357,13 @@ public sealed class SlidingSheet : ContentControl
     private void Ease(Action<double> apply, Action? onFinished)
     {
         StopEasing();
+
+        if (ReducedMotion.IsOn)
+        {
+            apply(1.0);
+            onFinished?.Invoke();
+            return;
+        }
 
         var duration = TimeSpan.FromMilliseconds(EasingDurationMs);
         IDisposable? easing = null;

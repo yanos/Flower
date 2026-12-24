@@ -15,6 +15,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using Flower.Controls;
+using Flower.Platform;
 using Flower.Services;
 using Flower.ViewModels.Mobile;
 
@@ -255,6 +256,14 @@ public partial class MobileMainView : UserControl
 
         var from = _miniPlayerTucked;
         var to = tucked ? 1 : 0;
+
+        if (ReducedMotion.IsOn)
+        {
+            _miniPlayerEasing = null;
+            _miniPlayerTucked = to;
+            PlaceMiniPlayer();
+            return;
+        }
 
         _miniPlayerEasing = AnimationClock.Current.Subscribe(elapsed =>
         {
