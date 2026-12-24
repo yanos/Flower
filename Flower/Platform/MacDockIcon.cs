@@ -19,8 +19,8 @@ namespace Flower.Platform;
 // Flower.MacOS does it too, although its bundle carries the same icon in an
 // asset catalog (the csproj's AppIcon) for Finder, Launchpad and the dmg. The
 // running Dock tile goes through the icon cache, keyed by bundle id and
-// version, and a development build is always com.yanos.flower version 1 -
-// like every older build and installed copy on the machine. A cache entry
+// version, and development builds share one version until the icon changes
+// (ApplicationVersion in Flower.MacOS.csproj). A cache entry
 // from one of those once gave the running app a blank placeholder tile; an
 // image set here is not looked up.
 //

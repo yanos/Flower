@@ -39,7 +39,10 @@
          to choose its own, rather than whatever bin/ happens to hold. -->
     <_AppBundleName>$(AssemblyName)</_AppBundleName>
     <ApplicationId>com.yanos.flower</ApplicationId>
-    <ApplicationVersion>1</ApplicationVersion>
+    <!-- Raise this whenever the app icon changes: the Dock caches icons by
+         bundle id and version, and shows the cached one until MacDockIcon
+         runs. Packages pass their own (scripts/package-desktop.sh). -->
+    <ApplicationVersion>2</ApplicationVersion>
 
     <!-- Resources/Assets.xcassets/AppIcon.appiconset: Finder, Launchpad, the
          Dock and the dmg's volume. Without this actool compiles the catalog

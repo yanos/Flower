@@ -285,7 +285,7 @@ namespace Flower.Logging
         // The build named by an .ips file's header line. The bundle's version
         // is numbers only, so a pre-release cannot say so there: a package of
         // one has a build number of 0 instead (scripts/package-desktop.sh),
-        // and a build that was never packaged says "1" for both. Only a
+        // and a build that was never packaged says "2" for both. Only a
         // package of a release has X.Y.Z twice; anything else comes back
         // labelled a pre-release, which is never reported.
         private static string? MacReportVersion(string header)
