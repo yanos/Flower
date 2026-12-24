@@ -25,16 +25,26 @@
        press opens. -->
   <UserControl.Styles>
     <!-- Inside the list's 12 of padding, so 4 more puts the heading at the
-         page title's 16. The first sits at the top; the others leave room
-         above them for the shelf before. -->
+         page title's 16. Whatever is on either side, a heading has 32 clear
+         above it and 12 below: a cover brings 20 of the first itself, and a
+         song's row 8 of each. The first sits at the top. -->
     <Style Selector="TextBlock.shelfTitle">
       <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
       <Setter Property="FontSize" Value="{DynamicResource PhoneText24}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="4,8,16,12" />
+      <Setter Property="Margin" Value="4,12,16,12" />
+    </Style>
+    <Style Selector="TextBlock.shelfTitle.followsSongs">
+      <Setter Property="Margin" Value="4,24,16,12" />
+    </Style>
+    <Style Selector="TextBlock.shelfTitle.leadsSongs">
+      <Setter Property="Margin" Value="4,12,16,4" />
     </Style>
     <Style Selector="TextBlock.shelfTitle.first">
       <Setter Property="Margin" Value="4,0,16,12" />
+    </Style>
+    <Style Selector="TextBlock.shelfTitle.first.leadsSongs">
+      <Setter Property="Margin" Value="4,0,16,4" />
     </Style>
   </UserControl.Styles>
 
@@ -198,7 +208,9 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.DataTemplates>
             <DataTemplate DataType="fvm:HomeShelfHeaderRow">
-              <TextBlock Classes="shelfTitle" Classes.first="{Binding IsFirst}" Text="{Binding Title}" />
+              <TextBlock Classes="shelfTitle" Classes.first="{Binding IsFirst}"
+                         Classes.followsSongs="{Binding FollowsSongs}" Classes.leadsSongs="{Binding LeadsSongs}"
+                         Text="{Binding Title}" />
             </DataTemplate>
 
             <!-- Each shelf's covers, so many to a row, the way the Albums

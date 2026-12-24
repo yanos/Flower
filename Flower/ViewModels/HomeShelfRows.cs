@@ -17,13 +17,19 @@ namespace Flower.ViewModels;
 // short last row keeps the full count so its covers are as wide as the rest.
 public abstract class HomeShelfRow;
 
-public sealed class HomeShelfHeaderRow(string title, bool isFirst, HomeViewModel? historyLink = null) : HomeShelfRow
+public sealed class HomeShelfHeaderRow(string title, bool isFirst, HomeViewModel? historyLink = null,
+    bool followsSongs = false, bool leadsSongs = false) : HomeShelfRow
 {
     public string Title { get; } = title;
 
     // The first heading sits at the top of the page; the others leave room
     // above them for the shelf they follow.
     public bool IsFirst { get; } = isFirst;
+
+    // Which side of the heading has song rows. Covers bring a gap of their own
+    // under them and none above, songs the reverse, and the phone evens it out.
+    public bool FollowsSongs { get; } = followsSongs;
+    public bool LeadsSongs { get; } = leadsSongs;
 
     // Recently Played's "See full history", on a head with a History page
     // to go to (HomeViewModel.ShowHistoryCommand) - null for none.
@@ -34,9 +40,10 @@ public sealed class HomeShelfHeaderRow(string title, bool isFirst, HomeViewModel
     // The same heading in a rebuilt list is equal to this one, so the list
     // (ShelfRowPanel) still knows its height before it comes back into view.
     public override bool Equals(object? obj) =>
-        obj is HomeShelfHeaderRow other && other.Title == Title && other.IsFirst == IsFirst && other.ShowsHistoryLink == ShowsHistoryLink;
+        obj is HomeShelfHeaderRow other && other.Title == Title && other.IsFirst == IsFirst && other.ShowsHistoryLink == ShowsHistoryLink
+        && other.FollowsSongs == FollowsSongs && other.LeadsSongs == LeadsSongs;
 
-    public override int GetHashCode() => HashCode.Combine(Title, IsFirst, ShowsHistoryLink);
+    public override int GetHashCode() => HashCode.Combine(Title, IsFirst, ShowsHistoryLink, FollowsSongs, LeadsSongs);
 }
 
 public sealed class HomeContinuePlayingRow(IReadOnlyList<ContinuePlayingItemViewModel> items, int columns) : HomeShelfRow
@@ -103,17 +110,17 @@ public static class HomeShelfRows
             switch (shelf)
             {
                 case HomeShelf.ContinuePlaying when home.HasContinuePlaying:
-                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0));
+                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0, followsSongs: rows.LastOrDefault() is HomeSongRow));
                     foreach (var chunk in home.ContinuePlaying.Chunk(columns))
                         rows.Add(new HomeContinuePlayingRow(chunk, columns));
                     break;
                 case HomeShelf.RecentlyPlayed when home.HasRecentlyPlayed:
-                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0, historyLink ? home : null));
+                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0, historyLink ? home : null, leadsSongs: true));
                     foreach (var chunk in home.RecentlyPlayed.Chunk(songColumns))
                         rows.Add(new HomeSongRow(chunk, songColumns));
                     break;
                 case HomeShelf.RecentlyAdded when home.HasRecentlyAdded:
-                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0));
+                    rows.Add(new HomeShelfHeaderRow(HomeShelfOrder.Title(shelf), rows.Count == 0, followsSongs: rows.LastOrDefault() is HomeSongRow));
                     foreach (var chunk in home.RecentlyAdded.Chunk(columns))
                         rows.Add(reusable.FirstOrDefault(r => r.Tiles.SequenceEqual(chunk)) ?? new HomeAlbumRow(chunk, columns));
                     break;

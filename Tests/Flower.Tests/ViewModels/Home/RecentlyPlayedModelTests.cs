@@ -69,4 +69,23 @@ public class RecentlyPlayedModelTests
         Assert.False(Assert.IsType<HomeShelfHeaderRow>(phone[0]).ShowsHistoryLink);
         Assert.Equal(4, phone.OfType<HomeSongRow>().Count());
     }
+
+    // The phone spaces a heading by which side of it the songs are on, in
+    // whatever order the shelves come.
+    [Theory]
+    [InlineData(HomeShelf.RecentlyPlayed, HomeShelf.RecentlyAdded, true)]
+    [InlineData(HomeShelf.RecentlyAdded, HomeShelf.RecentlyPlayed, false)]
+    public void A_heading_knows_which_side_of_it_the_songs_are_on(HomeShelf first, HomeShelf second, bool secondFollowsSongs)
+    {
+        using var home = Home(Album("Blue", 5));
+        home.ShelfOrder = [first, second];
+        home.Rebuild();
+
+        var headings = HomeShelfRows.Build(home, columns: 2).OfType<HomeShelfHeaderRow>().ToList();
+
+        Assert.Equal(2, headings.Count);
+        Assert.False(headings[0].FollowsSongs);
+        Assert.Equal(secondFollowsSongs, headings[1].FollowsSongs);
+        Assert.Equal(!secondFollowsSongs, headings[1].LeadsSongs);
+    }
 }
