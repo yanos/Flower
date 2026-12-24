@@ -137,6 +137,10 @@ public static class LongPress
             (_, e) => Cancel(e.Pointer),
             RoutingStrategies.Tunnel, handledEventsToo: true);
 
+        // A touch the system cancels (a call, the app switcher) is never
+        // released, and would otherwise open the menu when the wait is up.
+        element.PointerCaptureLost += (_, e) => Cancel(e.Pointer);
+
         element.DetachedFromVisualTree += (_, _) => StopWaiting();
     }
 

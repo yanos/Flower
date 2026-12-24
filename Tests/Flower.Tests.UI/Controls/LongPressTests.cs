@@ -48,6 +48,13 @@ public class LongPressTests
             new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
             KeyModifiers.None));
 
+        // As the system does for a call or the app switcher: no release.
+        public void CancelTouch()
+        {
+            _finger.Capture(Row);
+            _finger.Capture(null);
+        }
+
         public static void Scroll(Control list) => list.RaiseEvent(new ScrollGestureEventArgs(1, new Vector(0, 6)));
 
         // Past the wait, with the finger still down: the dispatcher run until
@@ -71,6 +78,29 @@ public class LongPressTests
 
         h.Press();
         Harness.Scroll(h.List);
+        Harness.Hold();
+
+        Assert.Equal(0, h.LongPresses);
+    }
+
+    [AvaloniaFact]
+    public void A_finger_left_resting_is_a_long_press()
+    {
+        var h = new Harness();
+
+        h.Press();
+        Harness.Hold();
+
+        Assert.Equal(1, h.LongPresses);
+    }
+
+    [AvaloniaFact]
+    public void A_touch_the_system_cancels_is_not_a_long_press()
+    {
+        var h = new Harness();
+
+        h.Press();
+        h.CancelTouch();
         Harness.Hold();
 
         Assert.Equal(0, h.LongPresses);

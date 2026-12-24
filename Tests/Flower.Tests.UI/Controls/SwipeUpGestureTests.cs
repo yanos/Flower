@@ -54,4 +54,54 @@ public class SwipeUpGestureTests
             window.Close();
         }
     }
+
+    // A finger resting on the mini player and another landing above it is not
+    // a swipe between the two; nor does a touch that was taken away leave one
+    // half made. Headless input has no touch, so the events are raised by hand.
+    [AvaloniaFact]
+    public void Two_fingers_are_not_a_swipe_and_a_cancelled_one_is_forgotten()
+    {
+        var swiped = 0;
+        var host = new Border { Height = 200, Width = 300 };
+        _ = new SwipeUpGesture(host, () => swiped++);
+        var window = new Window { Width = 400, Height = 400, Content = host };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var first = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, isPrimary: true);
+            var second = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, isPrimary: false);
+
+            Press(first, 250);
+            Press(second, 300);
+            Move(first, 249);
+            Move(second, 200);
+            Assert.Equal(0, swiped);
+
+            var third = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, isPrimary: true);
+            second.Capture(host);
+            second.Capture(null);
+            Press(third, 300);
+            third.Capture(host);
+            third.Capture(null);
+            Move(third, 200);
+            Assert.Equal(0, swiped);
+
+            Press(third, 300);
+            Move(third, 200);
+            Assert.Equal(1, swiped);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Press(IPointer pointer, double y) => host.RaiseEvent(new PointerPressedEventArgs(
+            host, pointer, window, new Point(150, y), 0,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+
+        void Move(IPointer pointer, double y) => host.RaiseEvent(new PointerEventArgs(
+            InputElement.PointerMovedEvent, host, pointer, window, new Point(150, y), 0,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+    }
 }
