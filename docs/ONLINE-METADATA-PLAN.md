@@ -47,8 +47,6 @@ Why paired devices go through the server instead of each one calling out:
 - **Listener privacy.** A friend's phone does not tell Deezer or LRCLIB what
   that friend is playing. Only the server's address is ever seen, and that
   belongs to the owner, who chose this.
-- **The owner's switch covers everyone.** If the server has online lookups
-  off, no device paired to it looks anything up behind the owner's back.
 - **Keys, if any are ever added** (Fanart.tv, Last.fm), sit in one server
   config file, not on each listener's phone. That is the trade `CLAUDE.md`
   says to take.
@@ -293,8 +291,8 @@ Where that differs from the plan above, or settles something it left open:
 ## Open questions
 
 - **A paired device whose server is unreachable but which has internet**:
-  should it fall back to the local engine? Leaning no: one path per song keeps
-  the owner's switch and the listener-privacy property honest, and the cache
+  should it fall back to the local engine? Leaning no, and built that way in
+  phase 1: one path per song keeps the listener-privacy property honest, and the cache
   covers the songs that were already opened. But it is the one case where a
   listener sees less than a device on its own would.
 - **Background warming**: phase 3 looks up popularity when a page opens. A

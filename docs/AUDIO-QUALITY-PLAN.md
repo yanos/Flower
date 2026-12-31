@@ -1393,11 +1393,11 @@ worth asking; it just has to be asked of `FfmpegTrackDecoder`, `AudioFeeder` and
 `MiniaudioSink`'s period sizing instead, which is a different investigation
 rather than a re-worded one.
 
-**#3** is half done: Monkey's Audio shipped in October 2026, alongside Ogg
-Vorbis, Opus and AIFF, and DSD has not. The playback half's two options
+**#3** is done: Monkey's Audio shipped in October 2026, alongside Ogg
+Vorbis, Opus and AIFF, and DSD (`.dsf`) in November. The playback half's two options
 collapsed into one, because "build VLC demux plugins per platform" has no VLC
-to build them for, and FFAudio.NET's slim codec set carries the APE demuxer and
-decoder. DSD is what is left; see §3 below.
+to build them for, and FFAudio.NET's slim codec set carries the APE and DSD
+demuxers and decoders; see §3 below.
 
 **#5** is the one that aged well, because most of it was built: its own
 narrative below is the FFmpeg migration, step by step.
@@ -1434,7 +1434,7 @@ mislabelled, and started the way Play starts it). Nothing on a Mac encodes
 DSD, so `regenerate.sh` writes it itself, with a second-order sigma-delta
 modulator and a DSF writer. It cannot be held to `sine.wav` byte for byte,
 since its PCM is a low-pass filter's reading of one-bit samples, so it takes
-the tone oracle the lossy formats take. The pinned FFAudio (1.0.2) carries all
+the tone oracle the lossy formats take. FFAudio (1.0.2 at the time) carries all
 four `dsd_*` decoders on every head; FFmpeg reports the file as
 `dsd_lsbf_planar` and decodes it at an eighth of the DSD rate (352.8kHz),
 which the pipeline then resamples like any other rate. TagLib# reads and
@@ -1719,7 +1719,8 @@ past audio nobody would hear. `RetargetableRingWriter.Write` returns early on
 both a retire and a seek, so the count now happens only when neither
 interrupted it.
 
-**What is not done, and must not be claimed:** only macOS is built. Linux
+**What was not done at this step** (every platform is built now, see the
+sections below)**:** only macOS was built. Linux
 should follow from the same `pkg-config` path; Windows, Android and iOS each
 need an FFmpeg cross-build first, statically linked into the façade on mobile
 so one binary per ABI ships rather than five. And every shipping build must be
@@ -2244,7 +2245,7 @@ default, because there is no other decoder. Android's row is no longer
 and in CI (see the note under "Android, the same shape with a different
 compiler"). One gap remains: nobody has played anything on a real Android
 phone, which is now the next piece of work in this initiative. Linux and
-Windows are still CI-only. A phone deploy
+Windows have since been listened to as well (see "Status" at the top). A phone deploy
 is now `scripts/deploy-ios-device.sh`, which replaced `Flower.iOS/deploy.sh`.
 
 ### 6. True sample-accurate gapless — Done

@@ -47,6 +47,7 @@ Names below belong inside the `Flower` object.
 |---|---|---|
 | `LibraryPaths` | No explicit folders | Music folders to scan. Music.app integration can add its folder. |
 | `Alias` | Machine name | Name shown in Flower apps |
+| `IconEmoji` | Empty | Emoji shown beside the name instead of the generic server icon |
 | `LibraryListingMinutes` | `5` | Check for changes on network drives; `0` disables periodic checks |
 | `AdvertiseOnLan` | `true` | Let nearby apps discover the server |
 | `AdvertisedHost` | Empty | Full address clients should use, such as `https://music.example.com` |
@@ -146,7 +147,7 @@ volume unless you have a reason to manage this yourself.
 
 On Linux, ordinary file deletion may move music into `/music/.Trash-1654/`
 when a Trash is available (the number follows the server UID). Scans ignore
-it. **Removed Songs → Delete Files…** permanently deletes files after confirmation.
+it. **Removed songs → Delete files…** permanently deletes files after confirmation.
 
 ## Docker networking
 

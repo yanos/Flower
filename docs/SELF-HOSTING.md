@@ -162,7 +162,7 @@ Use a fresh backup destination each time. Backups contain private keys and diagn
 
 ## Updating
 
-The simplest way is from an administrator's app: **Updates**, in the server's **General** settings, or **Server updates** in the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart…** is on the server's page and needs no update (phone: **Restart server**, beside it). Both interrupt whoever is listening.
+The simplest way is from an administrator's app: **Updates**, in the server's **General** settings, or **Server updates** in the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart…** is on the server's page and needs no update (phone: beside **Install**). Both interrupt whoever is listening.
 
 An administrator's app also says when the server has an update, in a banner on the desktop and atop Home on a phone, with **Install and Restart**. It asks the server about once an hour, and again when the server comes back. Closing the banner hides it until a newer version is offered.
 

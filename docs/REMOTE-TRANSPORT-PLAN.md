@@ -7,7 +7,7 @@
 This one asks the question underneath it: **who provides the path at all**, when
 the server sits behind a home router with no public address and the client is on
 cellular. It exists because "install Tailscale on every device" — the answer
-`SELF-HOSTING.md` currently gives — is the one step in the whole setup that
+the setup guide gave at the time — is the one step in the whole setup that
 happens on the phone, and the phone is where setup friction actually costs
 something.
 
@@ -169,7 +169,7 @@ phone.
 
 ## Option C — keep Tailscale, document only
 
-The status quo: `SELF-HOSTING.md` tells the reader to install it on the server
+The status quo when this was written: the guide tells the reader to install it on the server
 and every device. Best privacy of the three (nothing in the middle can read
 anything), zero code, and it is the path `REMOTE-ACCESS.md`'s ranking was
 designed against — the `100.64/10` rank exists for it.
@@ -223,7 +223,7 @@ ongoing cost**, and it slots into `LocalAddresses.Reachable` as one more source.
 
 It has to be weighed against three things, and the first is our own position:
 
-- **`SYNC-PLAN.md:190` argues against exactly this** — a port-forwarded media
+- **`SYNC-PLAN.md`, "Remote access without opening router ports", argues against exactly this** — a port-forwarded media
   server gets found by scanners within hours. That argument is correct and does
   not stop being correct because Plex does it anyway. Plex survives it on the
   strength of auth and TLS, not because exposure is fine. Adopting this means
@@ -395,7 +395,7 @@ enabled:
    matters: tunnel traffic arrives via a proxy and needs `TrustedProxies` set so
    rate limiting stays per-client, while a mapped port arrives directly and does
    not.
-3. **Cloudflare Tunnel**, documented end to end in `SELF-HOSTING.md`.
+3. **Cloudflare Tunnel**, documented end to end in `REMOTE-SETUP.md`.
 4. **UPnP/NAT-PMP mapping**, with the lease renewal and the reachability
    indicator.
 5. Vendoring `cloudflared` into the server build — last, optional, a packaging
@@ -415,7 +415,7 @@ advertises `https://<that IP>:4534` to paired devices, looks again every
 fifteen minutes, and dials itself there to check the forward
 (`PublicReachability`, shown on the settings page's Network tab). See
 `REMOTE-ACCESS.md`, "The public address, advertised without being asked", and
-`SELF-HOSTING.md`'s port-forwarding section. The scheme rework landed (see above) and both
+`REMOTE-SETUP.md`'s port-forwarding section. The scheme rework landed (see above) and both
 suites pass — `Flower.Tests` 1107/1107, `Flower.Server.Tests` 190/190.
 
 The server now serves TLS on a second port with no configuration at all, and a
@@ -475,7 +475,7 @@ tab still has nothing to pin with, so step 4 remains downstream of step 3 rather
 than parallel to it.
 
 **Step 3 — Cloudflare Tunnel — is built and documented end to end** in
-`SELF-HOSTING.md`: prerequisites, `cloudflared` setup, the `config.yml`, the
+`REMOTE-SETUP.md`: prerequisites, `cloudflared` setup, the `config.yml`, the
 server settings that go with it, how to verify, and how to hand a listener
 access. It needed one piece of code rather than none —
 `FlowerServerOptions.AllowPublicAccess`, see point 2 above — because

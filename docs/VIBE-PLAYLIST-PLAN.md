@@ -777,9 +777,8 @@ models.
   export" above); every message names the CPU, since CI's Linux runners are
   a mix. It reads the model from
   `FLOWER_CLAP_MODEL_DIR`, or `~/.cache/flower-semantic-audio/export`, and
-  skips when neither has it. It is meant to run in one CI leg, Linux, the
-  server's platform, with the cache keyed on the manifest hash, once the
-  release exists. The iOS suite leaves it out, since no phone references the
+  skips when neither has it. In CI it runs in one leg, Linux, the
+  server's platform, with the model cached on the manifest hash. The iOS suite leaves it out, since no phone references the
   ONNX project.
 - **Logic, with fake embeddings:**
   - grid selection for short, long and odd durations;
@@ -792,8 +791,7 @@ models.
   excluding the pool; queue-source rules (repeat window, album and artist
   spacing, skips down-weighted); the model download (resume, a server
   ignoring the range, a hash failing twice); purge leaving no
-  `semantic_audio_*` row and no file. All but the pool and the queue source
-  are written (phase 1); those two come with the playlist in phase 3.
+  `semantic_audio_*` row and no file.
 - **Settings view model:** what each screen shows, the confirmation before
   off, and status text from a status object. Behaviour only, per `CLAUDE.md`.
 

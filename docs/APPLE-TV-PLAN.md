@@ -71,7 +71,7 @@ builds above were run.
 5. **Storage can be emptied.** tvOS promises an app 500 KB, plus the Keychain. Files go
    in Caches, which may be deleted whenever the app is not running. `AppDataDirectory`
    would pick a folder that is not Caches.
-6. **`OperatingSystem.IsIOS()` is false on tvOS.** 14 checks in nine files. The ones
+6. **`OperatingSystem.IsIOS()` is false on tvOS.** 16 checks in 11 files. The ones
    that matter: finding the native libraries and leaving the audio session alone
    (`MiniaudioSink`), the data and music folders, the device's default name, and the
    empty-library text.
@@ -122,7 +122,7 @@ clear at the top and bottom and 80 at the sides.
   is unit tested.
 - **Hold Select** opens the song's menu: Play Next, Add to Queue, Favourite, Go to Album.
 - **Play/Pause** is taken from the remote command or the key, not both. Play and Pause
-  become separate commands, which `CAR-PLAN.md` also wants.
+  are already separate commands (`NowPlayingCommand`).
 - **No `BackdropBlur`.** A 4K screen is 8.3 million pixels, and the HD's chip is from 2014.
 
 ### Storage
@@ -217,8 +217,9 @@ As above, and the empty states: not paired, server unreachable, removed by the o
 2. App icon in layers and a Top Shelf image, both required by the store.
 3. TestFlight first. Internal testers need no review, which covers the owner's house.
 4. Friends need external TestFlight or the App Store, and so a review: a public demo
-   server with music free to share, and an invite that outlives the review. Both are
-   new, and useful to the iPhone app's own review too (`STORE-DEPLOYMENT-PLAN.md`).
+   server with music free to share, and an invite that outlives the review. The
+   invite (`StandingInviteCode`) and the server's Compose file are built for the
+   iPhone app's review; running the server is left (`APP-REVIEW.md`).
 
 ### Phase 6: later
 

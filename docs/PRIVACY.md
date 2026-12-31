@@ -15,7 +15,7 @@ Some features connect to external services. Release builds also send crash repor
 | Online artwork search | Apple iTunes Search, MusicBrainz / Cover Art Archive, Deezer | Only when you select **Find online** |
 | Pasted artwork link | The site the link names | Only when you select **Paste** with an image's web link copied |
 | Update checks | GitHub | On by default on desktop; can be disabled |
-| Server update checks | GitHub | Only when an administrator opens the server's settings or page, checks, or installs an update |
+| Server update checks | GitHub | About once an hour while an administrator's app is connected, and when an administrator checks for or installs an update |
 | AI model download | GitHub | Only if Vibe Playlist or Endless Play is turned on for the server |
 | Public IP lookup | ipify and Cloudflare | When public access is enabled or the server Network page is open |
 
@@ -160,9 +160,10 @@ once an hour on the Dev channel.
 checks. **Channel** changes which build is offered, not the
 information sent.
 
-A server checks when an administrator opens its settings or page, presses **Check now**
-or changes its update channel, and downloads an update only when one presses
-**Install**.
+A server checks when an administrator's app asks it to: when the app connects,
+about once an hour while it stays open, and when an administrator presses
+**Check now** or changes the update channel. It downloads an update only when
+one presses **Install**.
 
 ### Vibe Playlists and Endless Play
 

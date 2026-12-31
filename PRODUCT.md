@@ -53,7 +53,7 @@ A free music player for files you already own. It plays music stored on the devi
 ## Evidence on Hand
 
 - User documentation: `README.md`, `docs/GETTING-STARTED.md`, `docs/SELF-HOSTING.md`, `docs/MANAGING-SONGS.md`, `docs/PRIVACY.md`.
-- An incumbent visual system exists in code (`Flower/Theme.axaml`, bundled fonts in `Flower/Assets/Fonts/`) but has not been recorded in a DESIGN.md.
+- The visual system is in code (`Flower/Theme.axaml`, bundled fonts in `Flower/Assets/Fonts/`) and recorded in `DESIGN.md`.
 - Exploratory mockup images in `mockups/`.
 - There are no testimonials, user counts, reviews, benchmarks or press. Do not invent any.
 

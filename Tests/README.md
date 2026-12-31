@@ -301,7 +301,7 @@ listening to a phone.
 - **Extensions are hints.** `OriginFileExtension` describes the server's file,
   not the bytes sent; forcing a demuxer discards the probe, so
   `FfmpegTrackDecoder.DemuxerHintFor` names only the MP4 family and
-  `FfmpegDecoder.OpenStream` re-probes when the hint fails.
+  FFAudio's `Decoder.OpenStream` re-probes when the hint fails.
 - **Raw `TcpListener`.** Kept because `HttpListener` is unverified on a physical
   iOS device and on Android (it works on the simulator).
 - **Transcripts are files** on both phones: `Console.WriteLine` does not

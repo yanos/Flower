@@ -50,8 +50,7 @@ Found by reading the code; none has been run in a car.
    and enabled on the App ID in the developer portal. The owner has the paid
    membership that needs, and device builds already sign with it: the installed
    profile for `com.yanos.flower` lasts a year, where a free Personal Team's lasts a
-   week. (`scripts/register-ios-device.sh`'s comment still says Personal Team.) Apple
-   states no review time.
+   week. Apple states no review time.
 2. **Android cannot start without an activity.** `App` defers `Bootstrap` to
    `MainViewFactory`, which only an activity calls, so a car that starts the
    service gets a process with no library and no player.
@@ -63,9 +62,10 @@ Found by reading the code; none has been run in a car.
    `AndroidMediaStoreImporter` returns an empty list when access is refused, and
    the startup rescan passes that to `UpdateTracks`. A start with no activity
    cannot ask, so it must not scan at all.
-5. **Play and Pause are one toggle.** `AppleNowPlaying` answers both with
-   `PlayPause`, so a Play sent while playing pauses. Cars send Play on connecting.
-   Windows and Linux already guard against this; Apple does not.
+5. **Done: Play and Pause were one toggle.** `AppleNowPlaying` answered both with
+   `PlayPause`, so a Play sent while playing paused, and cars send Play on
+   connecting. They are separate commands now, on every platform
+   (`NowPlayingCommand`).
 6. **The queue follows the screen.** `MainViewModel.SetPlayQueue` and `PlayTrack`
    read `_selectedSidebarItem`, and `PlaylistControlViewModel.PlayOrPause()` prefers
    `SelectedTrack`. The car must not depend on what the phone was showing.
@@ -129,9 +129,9 @@ goes nowhere near `MainViewModel`'s selection.
 
 ### Commands
 
-`NowPlayingCommand` gains Play, Pause, Seek, Shuffle and Repeat, and the seam
-publishes shuffle, repeat and the queue. Play and Pause act only when they change
-something. This also closes `MEDIA-KEYS-PLAN.md` "What is left" 3 (seeking from
+`NowPlayingCommand` has Play and Pause, which act only when they change something.
+It gains Seek, Shuffle and Repeat, and the seam publishes shuffle, repeat and the
+queue. This also closes `MEDIA-KEYS-PLAN.md` "What is left" 3 (seeking from
 the OS).
 
 ## Phases
@@ -153,12 +153,12 @@ Done when the request is sent and one of the two Android APIs is chosen.
 
 ### Phase 1: shared
 
-`CarLibrary`, `CarPlayback` and the new commands, with blockers 5 and 6. Unit tests:
+`CarLibrary`, `CarPlayback` and the new commands, with blocker 6. Unit tests:
 grouping at 12 rows, depth, ids surviving a rebuild, offline songs, a playlist that
 holds a song twice, Play while playing, and playing from the car while the phone
 shows something else.
 
-Useful on its own: it fixes Play and Pause on iOS and adds lock screen seeking.
+Useful on its own: it adds lock screen seeking.
 
 ### Phase 2: Android in the background
 

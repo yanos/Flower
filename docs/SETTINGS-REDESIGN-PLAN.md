@@ -19,11 +19,11 @@ mixed, General held whatever fitted nowhere else, and most options carried small
 grey text. The server's logs, devices and progress sat among settings although
 nobody sets them.
 
-## What changes
+## What changed
 
 - **Settings is a page in the main window**, opened from the bottom of the
   sidebar or with Cmd/Ctrl+`,`. A list of sections sits beside one section at a
-  time. `SettingsWindow` goes away.
+  time. It replaced `SettingsWindow`.
 - **The server's sidebar row opens its own page**, for watching and managing
   the server. Settings keeps only what somebody chooses.
 
@@ -79,32 +79,22 @@ built and then removed. The uptime went with the line.
 
 ## Server work
 
-- **Uptime:** the server's start time, added to an administrator response.
+- **Start time:** `ServerUpdateDto.StartedAt`, sent to administrators. Nothing
+  shows it since the uptime line was removed.
 - **What is playing:** devices report it. The stream log is no substitute:
   songs are fetched ahead, and downloaded songs never reach the server. A
   device sends the song when it starts, pauses or stops. The server keeps the
   latest report in memory only, drops it when it goes stale, and shows it to
   administrators. A switch in Privacy, on by default, turns the reports off.
-  `PRIVACY.md` and `API.md` change with it.
 
-## Behaviour that goes
+## Behaviour that went
 
 The "Enable AI Features" switches, on the device and the server. Turning off
-Vibe Playlist and Endless Play has the same effect. A saved "off" must carry
-over as both being off.
+Vibe Playlist and Endless Play has the same effect. A saved "off" carried over
+as both being off.
 
-## Order
+## Tests
 
-1. Shared controls: the option row and group, switch, segmented control and
-   section list, from `DESIGN.md`.
-2. Settings as a page, with this computer's sections.
-3. The server's sections, also used by the browser's Server Settings page.
-4. The server page: Overview, Devices, Removed songs, Logs. The browser needs
-   the same page, since the logs and devices leave its settings.
-5. Uptime and what is playing.
-6. Remove `SettingsWindow` and the old panel; update the user guides that name
-   settings.
-
-The view models and `SettingsCapabilities` stay; each section binds to what it
-binds to today. Tests cover the new behaviour on the view models: section
-visibility, unsaved changes, and playback reports going stale.
+The view models and `SettingsCapabilities` stayed. Tests cover the behaviour on
+the view models: section visibility, unsaved changes, and playback reports going
+stale.

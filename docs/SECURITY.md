@@ -71,9 +71,9 @@ The app checks the fingerprint before trusting the server. A bare code uses
 trust on first use: it authorises the device to the answering server without
 proving to the device that this is the intended server.
 
-After code-only pairing, compare **Verified as** in the app's server panel
-with **This server's identity** on an independently trusted server settings
-screen. If they differ, unpair and investigate before pairing again.
+After code-only pairing, compare **Server ID** on the server's page in the app
+with the one shown on a device you already trust. If they differ, unpair and
+investigate before pairing again.
 
 ## Encrypted connections
 

@@ -207,10 +207,10 @@ listeners in several. It keeps sending English `Detail`, for logs and for
 - `ITunesIntegration`'s status text: an enum.
 - `SmartPlaylistFields.DisplayName` and `SmartPlaylistLabels` have no reader outside
   the client: move the words there, leaving the enums in Core.
-- **`ex.Message` on screen:** `AiFeaturesSettingsViewModel` (four),
-  `AppUpdatesViewModel`, `SettingsViewModel` (two) and `AlbumArtEditor`,
-  `PairingCodeIssuerViewModel`, `ServerAdministrationViewModel` through
-  `ServerAdminException`. Show a translated sentence; log the exception.
+- **`ex.Message` on screen:** `AppUpdatesViewModel` and `LogViewer`, and through
+  `ServerAdminException` `AlbumArtEditor`, `PairingCodeIssuerViewModel` and
+  `ServerAdministrationViewModel`. `ServerFailure` already words the rest. Show a
+  translated sentence; log the exception.
 
 `API.md` changes with the new codes. There are no released users, so nothing keeps
 the old shape.
