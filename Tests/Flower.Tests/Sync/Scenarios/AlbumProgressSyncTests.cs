@@ -73,6 +73,8 @@ public class AlbumProgressSyncTests : PinnedDataDirectory
         return new Device(tracks, tracker, sync);
     }
 
+    // The devices' time and the ledger's: on the real clock the ledger would
+    // drop these removals once they were 90 days old.
     private sealed class Clock
     {
         public DateTimeOffset Now = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);
@@ -91,7 +93,7 @@ public class AlbumProgressSyncTests : PinnedDataDirectory
     public async Task An_album_put_down_on_one_device_is_picked_up_at_the_same_place_on_another()
     {
         var clock = new Clock();
-        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance));
+        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance, () => clock.Now));
         var phone = NewDevice(server, ServedAlbum("Blue", 5), clock.Tick);
         var desktop = NewDevice(server, ServedAlbum("Blue", 5), clock.Tick);
 
@@ -112,7 +114,7 @@ public class AlbumProgressSyncTests : PinnedDataDirectory
     public async Task Finishing_an_album_on_one_device_takes_it_off_the_other()
     {
         var clock = new Clock();
-        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance));
+        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance, () => clock.Now));
         var phone = NewDevice(server, ServedAlbum("Blue", 3), clock.Tick);
         var desktop = NewDevice(server, ServedAlbum("Blue", 3), clock.Tick);
         Hear(phone.Tracker, phone.Tracks[0]);
@@ -138,7 +140,7 @@ public class AlbumProgressSyncTests : PinnedDataDirectory
     public async Task An_older_place_does_not_overwrite_a_newer_one()
     {
         var clock = new Clock();
-        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance));
+        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance, () => clock.Now));
         var phone = NewDevice(server, ServedAlbum("Blue", 5), clock.Tick);
         var desktop = NewDevice(server, ServedAlbum("Blue", 5), clock.Tick);
 
@@ -160,7 +162,7 @@ public class AlbumProgressSyncTests : PinnedDataDirectory
     public async Task Only_what_both_sides_can_name_crosses()
     {
         var clock = new Clock();
-        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance));
+        var server = new LedgerServer(new AlbumProgressLedger(NullLogger<AlbumProgressLedger>.Instance, () => clock.Now));
         var local = ServedAlbum("Mine", 3);
         foreach (var track in local)
             track.OriginTrackId = null;
