@@ -5,6 +5,55 @@
 
 Goal: get `Flower.iOS`/`Flower.Android` from runnable to submitted and approved. Getting them runnable in the first place was `MOBILE-PLAN.md`, which finished and was deleted; what it had left over is Phase 3 below.
 
+## What is left for the App Store
+
+Checked against the code in December 2026. In order; the first upload needs
+only the first two groups.
+
+**1. Before the first upload**
+
+- [ ] Commit the store build, privacy link and demo server work, and test the app on a phone.
+- [ ] Sign in again in Xcode → Settings → Accounts. The first upload attempt (31 December 2026) stopped there with "Failed to Use Accounts", before anything was sent.
+- [ ] Accept any pending agreement in App Store Connect.
+- [ ] Create the app there: iOS, bundle ID `com.yanos.flower`, SKU `flower-ios`. The name "Flower" may be taken; have a second choice.
+- [ ] Set `SENTRY_AUTH_TOKEN` for the build, so its crashes can be read.
+
+**2. TestFlight**
+
+- [ ] `scripts/package-ios.sh --upload`. The archive from 31 December predates the privacy policy link, so build a new one.
+- [ ] Fix whatever Apple's automated checks report by email. The privacy manifest and the corrected Skia and HarfBuzz labels are first tested here.
+- [ ] Install from TestFlight and go through the app: this is the first store-signed build to run.
+- [ ] Answer the encryption question, then set `ITSAppUsesNonExemptEncryption` in `Info.plist` so it isn't asked at every upload.
+
+**3. iPad**
+
+- [ ] Decide: support it now, or ship for iPhone only first (`UIDeviceFamily` in `Info.plist`). Adding iPad later is easy; removing it from a released app is not.
+- [ ] If supported, test every screen in both orientations and in a resized window. No iPad test is on record.
+
+**4. Demo server** ([App Review](APP-REVIEW.md))
+
+- [x] Reusable listener-only invite: `StandingInviteCode`.
+- [x] Compose file: `docker/docker-compose.demo.yml`.
+- [x] Draft review notes.
+- [ ] Release a server image that has `StandingInviteCode`.
+- [ ] Rent a small server and point a hostname at it.
+- [ ] Choose three to five albums that may be streamed publicly, and record their licences. They also serve for the screenshots and for the fixture set in Phase 3.
+- [ ] Start it, put the invite link in the review notes, and pair an iPhone over cellular using only those notes.
+
+**5. Store listing**
+
+- [ ] Description, keywords, support URL, and `docs/PRIVACY.md` as the privacy policy URL.
+- [ ] Screenshots for iPhone, and for iPad if supported.
+- [ ] Privacy labels that match `PrivacyInfo.xcprivacy`.
+- [ ] Age rating, including the questions due by 12 January 2027.
+- [ ] EU trader status.
+- [ ] Decide whether LGPL FFmpeg under Apple's terms is acceptable (below).
+
+**6. Submit**
+
+- [ ] Run the iOS suites (`Tests/README.md`, "iOS").
+- [ ] Submit with the review notes. Expect a round of questions or a rejection.
+
 ## Key findings
 
 - **Build-config blockers: none known.** A Release build of `Flower.Android` produces the `.aab` Play Console requires (Debug stays `.apk`, for `dotnet run` and `adb install`), and `Flower.iOS` targets `net10.0-ios27.0`, newer than the iOS 26 SDK Apple has required since April 2026. No upload has been tried yet, so App Store Connect may still find something.
@@ -55,10 +104,12 @@ No foreground service/media-session notification exists. Add a foreground `Media
 
 ## Phase 5: Store listing + submission — open
 
+The App Store's steps are at the top of this file. For both stores:
+
 Icons/screenshots/description/support URL/privacy policy → Play Data Safety questionnaire + Apple Privacy labels (both: crash and diagnostic data, not linked, not tracking, as `PrivacyInfo.xcprivacy` declares; nothing else) → start Android's 12-tester/14-day closed test as early as Phase 1 is installable (biggest fixed-duration item, schedule first) → at least one iOS TestFlight pass before first App Store submission → submit both, expect at least one rejection round as normal.
 
 ---
 
 ## Suggested order
 
-Phase 0 (parallel with everything, least predictable wall-clock) → ~~Phase 1~~, ~~Phase 2~~ (done) → Phase 4 (parallel with nothing left in Phase 3) → kick off Android's closed test as soon as 1+4 are installable → Phase 5 (TestFlight, then both submissions).
+The App Store doesn't wait for Phase 4, which is Android's. For Google Play: Phase 0 (parallel with everything, least predictable wall-clock) → ~~Phase 1~~, ~~Phase 2~~ (done) → Phase 4 (parallel with nothing left in Phase 3) → kick off Android's closed test as soon as 1+4 are installable → Phase 5.
