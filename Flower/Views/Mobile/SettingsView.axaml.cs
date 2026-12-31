@@ -32,6 +32,7 @@ public partial class SettingsView : UserControl
             ? $"Version {AppVersion.Display} · {decoder}"
             : $"Version {AppVersion.Display}";
         ReportIssueLink.NavigateUri = IssueLink.General(AppVersion.Full, IssueLink.Platform);
+        PrivacyPolicyLink.NavigateUri = new Uri(CrashReportingNoticeViewModel.PrivacyPage);
 
         AttachedToVisualTree += (_, _) => Hook();
         DetachedFromVisualTree += (_, _) => Unhook();

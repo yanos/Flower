@@ -703,6 +703,17 @@
             </Grid>
           </HyperlinkButton>
 
+          <!-- Both stores want the policy within reach at any time, not only in
+               Home's one-time notice. -->
+          <HyperlinkButton x:Name="PrivacyPolicyLink" Classes="rowLink"
+                           AutomationProperties.Name="Privacy policy">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="rowTitle" Text="Privacy policy" TextDecorations="{x:Null}" VerticalAlignment="Center" />
+              <materialIcons:MaterialIcon Grid.Column="1" Kind="OpenInNew" Width="20" Height="20" Margin="0,0,1,0"
+                                          Foreground="{DynamicResource AppTextValueBrush}" />
+            </Grid>
+          </HyperlinkButton>
+
           <!-- NOTICE and the licence texts (OpenSourceNotices), which a phone
                has nowhere else to show. Filled the first time it opens: the LGPL
                alone is five hundred lines, laid out for nothing on every visit
