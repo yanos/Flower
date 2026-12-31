@@ -129,8 +129,8 @@ public sealed class MobileServerPairingViewModel : ViewModelBase
 
     // Hands out a one-time pairing code for somebody else's device, if this
     // phone is an administrator of the server it is paired with - desktop's
-    // equivalent is the "Generate Pairing Code" button in the sidebar's
-    // device-detail header. See MainViewModel.InviteDeviceToPairedServerAsync.
+    // equivalent is "Create code" under Devices on the server's page.
+    // See MainViewModel.InviteDeviceToPairedServerAsync.
     public ICommand InviteDeviceCommand { get; }
 
     // Bootstrap-only: an address for a server this phone has never shared a

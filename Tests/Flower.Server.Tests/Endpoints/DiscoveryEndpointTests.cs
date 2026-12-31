@@ -358,7 +358,7 @@ public class DiscoveryEndpointTests(FlowerServerFixture server) : IClassFixture<
     }
 
     // What a client reads to decide whether to offer its holder the
-    // administrator-only controls at all - "Generate Pairing Code", mainly.
+    // administrator-only controls at all - creating a pairing code, mainly.
     // Same three-state shape as trustsCaller, and for the same reason: a
     // caller who proved nothing is told nothing.
     [Fact]

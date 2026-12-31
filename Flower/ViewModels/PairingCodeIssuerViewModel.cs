@@ -8,7 +8,7 @@ using Flower.Services;
 
 namespace Flower.ViewModels;
 
-// "Generate Pairing Code" on mobile's Settings sheet: the same one-time code
+// "Create pairing code" on mobile's Settings sheet: the same one-time code
 // the server hands out through its own settings screen (see
 // SettingsViewModel's IssuePairingCodeCommand and PairingCodeService), and
 // what came of asking for one. Its own class rather than a region of

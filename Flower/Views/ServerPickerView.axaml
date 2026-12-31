@@ -27,7 +27,7 @@
                Margin="0,0,8,0"/>
       <!-- No padding override: this one stands on its own next to two text
            boxes, so it should read as an ordinary button like Add Folder or
-           Generate Pairing Code. The compact 10,4 the list rows use is theirs
+           Create code. The compact 10,4 the list rows use is theirs
            because a row is tight, not because Pair is a smaller action. -->
       <Button Grid.Column="2" x:Name="AddManualServerButton" Classes="standard secondary" Content="Pair"
               Click="AddManualServerButton_Click"/>

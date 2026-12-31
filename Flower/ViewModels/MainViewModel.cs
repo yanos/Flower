@@ -1708,7 +1708,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, IDeviceSidebarH
 
     // ── Handing out pairing codes ─────────────────────────────────────────────
 
-    // "Generate Pairing Code" on mobile's Settings sheet, and what came of
+    // "Create pairing code" on mobile's Settings sheet, and what came of
     // it - see PairingCodeIssuerViewModel.
     public PairingCodeIssuerViewModel PairingCodes { get; } = new();
 
