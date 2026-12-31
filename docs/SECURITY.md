@@ -60,6 +60,12 @@ WebCrypto key stored in its browser profile.
 | Server-wide guessing limit | Twenty wrong codes in ten minutes cancel all outstanding invites |
 | Administrator role | Granted by the invite, never chosen by the joining device |
 
+`StandingInviteCode` is the exception: a reusable code of at least 20 letters
+and digits for a public demo server. It doesn't expire, wrong guesses don't
+cancel it, and it only ever admits listeners. The per-address limit still applies. It is off by
+default and can't be set from the settings page. To withdraw it, remove the
+setting and restart, then revoke the devices it admitted.
+
 A `flower://pair` link includes the server fingerprint and reachable addresses.
 The app checks the fingerprint before trusting the server. A bare code uses
 trust on first use: it authorises the device to the answering server without

@@ -67,6 +67,7 @@ is left. Read the relevant one before touching that area.
 - `ONLINE-METADATA-PLAN.md` — lyrics, artist pictures, popularity (`OnlineMetadataEngine`).
 - `NATIVE-SECURITY-PLAN.md` — completed memory-safety review of `libflowerbridge` and the iOS CoreAudio diagnostics; all five findings fixed.
 - `EXTRAS-PLAN.md` — album extras (booklet scans, PDFs, rip notes), not started: found by the scan, served as-is by the server, drawn on the device (PDFKit, `PdfRenderer`, PDFium).
+- `APP-REVIEW.md` — the public demo server App Review pairs with (`StandingInviteCode`, `docker/docker-compose.demo.yml`) and the draft review notes. Keep its steps in step with the phone's labels.
 - `CAR-PLAN.md` — CarPlay and Android Auto, not started: one shared `CarLibrary`, Android's missing background playback, the CarPlay entitlement.
 - `APPLE-TV-PLAN.md` — Apple TV, not started: an Avalonia head and TV views, with a spike on a real Apple TV first; purgeable storage, pairing by remote.
 - `LOCALIZATION-PLAN.md` — translating the app, not started: resx with ICU patterns in the client only, English identifiers to remove first, how translations are made and kept current.

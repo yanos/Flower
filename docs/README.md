@@ -41,6 +41,7 @@ These files contain design notes, plans and completed reviews. Use the guides ab
 - [Native security review](NATIVE-SECURITY-PLAN.md)
 - [Server security review](SECURITY-REVIEW.md)
 - [Store deployment](STORE-DEPLOYMENT-PLAN.md)
+- [App Review](APP-REVIEW.md)
 - [Performance tracking](PERFORMANCE-TRACKING-PLAN.md)
 - [Streaming-service research](STREAMING-SERVICES-PLAN.md)
 - [Archived review references](CITED-DECISIONS.md)

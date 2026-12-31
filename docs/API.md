@@ -78,7 +78,7 @@ signed route. The signature covers the body only when its length is stated.
 | Failures | address + device | Gated routes, a signature that failed (excludes `/info`) | 10 / 60s |
 | Anonymous info | address | `/info`, no verified paired signature, including missing, invalid, stale or replayed signatures | 120 / 60s |
 | Pairing | address | `pair-redeem` | 5 / 60s |
-| Wrong pairing codes | the whole server | `pair-redeem`, a code that is not good | 20 / 10 min, then every outstanding code is cancelled |
+| Wrong pairing codes | the whole server | `pair-redeem`, a code that is not good | 20 / 10 min, then every outstanding code is cancelled (except a demo server's `StandingInviteCode`) |
 
 Requests that exceed these limits receive `429 rate-limited` with
 `Retry-After: 60`. A request a stream ticket admitted is charged to the media

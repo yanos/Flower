@@ -324,7 +324,8 @@ builder.Services.AddSingleton<LibraryWriteAccess>();
 // over /api/flower/v1/plays is a smart-playlist input, and the server's own
 // materialized playlist_tracks rows are what it serves from.
 builder.Services.AddSingleton<SmartPlaylistRefresher>();
-builder.Services.AddSingleton<PairingCodeService>();
+builder.Services.AddSingleton(services =>
+    new PairingCodeService(services.GetRequiredService<IOptions<FlowerServerOptions>>().Value.StandingInviteCode));
 builder.Services.AddSingleton<StreamTicketService>();
 builder.Services.AddSingleton<RequestGate>();
 
@@ -506,6 +507,31 @@ app.Logger.LogInformation("Logging to: {LogFile}", logFile);
             Console.WriteLine("  (An https address uses this server's own certificate, so the browser warns once - continue past it.)");
         else if (browserOrigins.Count == 1)
             Console.WriteLine("  (TLS is off - Flower:HttpsPort is 0 - so only a browser on this machine can pair: see docs/SELF-HOSTING.md.)");
+        Console.WriteLine();
+    }
+}
+
+// The demo server's reusable invite, said at every start: it is a way in that
+// stays open, and its operator needs the link. The link goes to the console
+// and not the log, like the codes above.
+{
+    var serverOptions = app.Services.GetRequiredService<IOptions<FlowerServerOptions>>().Value;
+    if (PairingCodeService.StandingCodeProblem(serverOptions.StandingInviteCode) is { } problem)
+    {
+        app.Logger.LogWarning("Flower:StandingInviteCode is ignored: {Problem}.", problem);
+    }
+    else if (app.Services.GetRequiredService<PairingCodeService>().HasStandingCode)
+    {
+        app.Logger.LogWarning(
+            "Flower:StandingInviteCode is set, so anyone with this server's standing invite can pair as a listener, at any time. "
+            + "It is meant for a public demo server only.");
+
+        var host = string.IsNullOrWhiteSpace(serverOptions.AdvertisedHost)
+            ? LanHost(builder.Configuration["Urls"])
+            : serverOptions.AdvertisedHost;
+        var fingerprint = app.Services.GetRequiredService<DeviceSigningKey>().Fingerprint;
+        Console.WriteLine();
+        Console.WriteLine($"  Standing invite, listeners only: {new PairingInvite([host], serverOptions.StandingInviteCode.Trim(), fingerprint)}");
         Console.WriteLine();
     }
 }

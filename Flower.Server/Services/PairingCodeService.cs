@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace Flower.Server.Services;
 
@@ -43,6 +44,38 @@ public sealed class PairingCodeService
     // but a fresh code once they stop.
     public const int MaxWrongCodes = 20;
 
+    // The shortest standing code accepted. It never expires and wrong guesses
+    // don't cancel it, so its length is all that keeps it from being guessed.
+    public const int MinStandingCodeLength = 20;
+
+    // One reusable, listener-only code from the config file, for a public demo
+    // server (FlowerServerOptions.StandingInviteCode). Null on any other.
+    private readonly byte[]? _standingCode;
+
+    public PairingCodeService(string? standingCode = null)
+    {
+        if (!string.IsNullOrWhiteSpace(standingCode) && StandingCodeProblem(standingCode) == null)
+            _standingCode = Encoding.UTF8.GetBytes(Normalize(standingCode));
+    }
+
+    public bool HasStandingCode => _standingCode != null;
+
+    // Why a configured standing code is ignored, or null when it is fine or
+    // there is none.
+    public static string? StandingCodeProblem(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return null;
+
+        var normalized = Normalize(code);
+        if (!normalized.All(char.IsAsciiLetterOrDigit))
+            return "it may only contain letters, digits, dashes and spaces";
+
+        return normalized.Length < MinStandingCodeLength
+            ? $"it needs at least {MinStandingCodeLength} letters and digits"
+            : null;
+    }
+
     private readonly ConcurrentDictionary<string, Entry> _codes = new();
 
     private readonly object _wrongCodesLock = new();
@@ -82,6 +115,9 @@ public sealed class PairingCodeService
             return false;
 
         var normalized = Normalize(code);
+        if (_standingCode != null && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(normalized), _standingCode))
+            return true;
+
         if (!_codes.TryGetValue(normalized, out var entry)
             || entry.Consumed || entry.ExpiresAt <= now
             || !_codes.TryUpdate(normalized, entry with { Consumed = true }, entry))

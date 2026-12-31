@@ -1,0 +1,31 @@
+# A public demo server, for App Review and anyone else trying Flower. Put it on
+# a machine of its own, with only music you may stream publicly.
+#
+#   cat > .env <<EOF
+#   FLOWER_HOSTNAME=demo.example.com
+#   FLOWER_MUSIC=/srv/demo-music
+#   FLOWER_DEMO_CODE=$(openssl rand -hex 16)
+#   EOF
+#   docker compose -f docker-compose.yml -f docker-compose.caddy.yml -f docker-compose.demo.yml up -d
+#   docker compose logs flower     # the invite link is in here
+#
+# Keep .env and the flower-data volume: a new code or a new server identity
+# breaks the invite link already given out. See docs/APP-REVIEW.md.
+
+services:
+  flower:
+    volumes:
+      # Read-only, replacing the writable mount in docker-compose.yml.
+      - ${FLOWER_MUSIC:?set FLOWER_MUSIC to the demo music folder}:/music:ro
+
+    environment:
+      - Flower__Alias=Flower Demo
+      # One invite for everyone, as listeners only.
+      - Flower__StandingInviteCode=${FLOWER_DEMO_CODE:?set FLOWER_DEMO_CODE, e.g. to the output of openssl rand -hex 16}
+      - Flower__AllowPublicAccess=true
+      - Flower__InAppUpdates=false
+      - Flower__AdvertiseOnLan=false
+      # Only Caddy is reachable from outside: plain HTTP stays on loopback, and
+      # Caddy has the certificate.
+      - Urls=http://127.0.0.1:4533
+      - Flower__HttpsPort=0

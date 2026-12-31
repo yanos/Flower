@@ -170,6 +170,15 @@ public sealed class FlowerServerOptions : MusicLibrarySettings
     // most in the direction that closes the door.
     public bool AllowPublicAccess { get; set; } = false;
 
+    // A pairing code that never expires and any number of devices can use, as
+    // listeners only: for a public demo server, such as the one App Review
+    // pairs with (docs/APP-REVIEW.md). Empty, the default, means there is none.
+    //
+    // Not in ServerSettingsDto, so no administrator's page can turn it on: on
+    // an ordinary server it would be a standing way in. Read once at startup;
+    // see PairingCodeService for what makes one acceptable.
+    public string StandingInviteCode { get; set; } = "";
+
     // Whether this server sends its crashes, anonymised, to Flower's
     // developer (CrashReporting, docs/PRIVACY.md). On by
     // default, like the app's switch. Read once at startup by Program.cs,

@@ -9,6 +9,7 @@
 #   docker-compose.non-linux.yml    macOS/Windows, where host networking cannot work
 #   docker-compose.caddy.yml        port forwarding with a real certificate (for browsers)
 #   docker-compose.cloudflared.yml  Cloudflare Tunnel
+#   docker-compose.demo.yml         a public demo server, on top of the Caddy one
 #
 # Tailscale, or forwarding 4534 for app-only listeners, needs no override.
 # See docs/SELF-HOSTING.md.

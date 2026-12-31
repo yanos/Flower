@@ -56,6 +56,7 @@ Names below belong inside the `Flower` object.
 | `TrustTailscaleRange` | `true` | Allow addresses in `100.64.0.0/10` |
 | `AllowedCidrs` | Empty | Additional allowed networks, such as `10.8.0.0/24` |
 | `TrustedProxies` | Empty | Proxies allowed to supply the caller's IP address |
+| `StandingInviteCode` | Empty | For a public demo server only: a pairing code that never expires and any number of devices can use, as listeners. At least 20 letters and digits |
 | `UpdateChannel` | `Stable` | Builds the app offers to update this server with: `Stable`, `Beta` or `Dev` |
 | `InAppUpdates` | `true` | Let administrators update this server from the app; [details](#image-versions) |
 | `SendCrashReports` | `true` | Send crash and sampled performance reports; [details](PRIVACY.md) |
@@ -71,8 +72,8 @@ Names below belong inside the `Flower` object.
 | `ImportFileNameFormat` | `[{Disc}-][{Track} ]{Title}` | The file name used by `RenameImportsFromTags` |
 | `WebUiPath` | Empty | Override the browser UI bundle location |
 
-Restart after changing `TrustedProxies`, ports, certificates or
-`SendCrashReports`. Network access switches apply to new requests without a
+Restart after changing `TrustedProxies`, ports, certificates,
+`StandingInviteCode` or `SendCrashReports`. Network access switches apply to new requests without a
 restart. Prefer the settings page for changes it supports.
 
 `AdvertisedHost` needs a scheme and, for a nonstandard port, that port too.
