@@ -72,8 +72,14 @@ public class SlidingSheetTests
         SheetEntrance entrance = SheetEntrance.FromRight,
         bool withCard = false,
         ICommand? dismiss = null,
-        bool withSlider = false)
+        bool withSlider = false,
+        bool reduceMotion = false)
     {
+        // Said here rather than left to the machine, whose own setting the
+        // sheet would otherwise follow: CI's Windows has animations off.
+        var before = PlatformAccessibility.Current;
+        PlatformAccessibility.Current = new Motion(reduceMotion);
+
         Control? card = null;
         Control content;
         if (withCard)
@@ -132,6 +138,7 @@ public class SlidingSheetTests
             Entrance = entrance, Content = content, ClockOverride = clock, DismissCommand = dismiss,
         };
         var window = new Window { Width = Width, Height = Height, Content = new Panel { Children = { sheet } } };
+        window.Closed += (_, _) => PlatformAccessibility.Current = before;
         window.Show();
         Host.Settle();
 
@@ -182,10 +189,10 @@ public class SlidingSheetTests
         }
     }
 
-    private sealed class LessMotion : IAccessibilitySettings
+    private sealed class Motion(bool reduced) : IAccessibilitySettings
     {
         public double TextScale => 1;
-        public bool ReduceMotion => true;
+        public bool ReduceMotion => reduced;
         public event EventHandler? Changed { add { } remove { } }
     }
 
@@ -195,9 +202,7 @@ public class SlidingSheetTests
     [InlineData(true)]
     public void With_reduced_motion_a_sheet_opens_and_closes_at_once(bool withCard)
     {
-        var before = PlatformAccessibility.Current;
-        PlatformAccessibility.Current = new LessMotion();
-        var host = Show(withCard: withCard);
+        var host = Show(withCard: withCard, reduceMotion: true);
         try
         {
             host.Sheet.IsOpen = true;
@@ -211,7 +216,6 @@ public class SlidingSheetTests
         }
         finally
         {
-            PlatformAccessibility.Current = before;
             host.Window.Close();
         }
     }
