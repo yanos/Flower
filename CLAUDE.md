@@ -71,6 +71,7 @@ is left. Read the relevant one before touching that area.
 - `CAR-PLAN.md` — CarPlay and Android Auto, not started: one shared `CarLibrary`, Android's missing background playback, the CarPlay entitlement.
 - `APPLE-TV-PLAN.md` — Apple TV, not started: an Avalonia head and TV views, with a spike on a real Apple TV first; purgeable storage, pairing by remote.
 - `LOCALIZATION-PLAN.md` — translating the app, not started: resx with ICU patterns in the client only, English identifiers to remove first, how translations are made and kept current.
+- `ARCHITECTURE-PLAN.md` — the eight refactors of the December 2026 architecture review, one at a time: order, decisions, what is still to analyse.
 - `AIRPLAY-BLUETOOTH-PLAN.md`, `MEDIA-KEYS-PLAN.md`, `STORE-DEPLOYMENT-PLAN.md`, `PERFORMANCE-TRACKING-PLAN.md`, `STREAMING-SERVICES-PLAN.md`.
 
 Issues: GitHub Issues on `yanos/Flower` via `gh`. Domain terms: `GLOSSARY.md`.

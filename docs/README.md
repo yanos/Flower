@@ -22,6 +22,7 @@ For what Flower is and where to download it, see the [project README](../README.
 
 These files contain design notes, plans and completed reviews. Use the guides above for current setup instructions.
 
+- [Architecture](ARCHITECTURE-PLAN.md)
 - [Audio quality](AUDIO-QUALITY-PLAN.md)
 - [AirPlay and Bluetooth](AIRPLAY-BLUETOOTH-PLAN.md)
 - [Media keys](MEDIA-KEYS-PLAN.md)
