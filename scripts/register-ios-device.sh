@@ -14,11 +14,10 @@
 # profile, and the usual advice is to open Xcode and let it prepare the device.
 # This is that, from a terminal.
 #
-# The obvious automated route is not available here: registering devices
-# through the developer portal (an App Store Connect API key, fastlane) needs a
-# paid membership, and the account this signs with is a free Personal Team,
-# which has no portal presence at all. What it does have is Xcode's own signing
-# machinery, which xcodebuild exposes - `-allowProvisioningUpdates` lets it talk
+# Registering through the developer portal (an App Store Connect API key,
+# fastlane) needs a paid membership and a key to look after. This uses Xcode's
+# own signing machinery instead, which also works for a free Personal Team and
+# which xcodebuild exposes - `-allowProvisioningUpdates` lets it talk
 # to Apple as the account in Xcode's settings, and
 # `-allowProvisioningDeviceRegistration` lets it register the device it is
 # building for.
@@ -42,27 +41,7 @@ if PROFILE=$(ios_profile_for_device "$FLOWER_BUNDLE_ID" "$IOS_DEVICE_UDID"); the
   exit 0
 fi
 
-# The team is discovered rather than written down, for the same reason the
-# device id is: one hardcoded identifier per phone is what this script exists
-# to undo. FLOWER_TEAM_ID overrides for an account signed into more than one.
-TEAM_ID="${FLOWER_TEAM_ID:-}"
-if [ -z "$TEAM_ID" ]; then
-  TEAM_ID=$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null \
-    | sed -n 's/.*teamID = \([A-Za-z0-9]*\);.*/\1/p' | sort -u)
-fi
-
-case "$(printf '%s' "$TEAM_ID" | grep -c . || true)" in
-  1) ;;
-  0)
-    echo "No Apple developer account in Xcode. Add one in Xcode > Settings > Accounts." >&2
-    exit 1
-    ;;
-  *)
-    echo "More than one team is signed in - set FLOWER_TEAM_ID to one of:" >&2
-    printf '  %s\n' $TEAM_ID >&2
-    exit 1
-    ;;
-esac
+ios_resolve_team
 
 echo "==> Registering $IOS_DEVICE_UDID with team $TEAM_ID"
 

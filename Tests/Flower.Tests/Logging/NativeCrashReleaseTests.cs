@@ -61,6 +61,20 @@ public class NativeCrashReleaseTests : PinnedDataDirectory
         Assert.Equal(sent, CrashReporting.RecordedEvent(crash) != null);
     }
 
+    // A store build's version is numbers only, so its build number says
+    // whether it was a pre-release.
+    [Theory]
+    [InlineData("1352.1", true)]
+    [InlineData("1352.0", false)]
+    [InlineData("1352.0.2", false)]
+    [InlineData("1", true)]
+    public void A_store_build_of_a_pre_release_is_told_apart_by_its_build_number(string buildVersion, bool sent)
+    {
+        var crash = CrashReportScanner.DescribeMetricKitCrash(11, 1, null, null, DateTimeOffset.UnixEpoch, "0.12.0", buildVersion);
+
+        Assert.Equal(sent, CrashReporting.RecordedEvent(crash) != null);
+    }
+
     // Android's history is for the log and the banner: Sentry's own handler
     // reports the crash, so this must not be a second report.
     [Fact]

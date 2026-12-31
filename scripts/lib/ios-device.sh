@@ -134,3 +134,27 @@ ios_profile_for_device() {
   rm -f "$plist"
   return 1
 }
+
+# Sets TEAM_ID to the team Xcode is signed in to. Discovered rather than
+# written down, for the same reason the device id is. FLOWER_TEAM_ID overrides
+# for an account signed into more than one.
+ios_resolve_team() {
+  TEAM_ID="${FLOWER_TEAM_ID:-}"
+  if [ -z "$TEAM_ID" ]; then
+    TEAM_ID=$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null \
+      | sed -n 's/.*teamID = \([A-Za-z0-9]*\);.*/\1/p' | sort -u)
+  fi
+
+  case "$(printf '%s' "$TEAM_ID" | grep -c . || true)" in
+    1) ;;
+    0)
+      echo "No Apple developer account in Xcode. Add one in Xcode > Settings > Accounts." >&2
+      exit 1
+      ;;
+    *)
+      echo "More than one team is signed in - set FLOWER_TEAM_ID to one of:" >&2
+      printf '  %s\n' $TEAM_ID >&2
+      exit 1
+      ;;
+  esac
+}

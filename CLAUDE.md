@@ -87,6 +87,7 @@ dotnet test Tests/Flower.Tests.UI/Flower.Tests.UI.csproj                        
 dotnet test Tests/Flower.Desktop.Tests.slnf -m:1 -p:IncludeWebUi=false             # all desktop suites
 scripts/ios-tests.sh                                                                  # the suite on an iOS Simulator
 scripts/deploy-ios-device.sh                                                          # physical iPhone, whichever is plugged in
+scripts/package-ios.sh                                                                # App Store .ipa; --upload sends it to TestFlight
 ```
 
 - **Every head runs from a clean clone with no setup** (`dotnet run` or the IDE

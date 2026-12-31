@@ -203,7 +203,8 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>, IMXMetricManagerSub
                 var pending = CrashReportScanner.DescribeMetricKitCrash(
                     crash.Signal, crash.ExceptionType, crash.TerminationReason, tree,
                     payload.TimeStampEnd is { } end ? new DateTimeOffset((DateTime)end) : DateTimeOffset.Now,
-                    crash.ApplicationVersion);
+                    crash.ApplicationVersion,
+                    crash.MetaData?.ApplicationBuildVersion);
                 if (CrashReporting.Running && CrashReporting.Enabled)
                     CrashReporting.CaptureRecorded(pending);
                 else

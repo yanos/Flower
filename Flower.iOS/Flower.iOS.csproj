@@ -20,8 +20,8 @@
     <ProvisioningType Condition="'$(RuntimeIdentifier)' != 'ios-arm64'">manual</ProvisioningType>
 
     <!-- ApplicationVersion (CFBundleVersion) is a plain, strictly-increasing
-         integer that a store release overrides via /p:ApplicationVersion=<n>
-         at build time - see VERSIONING-PLAN.md Phase 3. ApplicationDisplayVersion
+         integer that scripts/package-ios.sh sets for a store build; every
+         other build keeps this placeholder. ApplicationDisplayVersion
          (CFBundleShortVersionString) is set dynamically from MinVer's
          $(Version) by the target in Directory.Build.targets, not here - a
          plain property assignment here would freeze at the SDK's static
@@ -86,6 +86,20 @@
   <ItemGroup>
     <ProjectReference Include="..\Flower\Flower.csproj" />
   </ItemGroup>
+
+  <!-- SkiaSharp and HarfBuzzSharp ship device frameworks whose Info.plist says
+       iPhoneSimulator. A phone doesn't look, but App Store Connect rejects a
+       bundle that names the simulator, so the copies in the app are corrected
+       before they are signed. Does nothing once the packages are fixed. -->
+  <Target Name="_LabelFrameworksForDevice"
+          AfterTargets="BeforeCodesign"
+          Condition="$(RuntimeIdentifier.StartsWith('ios-'))">
+    <ItemGroup>
+      <_FrameworkManifest Include="$(AppBundleDir)/Frameworks/*.framework/Info.plist" />
+    </ItemGroup>
+    <Exec Command="&quot;$(MSBuildProjectDirectory)/../scripts/lib/label-framework-for-device.sh&quot; &quot;%(_FrameworkManifest.FullPath)&quot;"
+          Condition="'@(_FrameworkManifest)' != ''" />
+  </Target>
 
   <!-- At the bundle's root, where App Store Connect looks for it; see the
        file itself for what it declares and why. -->

@@ -73,6 +73,13 @@ scripts/deploy-ios-device.sh
 
 The script registers the connected device, then publishes and deploys the app. See its header for signing requirements and runtime options.
 
+To build for TestFlight or the App Store, which needs a paid Apple developer membership:
+
+```bash
+scripts/package-ios.sh            # writes an .ipa to artifacts/ios
+scripts/package-ios.sh --upload   # sends it to App Store Connect
+```
+
 ### Android
 
 Install the Android SDK and .NET `android` workload, then run:

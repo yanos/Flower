@@ -11,6 +11,8 @@ using System.Threading;
 
 using Microsoft.Extensions.Logging;
 
+using Flower.Services;
+
 namespace Flower.Logging
 {
     // A native crash (e.g. inside ffaudio or miniaudio) bypasses
@@ -347,9 +349,14 @@ namespace Flower.Logging
         //
         // The version is MetricKit's own record of the build that crashed,
         // which may not be the one running now: an iOS bundle carries the full
-        // pre-release label (Directory.Build.targets).
-        public static PendingCrash DescribeMetricKitCrash(int? signal, int? exceptionType, string? terminationReason, string? callStackTree, DateTimeOffset when, string? version = null)
+        // pre-release label (Directory.Build.targets), except a store build,
+        // whose version is numbers only. A pre-release one has 0 as the second
+        // part of its build number instead (scripts/package-ios.sh).
+        public static PendingCrash DescribeMetricKitCrash(int? signal, int? exceptionType, string? terminationReason, string? callStackTree, DateTimeOffset when, string? version = null, string? buildVersion = null)
         {
+            if (version != null && buildVersion?.Split('.') is [_, "0", ..] && !AppVersion.IsPrerelease(version))
+                version = $"{version}-prerelease";
+
             var signalName = signal is { } s && Signals.TryGetValue(s, out var named) ? named : signal?.ToString(CultureInfo.InvariantCulture);
             var exceptionName = exceptionType is { } e && MachExceptions.TryGetValue(e, out var machName) ? machName : exceptionType?.ToString(CultureInfo.InvariantCulture);
             var fault = (signalName, exceptionName) switch

@@ -11,6 +11,10 @@
           Condition="'$(MSBuildProjectName)' == 'Flower.Android' OR '$(MSBuildProjectName)' == 'Flower.iOS'">
     <PropertyGroup>
       <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+      <!-- App Store Connect takes numbers only. scripts/package-ios.sh passes
+           the version without its pre-release label, and says pre-release in
+           the build number instead. -->
+      <ApplicationDisplayVersion Condition="'$(FlowerStoreVersion)' != ''">$(FlowerStoreVersion)</ApplicationDisplayVersion>
     </PropertyGroup>
   </Target>
 
