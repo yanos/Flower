@@ -261,7 +261,7 @@ public sealed class TrackTagsTests : IDisposable
                 [new TrackTagEditDto(one.Id.ToKey(), at.AddMinutes(1), new TrackTagsDto(Title: "Newer"), TrackTagFieldSet.Title)],
                 NullLogger.Instance), TestContext.Current.CancellationToken);
             // Not awaited: a hold is let go on the thread that took it.
-            newer.Wait(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+            SpinWait.SpinUntil(() => newer.IsCompleted, TimeSpan.FromMilliseconds(500));
         }
         await Task.WhenAll(older, newer);
 

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.Versioning;
 
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -15,6 +16,10 @@ namespace Flower.Desktop;
 
 class Program
 {
+    // A method of its own: the platform analyzer does not see a lambda's guard.
+    [SupportedOSPlatform("windows")]
+    private static void OnUninstall(SemanticVersion version) => UrlSchemeRegistration.UnregisterOnWindows();
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
@@ -34,7 +39,7 @@ class Program
         // calls that hook on no other OS.
         var velopack = VelopackApp.Build();
         if (OperatingSystem.IsWindows())
-            velopack.OnBeforeUninstallFastCallback(_ => UrlSchemeRegistration.UnregisterOnWindows());
+            velopack.OnBeforeUninstallFastCallback(OnUninstall);
         velopack.Run();
 
         if (CrashReportRelaunch.RelaunchIfNeeded(args, AppSettingsStore.ReadSendCrashReports))

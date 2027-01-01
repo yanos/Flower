@@ -49,7 +49,7 @@ public class ServerAdminClientCoverArtTests
         var reports = new List<int>();
 
         var result = await Client(handler).SetCoverArtAsync(
-            ["al-1", "song-2"], Png, "image/png", progress: new InlineProgress(reports.Add));
+            ["al-1", "song-2"], Png, "image/png", progress: new InlineProgress(reports.Add), ct: TestContext.Current.CancellationToken);
 
         var (request, body) = Assert.Single(handler.Requests);
         Assert.Contains("ids=al-1%2Csong-2", request.RequestUri!.Query);
@@ -66,6 +66,6 @@ public class ServerAdminClientCoverArtTests
         var handler = new LinesHandler("{\"done\":0,\"total\":3}\n{\"done\":1,\"total\":3}\n");
 
         await Assert.ThrowsAsync<ServerAdminException>(
-            () => Client(handler).RemoveCoverArtAsync(["al-1"]));
+            () => Client(handler).RemoveCoverArtAsync(["al-1"], ct: TestContext.Current.CancellationToken));
     }
 }

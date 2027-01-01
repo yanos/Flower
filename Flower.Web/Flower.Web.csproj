@@ -20,6 +20,10 @@
          sqlite3_db_config only to load an extension, which Flower never does,
          and nothing calls job_init. -->
     <NoWarn>$(NoWarn);WASM0001</NoWarn>
+
+    <!-- IL2104: TagLibSharp is not annotated for trimming, which only its own
+         release can change. Flower.iOS suppresses it for the same reason. -->
+    <NoWarn>$(NoWarn);IL2104</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

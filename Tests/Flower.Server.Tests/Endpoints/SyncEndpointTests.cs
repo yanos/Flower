@@ -180,7 +180,7 @@ public class SyncEndpointTests(FlowerServerFixture server) : IClassFixture<Flowe
             Assert.Equal("gzip", gzippedHeaders.ContentEncoding.ToString());
             using var decompressed = new MemoryStream();
             await using (var gzip = new GZipStream(new MemoryStream(gzipped), CompressionMode.Decompress))
-                await gzip.CopyToAsync(decompressed);
+                await gzip.CopyToAsync(decompressed, TestContext.Current.CancellationToken);
             Assert.Equal(plain, decompressed.ToArray());
         }
         finally

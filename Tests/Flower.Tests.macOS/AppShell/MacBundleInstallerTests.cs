@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 
 using Flower.Services;
@@ -11,6 +12,7 @@ namespace Flower.Tests.macOS.AppShell;
 
 // The Mac replacing its own bundle: real dmgs, real signatures, and a process
 // standing in for the running Flower.
+[SupportedOSPlatform("macos")]
 public sealed class MacBundleInstallerTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("flower-bundle-test-").FullName;

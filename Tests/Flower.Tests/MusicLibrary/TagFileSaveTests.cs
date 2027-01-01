@@ -123,7 +123,7 @@ public sealed class TagFileSaveTests : IDisposable
     // holder of those waiting on it, and both wait for ever: one full test
     // run hung like that.
     [Fact]
-    public void Holding_a_file_holds_up_no_other_file()
+    public async Task Holding_a_file_holds_up_no_other_file()
     {
         using var held = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
@@ -136,7 +136,7 @@ public sealed class TagFileSaveTests : IDisposable
             }
         }) { IsBackground = true };
         holder.Start();
-        held.Wait();
+        held.Wait(TestContext.Current.CancellationToken);
 
         try
         {
@@ -144,9 +144,10 @@ public sealed class TagFileSaveTests : IDisposable
             {
                 for (var i = 0; i < 1000; i++)
                     TagFileSave.Hold(Path.Combine(_folder, $"other-{i}.flac")).Dispose();
-            });
+            }, TestContext.Current.CancellationToken);
 
-            Assert.True(others.Wait(TimeSpan.FromSeconds(10)), "a hold of one file kept another waiting");
+            // Throws if a hold of one file kept another waiting.
+            await others.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         }
         finally
         {

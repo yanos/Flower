@@ -125,7 +125,7 @@ public sealed class SongFileReplacerTests : PinnedDataDirectory
                 if (!File.Exists(path))
                     Interlocked.Increment(ref missing);
             }
-        });
+        }, TestContext.Current.CancellationToken);
         for (var i = 0; i < 300; i++)
         {
             var incoming = TaggedAudioFile.Create(DataDirectory, $"incoming-{i}.wav", "Song", seed: (byte)(i % 2 == 0 ? 9 : 1));
@@ -165,7 +165,7 @@ public sealed class SongFileReplacerTests : PinnedDataDirectory
                 if (kept.Any(f => !recorded.Contains(f)))
                     Interlocked.Increment(ref unrecorded);
             }
-        });
+        }, TestContext.Current.CancellationToken);
         for (var i = 0; i < 40; i++)
         {
             var incoming = TaggedAudioFile.Create(DataDirectory, $"incoming-{i}.wav", "Song", seed: (byte)(i % 2 == 0 ? 9 : 1));
