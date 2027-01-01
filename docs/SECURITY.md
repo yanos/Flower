@@ -100,8 +100,9 @@ Query names and values are percent-encoded before sorting to avoid ambiguous
 separators.
 
 - Timestamps must be within **60 seconds** of the server clock.
-- A `(fingerprint, nonce)` pair is remembered for **120 seconds**, including
-  failed signature attempts. Every retry needs a fresh nonce.
+- A `(fingerprint, nonce)` pair is remembered for **120 seconds** once its
+  signature has verified; a failed signature records nothing. Every retry needs
+  a fresh nonce.
 - Fingerprints and nonces are limited to **64 characters**.
 - Bodies on signed routes must declare `Content-Length`; unstated lengths
   receive `411 length-required`.

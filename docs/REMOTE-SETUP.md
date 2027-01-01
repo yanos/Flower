@@ -32,8 +32,8 @@ Docker VM's bridged ports directly to the internet.
 
 On a Linux Docker host, install Tailscale on the host; no additional Compose
 file is needed. If the app was paired before Tailscale was installed, let it
-connect at home once to learn the new address, or add the Tailscale address
-manually in **Settings → Library** (phone: **Settings → Add a server**).
+connect at home once to learn the new address. A phone can also add the
+Tailscale address in **Settings → Add a server**.
 
 To invite a friend, use [Tailscale machine sharing](https://tailscale.com/kb/1084/sharing)
 as well as a Flower pairing invite. They still need Tailscale installed.
@@ -97,8 +97,9 @@ address yourself:
 ```
 
 A device learns a changed public IP only while it can still reach the server.
-If it loses all known addresses, connect it at home or add a working address
-manually. Dynamic DNS avoids depending on the old public IP.
+If it loses all known addresses, connect it at home. A phone can also add a
+working address in **Settings → Add a server**; on a computer, unpair and pair
+again with a new invite. Dynamic DNS avoids depending on the old public IP.
 
 Port forwarding requires a public address from your ISP. Compare the router's
 WAN address with the public IP shown in Flower's Network page. A private WAN

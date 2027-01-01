@@ -45,8 +45,8 @@ services:
       # Your music. No default, so a wrong path fails loudly instead of
       # serving an empty library.
       # Writable, so admin devices can upload songs, move and re-tag them,
-      # and you can clean up removed ones (docs/SELF-HOSTING.md, "Songs that
-      # start on a device") - which also needs uid 1654 to be able to write
+      # and you can clean up removed ones (docs/SELF-HOSTING.md, "Adding
+      # music to the server's folder") - which also needs uid 1654 to be able to write
       # there. Append :ro to make the server strictly read-only instead.
       - ${FLOWER_MUSIC:?set FLOWER_MUSIC to your music folder, e.g. in a .env file beside this one}:/music
 

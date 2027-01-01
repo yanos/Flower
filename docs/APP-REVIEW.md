@@ -32,7 +32,7 @@ docker compose logs flower
 
 The log shows two things:
 
-- **An administrator code**, valid for ten minutes. Pair your own device with it.
+- **An administrator code**, valid for ten minutes. Pair your own device with it, and don't use the standing invite on that device: pairing again makes it a listener.
 - **The standing invite**, a `flower://pair` link, for the review notes. It
   admits listeners only.
 
@@ -46,8 +46,9 @@ the link you already gave Apple.
   invite still works for the next.
 - Paired phones send this server their diagnostic logs and what they are
   playing, as with any server ([Privacy](PRIVACY.md)).
-- To close it, remove `FLOWER_DEMO_CODE`'s setting, restart, and revoke the
-  devices it admitted.
+- To close it, delete the `Flower__StandingInviteCode` line from
+  `docker-compose.demo.yml`, run the same `docker compose … up -d` again, and
+  revoke the devices it admitted.
 
 ## Review notes
 

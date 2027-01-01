@@ -16,7 +16,7 @@ the clip grid, the waveform preparation, the model download, the analyzer,
 the index, the search and its filters, and `Flower.SemanticAudio.Onnx` runs
 the two encoders. The C# pipeline matches Python's: waveforms to the sample,
 embeddings at cosine 0.9999998 or better. The model is published as the
-`music_audioset_epoch_15_esc_90.14` release. `Flower.Server` hosts the engine
+`music_audioset_epoch_15_esc_90.14_reduce_range` release. `Flower.Server` hosts the engine
 behind its settings, with a Semantic audio section in its settings (the
 browser's, and an admin desktop's server pane) and `vibePlaylists` in `/info`.
 A paired desktop and a browser tab make Vibe Playlists from a sentence, with a

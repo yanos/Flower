@@ -33,7 +33,7 @@ A copied song goes into a folder named for its album artist, inside one named fo
 
 A format can use these tags: `{Album Artist}`, `{Artist}`, `{Album}`, `{Title}`, `{Track}`, `{Disc}`, `{Year}`, `{Genre}` and `{Composer}`. Text in square brackets is left out when a tag inside it is empty, so `[{Year} - ]{Album}` gives `Pastel Blues` for a song with no year. `{Disc}` is empty unless the album has more than one disc. A missing artist, album, year, genre or composer outside brackets becomes `Unknown Artist`, `Unknown Album` and so on; a missing title keeps the file's own name. Characters that Windows, macOS or Linux doesn't allow in a name become `_`, so the same path works on every device; this also applies to a file name that is kept. Settings shows an example path as you type. Songs already in the library are not moved or renamed.
 
-While paired, the server decides where added songs go, for owners and listeners alike. **Settings → Library → Added songs** shows the server's formats, and the computer's own come back after unpairing. A server owner changes them in the server's settings. On an owner's device, the server files each uploaded song by its formats, and the copy on the computer moves to the same place.
+While paired, the server decides where added songs go, for owners and listeners alike. The computer's own formats come back after unpairing. A server owner changes the server's in its **Library** settings. On an owner's device, the server files each uploaded song by its formats, and the copy on the computer moves to the same place.
 
 ### Where Flower keeps songs
 
@@ -149,7 +149,7 @@ Editing a song in Flower **does not rename its file**.
 | Move a file and change its title, artist, or album at the same time | Flower may see it as a new song, breaking the link to its history and creating a duplicate on a server. |
 | Rename a file without title, artist, or album tags | Flower treats it as a new song. |
 
-To keep the song's history, move the file, run **Settings → Library → Rescan**, and *then* edit its tags. Music.app's *Keep Music Media folder organised* can perform both changes together, so be careful when editing there.
+To keep the song's history, move the file, wait until Flower shows it in its new place (usually within seconds on a local disk; restarting Flower also scans), and *then* edit its tags. Music.app's *Keep Music Media folder organised* can perform both changes together, so be careful when editing there.
 
 ### Replacing a file with a better one
 

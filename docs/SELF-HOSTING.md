@@ -74,7 +74,7 @@ Choose a way to pair:
 
 | Where | What to open |
 |---|---|
-| **Flower app** | Open the `flower://pair` link, or paste it into **Settings → Library → Code or link** on desktop. |
+| **Flower app** | Open the `flower://pair` link, or on desktop paste it into the server address box in **Settings → Library** and select **Pair**. |
 | **Browser on the server** | The printed `http://localhost:4533` setup link. |
 | **Browser on another computer** | The printed HTTPS setup link, for example `https://192.168.1.40:4534/#pair=…&page=settings`. |
 
@@ -89,7 +89,7 @@ Copy songs into the folder configured as `FLOWER_MUSIC` (Docker), or into a fold
 | Music location | When new songs appear |
 |---|---|
 | Local disk | Usually within seconds |
-| Network drive | Within five minutes by default; use **Rescan files** to check sooner |
+| Network drive | Within five minutes by default; use **Rescan**, in the server's **Library** settings, to check sooner |
 
 The interval is configurable with `LibraryListingMinutes`. Administrators can also drag songs into their desktop app to upload them. Their edits to tags, artwork, and the shared library sync to other devices.
 
@@ -102,8 +102,8 @@ The Docker music mount allows writes by default. Uploading, changing tags, movin
 From an administrator device:
 
 1. Select the server in the sidebar, on a computer or in the browser, then **Devices**. On a phone, open **Settings**.
-2. The device will be a listener. Select **Make administrator** only for one allowed to manage the server.
-3. Select **Create code** and privately send the link. On a phone, this is **Create pairing code**, in Settings.
+2. The device will be a listener. Select **Make administrator** (phone: **Grant administrator access**) only for one allowed to manage the server.
+3. Select **Create code** and privately send the link. On a phone, this is **Create pairing code**, in Settings. For the next device, select **New code**.
 
 Invites last 10 minutes and work on one device. **Prefer a pairing link to a code**: the link checks the server's identity.
 
@@ -162,7 +162,7 @@ Use a fresh backup destination each time. Backups contain private keys and diagn
 
 ## Updating
 
-The simplest way is from an administrator's app: **Updates**, in the server's **General** settings, or **Server updates** in the phone's Settings. **Install** downloads the new version, installs it and restarts the server. **Restart…** is on the server's page and needs no update (phone: beside **Install**). Both interrupt whoever is listening.
+The simplest way is from an administrator's app: **Updates**, in the server's **General** settings, or **Server updates** in the phone's Settings. **Install and restart** (phone: **Install**) downloads the new version, installs it and restarts the server. **Restart…** is on the server's page and needs no update (phone: beside **Install**). Both interrupt whoever is listening.
 
 An administrator's app also says when the server has an update, in a banner on the desktop and atop Home on a phone, with **Install and Restart**. It asks the server about once an hour, and again when the server comes back. Closing the banner hides it until a newer version is offered.
 
@@ -177,6 +177,8 @@ docker compose up -d
 ```
 
 `git pull` brings the Compose files up to date, since a release can change them. If you keep your own copy of `docker-compose.yml`, compare it with the repository's after each release. It needs `init: true` under the `flower` service. Without it, a crash can leave the server hung instead of restarting, and then a version installed from the app that can't start is never replaced by the previous one.
+
+**Updating from 0.12 or earlier:** the `AiFeaturesEnabled` setting is gone. `flower-server.json` is converted at the first start. If you set `Flower__AiFeaturesEnabled` in a Compose file, the environment or on the command line, replace it with `Flower__VibeEnabled` and `Flower__EndlessPlayEnabled`, each `true` or `false`. Otherwise both features are off after the update.
 
 Keep the same Compose overrides used during installation. The `latest` image follows stable releases and changes when pulled. The newer of the image and an update installed from the app is the one that runs. For betas or pinned versions, see [Image versions](SERVER-REFERENCE.md#image-versions).
 

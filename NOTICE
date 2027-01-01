@@ -71,7 +71,7 @@ MIT
 ==========================================================================
 - Avalonia, Avalonia.Desktop, Avalonia.iOS, Avalonia.Android,
   Avalonia.Browser, Avalonia.Skia, Avalonia.Themes.Fluent,
-  Avalonia.Controls.DataGrid, Avalonia.Fonts.Inter (avaloniaui.net)
+  Avalonia.Fonts.Inter (avaloniaui.net)
 - AvaloniaEdit (github.com/AvaloniaUI/AvaloniaEdit)
 - SkiaSharp and HarfBuzzSharp (github.com/mono/SkiaSharp), over Skia
   (BSD-3-Clause, skia.org) and HarfBuzz (MIT-style, harfbuzz.github.io)
@@ -108,8 +108,8 @@ Apache-2.0
 - LAION's CLAP music checkpoint, music_audioset_epoch_15_esc_90.14.pt
   (github.com/LAION-AI/CLAP), exported to ONNX and quantized by
   scripts/semantic-audio/export-clap-onnx.py and published as the
-  music_audioset_epoch_15_esc_90.14 release of this repository. Downloaded
-  at runtime rather than packaged: only when Vibe Playlists are switched
+  music_audioset_epoch_15_esc_90.14_reduce_range release of this
+  repository. Downloaded at runtime rather than packaged: only when Vibe Playlists are switched
   on, and deleted when they are switched off.
 
 Licence text: LICENSE (https://www.apache.org/licenses/LICENSE-2.0)
@@ -131,11 +131,12 @@ SIL Open Font License 1.1
 - Newsreader, copyright 2020 The Newsreader Project Authors
   (github.com/productiontype/Newsreader)
 - The Inter typeface (rsms.me/inter), shipped by Avalonia.Fonts.Inter
-- Noto Sans CJK and Noto Color Emoji (github.com/notofonts), in the
-  browser UI only
+- Noto Sans CJK, Noto Sans Symbols and Noto Color Emoji
+  (github.com/notofonts), in the browser UI only
 
-Licence text: beside each font, in Flower/Assets/Fonts/*-OFL.txt and
-Flower.Web/wwwroot/fonts/OFL-*.txt (https://openfontlicense.org)
+Licence text: beside each font, in Flower/Assets/Fonts/*-OFL.txt,
+Flower.Web/Assets/Fonts/OFL-*.txt and Flower.Web/wwwroot/fonts/OFL-*.txt
+(https://openfontlicense.org)
 
 --------------------------------------------------------------------------
 

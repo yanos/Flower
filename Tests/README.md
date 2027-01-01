@@ -155,7 +155,9 @@ each write `flowerbridge-source.sha256` beside what they build, so a change to
 `scripts/test-image-channels.py`, which holds the server image's release
 channels (`scripts/image-channels.py`) to the same `Tests/ReleasePolicyVectors.json`
 the desktop's `ReleasePolicyConformanceTests` read, so the two implementations
-of the release policy cannot disagree about a tag. The desktop
+of the release policy cannot disagree about a tag. It also runs
+`scripts/test-publish-dev-build.py` and
+`scripts/test-rerun-jobs-without-machine.py`, the tests of those two scripts. The desktop
 jobs then run those binaries through the output stage's tests on Linux,
 Windows and macOS.
 

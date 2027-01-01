@@ -5,7 +5,7 @@
 #   docker compose -f docker-compose.yml -f docker-compose.cloudflared.yml up -d
 #
 # Caveat: Cloudflare decrypts your traffic and its terms allow throttling it.
-# See docs/SELF-HOSTING.md, "Cloudflare Tunnel".
+# See docs/REMOTE-SETUP.md, "Cloudflare Tunnel".
 
 services:
   flower:

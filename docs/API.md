@@ -57,7 +57,7 @@ status, no body. `X-Forwarded-For` is believed only from `Flower:TrustedProxies`
 route states its own cap, checked against `Content-Length` before anything is
 read: 20 MB for `/playlists/changes` and `/track-state`, 4 MB for `/log/report`,
 256 KB for everything else. Over it is a `413`. The admin routes keep the
-20 MB ceiling, and `pair-redeem` caps at 4 KB.
+20 MB ceiling, and `pair-redeem` and `stream-tickets` cap at 4 KB.
 
 **Length.** A request with a body must state its `Content-Length`. One that
 does not (chunked on HTTP/1.1, an open HTTP/2 stream) gets `411` on every

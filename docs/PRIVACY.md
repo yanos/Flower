@@ -17,7 +17,7 @@ Some features connect to external services. Release builds also send crash repor
 | Update checks | GitHub | On by default on desktop; can be disabled |
 | Server update checks | GitHub | About once an hour while an administrator's app is connected, and when an administrator checks for or installs an update |
 | AI model download | GitHub | Only if Vibe Playlist or Endless Play is turned on for the server |
-| Public IP lookup | ipify and Cloudflare | When public access is enabled or the server Network page is open |
+| Public IP lookup | Cloudflare, or ipify if that fails | When public access is on, or an administrator opens Settings or the server's page |
 
 
 ## Crash reports and performance timings
@@ -147,6 +147,7 @@ There is currently no setting to disable artist lookups.
 **Find online** sends the album and artist, title and artist, or your edited
 search words to Apple's iTunes Search, MusicBrainz / Cover Art Archive and
 Deezer. Apple and Deezer are also sent the album name on its own.
+Apple also receives your device's country, to search that country's store.
 This happens only when you start an artwork search.
 
 **Paste** with a web link copied downloads the image from that site, which sees
@@ -175,6 +176,7 @@ deletes the model and stored analysis.
 
 ### Public address lookup
 
-When **Allow connections from the internet** is on, or the server's Network
-page is open, the server asks ipify and Cloudflare for its public IP address.
+When **Allow connections from the internet** is on, or an administrator opens
+Settings or the server's page, the server asks Cloudflare, or ipify if that
+fails, for its public IP address, at most every 15 minutes.
 Flower uses the result to show and advertise its public address.

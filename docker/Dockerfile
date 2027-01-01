@@ -55,12 +55,12 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 
 # What `docker image prune --filter label=flower.image=server` matches, so an
 # update can remove the server image it replaced without touching anyone
-# else's (docs/SELF-HOSTING.md, "Settings, and updating"). Its own key rather
+# else's (docs/SERVER-REFERENCE.md, "Image versions"). Its own key rather
 # than an org.opencontainers one, which the release job's metadata-action
 # overwrites.
 LABEL flower.image=server
 
-# /data: database, device key, logs, flower-server.json. /music: the library, read-only.
+# /data: database, device key, logs, flower-server.json. /music: the library.
 # Set here so flower-server.json cannot override them.
 ENV Flower__DataDirectory=/data \
     Flower__LibraryPaths__0=/music
