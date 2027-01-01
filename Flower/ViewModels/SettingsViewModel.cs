@@ -911,15 +911,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
             RefreshChanges();
     }
 
+    private List<string> ChangesIn(SettingsDraft draft)
+    {
+        var changes = DraftedSettings.Where(s => _saved == null || !s.Value(draft).Equals(s.Value(_saved))).Select(s => s.Key).ToList();
+        if (IconPictureChanged && !changes.Contains(nameof(SettingsDraft.IconEmoji)))
+            changes.Add(nameof(SettingsDraft.IconEmoji));
+        return changes;
+    }
+
     private void RefreshChanges()
     {
         if (IsOwnSettings || _saved == null)
             return;
 
-        var draft = BuildDraft();
-        var changes = DraftedSettings.Where(s => !s.Value(draft).Equals(s.Value(_saved))).Select(s => s.Key).ToList();
-        if (IconPictureChanged && !changes.Contains(nameof(SettingsDraft.IconEmoji)))
-            changes.Add(nameof(SettingsDraft.IconEmoji));
+        var changes = ChangesIn(BuildDraft());
         if (changes.SequenceEqual(_changes))
             return;
 
@@ -1002,6 +1007,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         try
         {
             var draft = BuildDraft();
+            draft = draft with { Changed = ChangesIn(draft) };
             StatusMessage = await _backend.SaveAsync(draft, ct);
             _saved = draft;
             _originalPaths = draft.LibraryPaths;

@@ -226,6 +226,10 @@ public sealed record SettingsDraft
     public required string ImportFolderFormat { get; init; }
     public required bool RenameImportsFromTags { get; init; }
     public required string ImportFileNameFormat { get; init; }
+
+    // Which of these differ from what the page was showing, by their names
+    // here. A server is sent only those: the rest may be out of date.
+    public IReadOnlyCollection<string> Changed { get; init; } = [];
 }
 
 // What a settings screen can do, independent of whether "settings" means this

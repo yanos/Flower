@@ -93,29 +93,33 @@ public sealed class RemoteServerSettingsBackend(
 
     public async Task<string?> SaveAsync(SettingsDraft draft, CancellationToken ct = default)
     {
+        // Only what was changed here: a page left open holds old values for the
+        // rest, and sending those undid what another administrator had set.
+        bool Is(string setting) => draft.Changed.Contains(setting);
+
         // Sent as one PUT rather than a call per field: the server writes them to
         // flower-server.json in a single read-modify-write, and half-applied
         // settings after a dropped connection is not a state worth being able to
         // reach.
         var result = await client.UpdateSettingsAsync(
             new ServerSettingsUpdateDto(
-                draft.Alias,
-                draft.AdvertisedHost,
-                draft.AdvertiseOnLan,
-                draft.TrustTailscaleRange,
-                draft.AllowedCidrs.ToList(),
-                draft.LibraryPaths.ToList(),
-                draft.IntegrateWithITunes,
-                draft.SyncPlayCountFromITunes,
-                draft.SyncDateAddedFromITunes,
-                draft.AllowPublicAccess,
-                draft.IconEmoji,
-                draft.VibeEnabled,
-                draft.VibeClipsPerSong,
-                draft.EndlessPlayEnabled,
-                draft.ImportFolderFormat,
-                draft.RenameImportsFromTags,
-                draft.ImportFileNameFormat),
+                Is(nameof(draft.Alias)) ? draft.Alias : null,
+                Is(nameof(draft.AdvertisedHost)) ? draft.AdvertisedHost : null,
+                Is(nameof(draft.AdvertiseOnLan)) ? draft.AdvertiseOnLan : null,
+                Is(nameof(draft.TrustTailscaleRange)) ? draft.TrustTailscaleRange : null,
+                Is(nameof(draft.AllowedCidrs)) ? draft.AllowedCidrs.ToList() : null,
+                Is(nameof(draft.LibraryPaths)) ? draft.LibraryPaths.ToList() : null,
+                Is(nameof(draft.IntegrateWithITunes)) ? draft.IntegrateWithITunes : null,
+                Is(nameof(draft.SyncPlayCountFromITunes)) ? draft.SyncPlayCountFromITunes : null,
+                Is(nameof(draft.SyncDateAddedFromITunes)) ? draft.SyncDateAddedFromITunes : null,
+                Is(nameof(draft.AllowPublicAccess)) ? draft.AllowPublicAccess : null,
+                Is(nameof(draft.IconEmoji)) ? draft.IconEmoji : null,
+                Is(nameof(draft.VibeEnabled)) ? draft.VibeEnabled : null,
+                Is(nameof(draft.VibeClipsPerSong)) ? draft.VibeClipsPerSong : null,
+                Is(nameof(draft.EndlessPlayEnabled)) ? draft.EndlessPlayEnabled : null,
+                Is(nameof(draft.ImportFolderFormat)) ? draft.ImportFolderFormat : null,
+                Is(nameof(draft.RenameImportsFromTags)) ? draft.RenameImportsFromTags : null,
+                Is(nameof(draft.ImportFileNameFormat)) ? draft.ImportFileNameFormat : null),
             ct);
         _lastLoaded = result;
 
