@@ -56,6 +56,13 @@ namespace Flower.Services
         // everything saved on the way out is. An update's helper is waiting
         // for this process to end.
         public static void QuitForUpdate() => Dispatcher.UIThread.Post(() =>
-            (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown());
+        {
+            IsQuittingForUpdate = true;
+            (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        });
+
+        // Shutdown closes the windows whatever their Closing answers, so a
+        // question asked there would only skip what is saved on the way out.
+        public static bool IsQuittingForUpdate { get; private set; }
     }
 }

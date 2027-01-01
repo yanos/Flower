@@ -228,11 +228,12 @@ public partial class MainWindow : Window
     // Import… becomes Import Files… and Import Folder…, as Avalonia's pickers
     // take one or the other.
     // Unsaved changes to the server's settings are asked about before the
-    // window goes, except when the system itself is shutting down. False also
-    // where Settings was never opened.
+    // window goes, except when the system itself is shutting down or an update
+    // is waiting to go in. False also where Settings was never opened.
     private bool AsksAboutSettingsFirst(WindowClosingEventArgs e)
     {
-        if (e.CloseReason == WindowCloseReason.OSShutdown || DataContext is not ViewModels.MainViewModel main
+        if (e.CloseReason == WindowCloseReason.OSShutdown || PlatformAppUpdater.IsQuittingForUpdate
+            || DataContext is not ViewModels.MainViewModel main
             || main.MayClose(Close))
             return false;
 
