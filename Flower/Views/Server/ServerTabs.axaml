@@ -166,6 +166,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,0" IsVisible="{Binding PairingCode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <Button Classes="standard secondary row" Content="Copy link" Tag="{Binding PairingInvite}" Click="Copy_Click"/>
                     <Button Classes="standard secondary row" Content="Copy code" Tag="{Binding PairingCode}" Click="Copy_Click"/>
+                    <Button Classes="standard secondary row" Content="New code" Command="{Binding IssueAnotherPairingCodeCommand}"/>
                   </StackPanel>
                   <TextBlock Classes="settingDetail" Text="{Binding InviteGrantsText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                   <Button Classes="textLink" FontSize="13" VerticalAlignment="Center" Command="{Binding ToggleInviteGrantsCommand}">

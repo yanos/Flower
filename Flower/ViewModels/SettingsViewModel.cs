@@ -1152,11 +1152,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DisarmDeleteRemovedFiles();
     }
 
-    // What the next code will grant, ticked beside the one button that issues
-    // them. Two buttons ("Add Device…"/"Add Administrator…") used to say this
-    // instead, which made the rarer, more dangerous one just as easy to press
-    // by accident as the ordinary one. Not remembered between presses, for the
-    // same reason PairingCodeIssuerViewModel.GrantsAdmin isn't.
+    // What the code on screen grants, or the next one when there is none. A
+    // listener's unless asked for otherwise, each time: one left on would turn
+    // the next guest into an administrator.
     private bool _pairingCodeGrantsAdmin;
     public bool PairingCodeGrantsAdmin
     {
@@ -1176,12 +1174,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public string InviteGrantsActionText => PairingCodeGrantsAdmin ? "Make listener" : "Make administrator";
 
-    // A code already made grants what it was made for, so another replaces it.
+    // A code already made grants what it was made for, so it leaves the screen.
+    // Making the other kind is a press of its own.
     [RelayCommand]
-    private Task ToggleInviteGrantsAsync()
+    private void ToggleInviteGrants()
     {
+        PairingCode = PairingInvite = "";
         PairingCodeGrantsAdmin = !PairingCodeGrantsAdmin;
-        return PairingCode.Length > 0 ? IssuePairingCodeAsync() : Task.CompletedTask;
+    }
+
+    // For the next person, the last code being used or expired.
+    [RelayCommand]
+    private Task IssueAnotherPairingCodeAsync()
+    {
+        PairingCode = PairingInvite = "";
+        PairingCodeGrantsAdmin = false;
+        return IssuePairingCodeAsync();
     }
 
     [RelayCommand]
